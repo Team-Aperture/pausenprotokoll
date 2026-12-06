@@ -75,7 +75,7 @@ const PPResults = (() => {
     // without a single slip in between.
     { id: 'ruhe',   name: 'UNERSCHÜTTERLICH',           desc: 'RUHESERIE VON 25 ODER MEHR.',
       test: (s, st) => !st.poweredOff && (st.bestStreak || 0) >= 25 },
-    { id: 'muggel', name: 'UNAUFFÄLLIG',                desc: 'KEIN EINGRIFF VOR DEN AUGEN EINES MUGGELS.',
+    { id: 'zeuge',  name: 'UNAUFFÄLLIG',                desc: 'KEIN EINGRIFF VOR ZEUGEN.',
       test: (s, st) => !st.poweredOff && !(st.observed > 0) },
     { id: 'drang',  name: 'D-RANG',                     desc: 'DIE PRESTIGETRÄCHTIGE R-3MI-BEWERTUNG.',
       test: (s, st, rank) => rank.id === 'D' },
@@ -89,7 +89,7 @@ const PPResults = (() => {
   ];
 
   let onReplay = null;
-  let lastRun = null;          // what the log text is written from
+  let lastRun = null;          // what the excerpt is written from
 
   function rankFor(stability, stats) {
     return RANKS.find(r => r.test(stability, stats)) || RANKS[RANKS.length - 1];
@@ -136,7 +136,7 @@ const PPResults = (() => {
           <dt>Kaffeeverluste</dt><dd data-count="${stats.coffeeLost}">${stats.coffeeLost}</dd>
           <dt>Längste Ruheserie</dt><dd data-count="${stats.bestStreak || 0}">${stats.bestStreak || 0}</dd>
           <dt>Schnellste Reaktion</dt><dd>${fastest}</dd>
-          <dt>Vom Muggel beobachtet</dt><dd data-count="${stats.observed || 0}">${stats.observed || 0}</dd>
+          <dt>Eingriffe vor Zeugen</dt><dd data-count="${stats.observed || 0}">${stats.observed || 0}</dd>
           <dt>Zurücksetzungen im Finale</dt><dd data-count="${stats.finalResets}">${stats.finalResets}</dd>
         </dl>
       </div>
@@ -553,11 +553,11 @@ const PPResults = (() => {
     return wrap;
   }
 
-  /* ═══ THE WAY OUT — and a log for the listing ═══════════════════
+  /* ═══ THE WAY OUT — and an excerpt to pass on ═══════════════════
      One row, built in one place, for all three ways the ending can
      finish (played through, switched off, skipped). Besides going again
-     or back to the menu it offers the log text: what a cacher writes
-     under the listing afterwards, in the facility's own voice. */
+     or back to the menu it offers an excerpt of the protocol to pass
+     on — the result, in the facility's own voice, without the Zieldaten. */
   function actionRow() {
     // Once the way out is on screen there is nothing left to skip.
     document.getElementById('endSkip').classList.add('hidden');
@@ -565,32 +565,32 @@ const PPResults = (() => {
     row.className = 'res-actions end-actions';
     row.innerHTML = `
       <button class="ka-btn go" id="endAgain" type="button">[ NOCHMAL PAUSE MACHEN ]</button>
-      <button class="ka-btn small" id="endLog" type="button"
-              aria-label="Logtext für den Online-Log kopieren. Enthält keine Koordinaten.">[ LOGTEXT KOPIEREN ]</button>
+      <button class="ka-btn small" id="endExcerpt" type="button"
+              aria-label="Protokollauszug kopieren. Enthält keine Zieldaten.">[ AUSZUG KOPIEREN ]</button>
       <button class="ka-btn small" id="endMenu" type="button">[ HAUPTMENÜ ]</button>
-      <div class="ec-hint end-log-hint">LOGTEXT: DEINE AUSWERTUNG FÜR DEN ONLINE-LOG. OHNE KOORDINATEN.</div>`;
+      <div class="ec-hint end-excerpt-hint">PROTOKOLLAUSZUG ZUM WEITERGEBEN. OHNE ZIELDATEN.</div>`;
     row.querySelector('#endAgain').addEventListener('click', () => onReplay && onReplay('again'));
     row.querySelector('#endMenu').addEventListener('click', () => onReplay && onReplay('menu'));
-    const logBtn = row.querySelector('#endLog');
-    const hint = row.querySelector('.end-log-hint');
-    logBtn.addEventListener('click', () => {
-      const text = logText();
+    const copyBtn = row.querySelector('#endExcerpt');
+    const hint = row.querySelector('.end-excerpt-hint');
+    copyBtn.addEventListener('click', () => {
+      const text = excerptText();
       const done = () => {
-        logBtn.textContent = '[ LOGTEXT KOPIERT ]';
-        hint.textContent = 'IN DIE ZWISCHENABLAGE KOPIERT. TFTC.';
+        copyBtn.textContent = '[ AUSZUG KOPIERT ]';
+        hint.textContent = 'IN DIE ZWISCHENABLAGE KOPIERT.';
         try { PPAudio.good(); } catch (_) {}
-        setTimeout(() => { logBtn.textContent = '[ LOGTEXT KOPIEREN ]'; }, 2200);
+        setTimeout(() => { copyBtn.textContent = '[ AUSZUG KOPIEREN ]'; }, 2200);
       };
       // Clipboard access can be refused; then the text is shown,
       // selected, for copying by hand.
       const byHand = () => {
-        let box = row.querySelector('.end-logtext');
+        let box = row.querySelector('.end-excerpt');
         if (!box) {
           box = document.createElement('textarea');
-          box.className = 'end-logtext';
+          box.className = 'end-excerpt';
           box.readOnly = true;
           box.rows = 7;
-          box.setAttribute('aria-label', 'Logtext');
+          box.setAttribute('aria-label', 'Protokollauszug');
           row.appendChild(box);
         }
         box.value = text;
@@ -603,10 +603,10 @@ const PPResults = (() => {
     return row;
   }
 
-  /* The log never contains the coordinates, and a switched-off run does
-     not say how it was switched off: other cachers read these logs, and
-     a secret ending explained in every second log is not a secret. */
-  function logText() {
+  /* The excerpt never contains the coordinates, and a switched-off run
+     does not say how it was switched off: these get passed around, and a
+     secret ending explained in every second one is not a secret. */
+  function excerptText() {
     const run = lastRun || { stability: 0, stats: {}, rank: RANKS[RANKS.length - 1] };
     const { stability, stats: st, rank } = run;
     const out = [rank.id === 'OFF' ? 'Pausenprotokoll — Kantine, Sektor 7C.'
@@ -616,14 +616,14 @@ const PPResults = (() => {
     } else {
       out.push(`Bewertung: ${rank.letter} · ${rank.name}`);
       out.push(`Pausenstabilität: ${stability} %`);
-      out.push(`Unnötige Eingriffe: ${st.unnecessary || 0} · Verpasste Codes: ${st.missed || 0} · Vom Muggel beobachtet: ${st.observed || 0}`);
+      out.push(`Unnötige Eingriffe: ${st.unnecessary || 0} · Verpasste Codes: ${st.missed || 0} · Eingriffe vor Zeugen: ${st.observed || 0}`);
       out.push(`Längste Ruheserie: ${st.bestStreak || 0}`);
       out.push(PASSING.indexOf(rank.id) >= 0
         ? 'Zieldaten: freigegeben.'
-        : 'Zieldaten: nicht freigegeben. Ich komme wieder.');
+        : 'Zieldaten: nicht freigegeben. Wiederholung jederzeit möglich.');
     }
     out.push('Die Anlage bedankt sich für die Pause. Die nächste ist in sechs Stunden genehmigt.');
-    out.push('TFTC!');
+    out.push('Ende des Auszugs.');
     return out.join('\n');
   }
 
@@ -685,7 +685,7 @@ const PPResults = (() => {
     document.getElementById('endAgain').focus();
   }
 
-  return { show, rankFor, setReplayHandler, skipEnding, coordBlock, logText, RANKS, AWARDS };
+  return { show, rankFor, setReplayHandler, skipEnding, coordBlock, excerptText, RANKS, AWARDS };
 })();
 
 if (typeof window !== 'undefined') window.PPResults = PPResults;

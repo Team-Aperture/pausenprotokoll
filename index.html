@@ -229,7 +229,7 @@
          where the window leaves a desk to sit at. -->
     <!-- Whoever has wandered in for coffee, walking past behind the
          monitor. Only visible where the window shows the room. -->
-    <div class="deck-muggle" aria-hidden="true">
+    <div class="deck-witness" aria-hidden="true">
       <svg viewBox="0 0 60 150" preserveAspectRatio="xMidYMax meet">
         <circle cx="30" cy="18" r="13"/>
         <path d="M14 40 Q30 32 46 40 L50 96 L42 96 L40 148 L32 148 L30 104 L28 148 L20 148 L18 96 L10 96 Z"/>
@@ -266,7 +266,7 @@
         <!-- Colour at the edges of the glass when a call lands. Emphasis
              only: every outcome is also written on the card itself. -->
         <div class="screen-fx" id="screenFx" aria-hidden="true"></div>
-        <div class="muggle-veil" aria-hidden="true"></div>
+        <div class="witness-veil" aria-hidden="true"></div>
 
         <!-- The title band at the start of each round. Never takes a
              click; the live region announces the round instead. -->
@@ -284,13 +284,13 @@
             KA // NEBENSYSTEM &nbsp;—&nbsp;
             <span class="accent-system">PAUSENPROTOKOLL</span>
           </span>
-          <!-- Replaces the title while a muggle is in the cafeteria. Not
+          <!-- Replaces the title while a witness is in the cafeteria. Not
                read out here: the live region announces it instead. -->
-          <span class="sys-text muggle-alert" aria-hidden="true">
-            <i class="muggle-eye"></i>
-            <span class="rx-long">MUGGEL IN DER KANTINE — NICHTS ANFASSEN</span><span class="rx-short">MUGGEL — NICHTS ANFASSEN</span>
+          <span class="sys-text witness-alert" aria-hidden="true">
+            <i class="witness-eye"></i>
+            <span class="rx-long">ZEUGE IN DER KANTINE — NICHTS ANFASSEN</span><span class="rx-short">ZEUGE — NICHTS ANFASSEN</span>
           </span>
-          <i class="muggle-drain" id="muggleDrain" aria-hidden="true"></i>
+          <i class="witness-drain" id="witnessDrain" aria-hidden="true"></i>
           <span class="sys-bar-actions">
             <button class="ka-btn small" id="briefBtn" type="button">[ HINWEISE ]</button>
             <button class="ka-btn small js-audio" id="audioToggle" type="button" aria-pressed="false">[ TON: AN ]</button>
@@ -350,7 +350,7 @@
               <li class="rule-extra hidden" id="ruleHalten"><b>H-NN</b><span class="rx-long">gedrückt halten.</span><span class="rx-short">halten</span></li>
               <li class="rule-extra hidden" id="ruleWiderruf"><b>W-NN</b><span class="rx-long">widerruft — kein Eingriff.</span><span class="rx-short">nein</span></li>
               <li class="rule-extra hidden" id="ruleSocial"><b>SOZIAL</b><span class="rx-long">— keine Arbeit.</span><span class="rx-short">frei</span></li>
-              <li class="rule-extra hidden" id="ruleMuggel"><b>MUGGEL</b><span class="rx-long">da — nichts anfassen.</span><span class="rx-short">warten</span></li>
+              <li class="rule-extra hidden" id="ruleZeuge"><b>ZEUGE</b><span class="rx-long">da — nichts anfassen.</span><span class="rx-short">warten</span></li>
             </ul>
             <p class="rule-note">Alle anderen Meldungen sind nur informativ.</p>
           </section>

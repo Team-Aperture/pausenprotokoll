@@ -175,9 +175,8 @@ Pause gemacht zu haben. Stattdessen:
 Das Spiel entschlüsselt ihn erst in dem Moment, in dem die Zieldaten verdient
 sind (`js/zieldaten.js`). Ehrlich gesagt ist das **Verschleierung, keine
 Verschlüsselung**: Wer den Code liest und ausführt, kommt heran. Gegen den
-schnellen Blick in den Quelltext und gegen eine Textsuche hilft es — so wie der
-ROT13-Hinweis eines Listings. Klartext funktioniert weiterhin, falls das
-Werkzeug nie benutzt wird.
+schnellen Blick in den Quelltext und gegen eine Textsuche hilft es, mehr nicht.
+Klartext funktioniert weiterhin, falls das Werkzeug nie benutzt wird.
 
 ---
 
@@ -282,9 +281,9 @@ kennenlernt, wäre ein Gotcha, und die macht dieses Spiel nicht.
 | 3 | **E-NN** | Ein Code, der bereits bearbeitet wurde. Trägt einen echten Code und braucht **nichts**. |
 | 4 | **H-NN** | Ein Code, der dauerhaften Kontakt verlangt. Antippen genügt nicht — und wird auch nicht bestraft, sondern erklärt. |
 | 5 | **W-NN** | Die Anlage nimmt eine eigene Meldung zurück. Danach ist ein Eingriff unnötige Arbeit. |
-| 6 | **MUGGEL** | Jemand, der nicht eingeweiht ist, kommt in die Kantine. Solange er da ist, wird **nichts** angefasst — auch kein echter Code. Danach schon. |
+| 6 | **ZEUGE** | Jemand, der nicht eingeweiht ist, kommt in die Kantine. Solange er da ist, wird **nichts** angefasst — auch kein echter Code. Danach schon. |
 
-Runde 7 ist der Parcours und benutzt alles davon gleichzeitig, einen Muggel
+Runde 7 ist der Parcours und benutzt alles davon gleichzeitig, einen Zeugen
 eingeschlossen.
 
 Ein Buchstabe trägt die ganze Entscheidung. Bei ruhigem Bildschirm ist das
@@ -305,7 +304,7 @@ lesen, und genau das Lesen ist der Punkt.
 | `REVOKE`       | `W-NN`   | nein         | —                 | stellt einen laufenden Code still |
 | `SPECIAL`      | SOZIAL   | ja           | freie Wahl        | folgenlos |
 
-Während ein **Muggel** in der Kantine ist, kostet ein echter Code, der trotzdem
+Während ein **Zeuge** in der Kantine ist, kostet ein echter Code, der trotzdem
 bearbeitet wird, 5 % (`BEOBACHTET`). Der Code bleibt dabei offen: Die Arbeit
 muss noch getan werden, nur nicht jetzt.
 
@@ -385,46 +384,58 @@ Strafe genug.
 
 ---
 
-## Für Cacher
+## Für Eingeweihte
 
-Das Spiel ist der Weg zu einer Dose, und das merkt man ihm jetzt an.
+Das Spiel führt zu etwas, das draußen versteckt liegt — aber **im Universum der
+Kalibrierungsanlage gibt es das Hobby dahinter nicht.** Nichts im Spiel nennt
+es beim Namen oder benutzt seinen Jargon: kein Kürzel, kein Fachbegriff, kein
+Name für die Leute, die nichts davon wissen. Angedeutet wird es überall, und
+wer es kennt, erkennt es sofort; für alle anderen ist es einfach eine Kantine.
+`verify()` hält das fest — eine Meldung oder Dialogzeile, die das Hobby oder
+seine Begriffe ausspricht, meldet sich in der Konsole, und die Dialogleiste
+prüft dasselbe für jede Zeile, die tatsächlich gesprochen wird.
 
-**Der Muggel (Runde 6).** Die eigentliche Pointe des ganzen Spiels — man lernt,
-wann man *nicht* reagiert — ist die meistgeübte Fähigkeit des Hobbys: an der
-Leitplanke stehen und warten, bis der Spaziergänger um die Ecke ist. Kommt
-jemand Nicht-Eingeweihtes in die Kantine, sagt die Systemleiste das in Worten
-(`MUGGEL IN DER KANTINE — NICHTS ANFASSEN`), ein Balken darunter läuft ab,
+**Der Zeuge (Runde 6).** Die eigentliche Pointe des ganzen Spiels — man lernt,
+wann man *nicht* reagiert — wird hier zur Situation, die jeder Eingeweihte
+kennt: Jemand, der nicht eingeweiht ist, kommt herein, und man tut so, als
+wäre nichts. Die Systemleiste sagt das in Worten
+(`ZEUGE IN DER KANTINE — NICHTS ANFASSEN`), ein Balken darunter läuft ab,
 solange er da ist, die Scheibe bekommt einen warmen Rand, und am Rechner geht
-er hinter dem Monitor durch den Raum. Keine Schaltfläche verändert sich dabei:
-Eine, die sich selbst sperrt, würde dem Spieler das Warten abnehmen.
+er hinter dem Monitor durch den Raum. R-3MI dramatisiert („Ein Zeuge!“),
+V-TGM nicht („Someone getting coffee. Act natural."). Keine Schaltfläche
+verändert sich dabei: Eine, die sich selbst sperrt, würde dem Spieler das
+Warten abnehmen.
 
 Fair bleibt das, weil `verify()` es prüft: Die Regel wird gelehrt, bevor ein
-Muggel kommt; ein Muggel betritt die Kantine nie, während schon ein echter Code
+Zeuge kommt; ein Zeuge betritt die Kantine nie, während schon ein echter Code
 offen ist; ein Code, der während seines Besuchs erscheint, überlebt ihn
 immer um mindestens vier Sekunden; und kein Code läuft über das Rundenende
 hinaus. Beurteilt wird ab dem **Beginn** einer Handlung: Wer ein `H-NN` schon
-hält, wenn der Muggel hereinkommt, ist nicht erwischt worden.
+hält, wenn der Zeuge hereinkommt, ist nicht erwischt worden.
 
-**Die Anlage hat Geocaching gefunden.** Neben den Pausenregelungen lag im
-Personalarchiv eine Mappe über ein Hobby mit Dosen, und die Anlage hat es unter
-Arbeit abgelegt. Zwischen den üblichen Fehlmeldungen tauchen auf: `FTF
-MÖGLICH` mit **[ SOFORT LOSFAHREN ]**, `LOGBUCH VOLL`, ein Travelbug auf Tisch 3,
-springendes GPS, eine nasse Dose, unter den Messwerten der letzte Fund (TFTC)
-und die Muggeldichte. Alles Köder, nichts davon trägt einen Code.
+**Ein zweiter Zeitvertreib, ohne Namen.** Neben den Pausenregelungen lag im
+Personalarchiv eine Mappe über irgendetwas mit Behältern, Logbüchern und dem
+Ehrgeiz, als Erster dort zu sein — die Anlage hat es unter Arbeit abgelegt und
+nie gesagt, was es ist. Zwischen den üblichen Fehlmeldungen tauchen auf: ein
+**neu gemeldeter Behälter**, zu dem noch niemand unterwegs ist, mit
+**[ SOFORT LOSFAHREN ]**; ein volles Logbuch; ein Gegenstand mit Reiseziel auf
+Tisch 3; eine springende Ortung; eine nasse Dose; und unter den Messwerten ein
+magnetischer Behälter unter Tisch 3, der nicht im Inventar steht. Alles Köder,
+nichts davon trägt einen Code.
 
-**Ein verschlüsselter Hinweis.** In Runde 1 schickt die Anlage einen Hinweis,
-so verschlüsselt, wie jedes Listing seinen Hinweis verschlüsselt: ROT13. Ein
-Cacher liest `AVPUGF GHA. QNF VFG QVR NHSTNOR.` im Vorbeigehen und lacht. Wer
-auf **[ ENTSCHLÜSSELN ]** drückt, erfährt dasselbe — „NICHTS TUN. DAS IST DIE
+**Ein verschlüsselter Hinweis.** In Runde 1 schickt die Anlage einen Hinweis in
+der einfachsten Verschlüsselung, die es gibt (ROT13). Wer sie kennt, liest
+`AVPUGF GHA. QNF VFG QVR NHSTNOR.` im Vorbeigehen und lacht. Wer auf
+**[ ENTSCHLÜSSELN ]** drückt, erfährt dasselbe — „NICHTS TUN. DAS IST DIE
 AUFGABE." — auf die teure Art.
 
-**Der Logtext.** Am Ende des Abspanns kopiert **[ LOGTEXT KOPIEREN ]** einen
-fertigen Text für den Online-Log: Bewertung, Stabilität, Fehler, Ruheserie,
-im Ton der Anlage, mit TFTC. Er enthält **nie** die Koordinaten, und ein
-abgeschalteter Durchlauf verrät nicht, wie abgeschaltet wurde — andere Cacher
-lesen diese Logs, und ein geheimes Ende, das in jedem zweiten Log erklärt
-wird, ist keins mehr. Lehnt der Browser die Zwischenablage ab, steht der Text
-markiert zum Selbstkopieren da.
+**Der Protokollauszug.** Am Ende des Abspanns kopiert **[ AUSZUG KOPIEREN ]**
+einen fertigen Text zum Weitergeben: Bewertung, Stabilität, Fehler, Ruheserie,
+im Ton der Anlage. Er enthält **nie** die Zieldaten, und ein abgeschalteter
+Durchlauf verrät nicht, wie abgeschaltet wurde — solche Auszüge werden
+herumgereicht, und ein geheimes Ende, das in jedem zweiten erklärt wird, ist
+keins mehr. Lehnt der Browser die Zwischenablage ab, steht der Text markiert
+zum Selbstkopieren da.
 
 **Die Zieldaten im Quelltext** lassen sich verschleiern — siehe *Zieldaten*.
 
@@ -560,7 +571,7 @@ Kulisse.
 * `prefers-reduced-motion` schaltet Animationen ab; der Köder bleibt sichtbar
   hervorgehoben, statt zu verschwinden
 * Zustandsänderungen laufen über eine `aria-live`-Region — auch das Kommen und
-  Gehen eines Muggels und der Beginn jeder Runde
+  Gehen eines Zeugen und der Beginn jeder Runde
 * Überlagerungen (Hinweise, Erfolge) öffnen **oben**: Titel und
   **[ SCHLIESSEN ]** stehen fest, nur der Inhalt dazwischen scrollt. Vorher
   scrollte der Fokus auf den Schließen-Knopf die Karte nach unten, und ein
@@ -626,14 +637,14 @@ js/
   cafeteria.js    Kamerafahrt und Anflug
   state.js        Einstellungen, kleiner Wiederaufnahmepunkt, Auszeichnungen
   dialogue.js     R-3MI / V-TGM / SYSTEM, Gesichter, Figuren im Raum, Untertitel
-  events.js       Meldungsdaten, Rundenskripte, Fairness- und Muggel-Prüfung
-  game.js         Rundenlauf, Bewertung, Ruheserie, Muggel, die zehn Sekunden
+  events.js       Meldungsdaten, Rundenskripte, Fairness-, Zeugen- und Kanon-Prüfung
+  game.js         Rundenlauf, Bewertung, Ruheserie, Zeuge, die zehn Sekunden
   power.js        der Netzschalter am Monitor
-  results.js      Auswertung, Rang, Auszeichnungen, Abspann, Logtext, Zieldaten
+  results.js      Auswertung, Rang, Auszeichnungen, Abspann, Protokollauszug, Zieldaten
   zieldaten.js    Verschleierung der Zieldaten (Kodieren / Dekodieren)
   app.js          Menü und Verdrahtung
 werkzeuge/
-  zieldaten.html  für den Owner: Koordinaten in einen PP1-Code verwandeln
+  zieldaten.html  für den Betreiber: Koordinaten in einen PP1-Code verwandeln
 ```
 
 Keine Frameworks, kein Build-Schritt. `index.html` in einem Browser öffnen oder

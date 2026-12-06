@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex">
   <meta name="color-scheme" content="dark">
   <title>Pausenprotokoll — Zieldaten verschleiern</title>
-  <!-- A tool for the cache owner, not part of the game. It only ever
+  <!-- A tool for whoever runs the site, not part of the game. It only ever
        ENCODES: nothing on this page can turn a code back into a position
        that the game itself could not. -->
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
@@ -36,7 +36,7 @@
 <body>
 <main>
   <h1>ZIELDATEN VERSCHLEIERN</h1>
-  <p>Für den <b>Owner</b>. Die Seite liegt öffentlich im Repository, und alles, was
+  <p>Für den <b>Betreiber</b> der Seite. Sie liegt öffentlich im Repository, und alles, was
      das Spiel anzeigen kann, steht in seinem Quelltext. Klartext-Koordinaten in
      <code>js/results.js</code> findet jeder mit „Quelltext anzeigen“ und einer
      Suche nach „N 5“. Hier wird daraus ein Code, den das Spiel erst im Abspann
@@ -68,8 +68,8 @@
   <p>Ehrlich gesagt: Das ist <b>Verschleierung, keine Verschlüsselung</b>. Wer den
      Code des Spiels liest und ausführt, kommt an die Koordinaten. Gegen den
      schnellen Blick in den Quelltext und gegen eine Textsuche hilft es — so wie
-     der ROT13-Hinweis in einem Listing auch nur davor schützt, ihn aus Versehen
-     zu lesen.</p>
+     ein verschlüsselter Hinweis auch nur davor schützt, ihn aus Versehen zu
+     lesen.</p>
 </main>
 
 <script src="../js/zieldaten.js"></script>
@@ -85,7 +85,7 @@
       const text = plain.value.trim();
       if (!text) { code.value = ''; check.textContent = ''; check.className = 'check'; return; }
       code.value = PPZieldaten.encode(text);
-      // Round trip, so the owner can see the game will show exactly this.
+      // Round trip, to show the game will display exactly this.
       const back = PPZieldaten.decode(code.value);
       const ok = back === text;
       check.textContent = ok ? 'GEGENPROBE: ' + back : 'GEGENPROBE FEHLGESCHLAGEN';

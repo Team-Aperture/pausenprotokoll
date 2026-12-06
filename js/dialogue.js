@@ -186,6 +186,14 @@ const PPDialogue = (() => {
         ADDRESS_PROBLEMS.push(t);
         console.error('[PAUSENPROTOKOLL] Anrede ohne Bezeichnung: "' + t + '" — nur R-3MI / V-TGM.');
       }
+      // And nothing from our world that this one does not have — the
+      // same rule verify() applies to the event data, here applied to
+      // every line actually spoken, wherever it was written.
+      const outside = (typeof PPEvents !== 'undefined' && PPEvents.OUT_OF_UNIVERSE) || null;
+      if (outside && outside.test(t)) {
+        ADDRESS_PROBLEMS.push(t);
+        console.error('[PAUSENPROTOKOLL] Begriff aus unserer Welt: "' + t + '"');
+      }
     });
   }
 

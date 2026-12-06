@@ -119,7 +119,7 @@ const PPAudio = (() => {
      notes falling as they come in, rising as they go: noticeable, and
      nothing like the alarm or the KLONK, because nothing has happened
      to the room yet. */
-  function muggle(arriving) {
+  function witness(arriving) {
     const [a, b] = arriving ? [392, 294] : [294, 392];
     tone({ freq: a, type: 'triangle', dur: 0.14, vol: 0.10 });
     tone({ freq: b, type: 'triangle', dur: 0.20, vol: 0.10, delay: 0.16 });
@@ -209,7 +209,7 @@ const PPAudio = (() => {
     ensureCtx: ensure,
     resume, tone, blip, click,
     notify, alarm, maintenance,
-    good, wrong, award, klonk, spill, stamp, tick, muggle,
+    good, wrong, award, klonk, spill, stamp, tick, witness,
     hum, setMuted, isMuted, toggleMute,
   };
 })();
