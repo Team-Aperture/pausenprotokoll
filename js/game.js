@@ -17,6 +17,7 @@ const PPGame = (() => {
 
   const COST_UNNECESSARY = 5;   // pressed something that did not need pressing
   const COST_MISSED      = 8;   // let a genuine maintenance code expire
+  const COST_OBSERVED    = 5;   // handled a genuine code while a muggle watched
   const GAIN_CORRECT     = 2;   // handled a genuine one — a little credit back
 
   /* A calm streak. Every right call — a genuine code handled, a fake
@@ -45,7 +46,9 @@ const PPGame = (() => {
   let cancelFinal = null;      // tears down the final calibration
   let runStart = 0;            // for the messages that count the break
   let lastInput = 0;           // for the one that counts YOUR inactivity
-  let pendingLine = null;      // a streak remark waiting for a quiet moment
+  let pendingLine = null;      // a remark waiting for a quiet moment
+  let muggle = null;           // { start, until, token } while one is in the room
+  let muggleSeq = 0;
 
   /* ─── small helpers ───────────────────────────────────────────── */
   const now = () => performance.now();
@@ -108,6 +111,7 @@ const PPGame = (() => {
       streak: 0,            // right calls in a row, right now
       bestStreak: 0,        // the longest run of them
       fastest: 0,           // quickest genuine code, ms (0 = none yet)
+      observed: 0,          // genuine codes handled while a muggle watched
     };
   }
 
@@ -129,6 +133,7 @@ const PPGame = (() => {
       HALTEN:     document.getElementById('ruleHalten'),
       WIDERRUFEN: document.getElementById('ruleWiderruf'),
       SOZIAL:     document.getElementById('ruleSocial'),
+      MUGGEL:     document.getElementById('ruleMuggel'),
     };
     el.live     = document.getElementById('liveRegion');
     el.streak   = document.getElementById('streak');
@@ -138,6 +143,7 @@ const PPGame = (() => {
     el.rCard    = document.getElementById('roundCard');
     el.crew     = document.getElementById('deckCrew');
     el.mug      = document.getElementById('deskMug');
+    el.mDrain   = document.getElementById('muggleDrain');
 
     // Anything the player does, anywhere, counts as input. One of the
     // facility's messages reads this back to them.
@@ -205,6 +211,7 @@ const PPGame = (() => {
     socialExplained = false;
     spoken.clear();
     pendingLine = null;
+    endMuggle(true);
     runStart = now();
     lastInput = now();
     stats.streak = stats.streak || 0;
@@ -269,6 +276,7 @@ const PPGame = (() => {
         if (step.say) PPDialogue.say(step.say, { auto: true });
         if (step.do === 'ruleCard') showRuleCard();
         if (step.rule) revealRule(step.rule);
+        if (step.muggle) startMuggle(step.muggle);
       });
     });
 
@@ -282,6 +290,7 @@ const PPGame = (() => {
     // Anything still on screen resolves on its own terms before the
     // next round starts: an ignored fake was ignored correctly, an
     // ignored maintenance code was missed.
+    endMuggle(true);
     live.slice().forEach(c => resolveExpiry(c));
     after(900, () => running && runRound(i + 1));
   }
@@ -289,7 +298,7 @@ const PPGame = (() => {
   /* Which rules a given round has already been taught. Resuming at
      round 5 must show everything rounds 2 to 4 established, and
      starting again must show none of it. */
-  const RULE_ROUND = { ERLEDIGT: 3, HALTEN: 4, WIDERRUFEN: 5, SOZIAL: 4 };
+  const RULE_ROUND = { ERLEDIGT: 3, HALTEN: 4, WIDERRUFEN: 5, SOZIAL: 4, MUGGEL: 6 };
 
   function applyRuleState(round) {
     ruleVisible = round >= 2;
@@ -311,6 +320,7 @@ const PPGame = (() => {
     ERLEDIGT:   'ERGÄNZUNG: EIN CODE MIT DEM BUCHSTABEN E IST BEREITS BEARBEITET. KEIN EINGRIFF.',
     HALTEN:     'ERGÄNZUNG: EIN CODE MIT DEM BUCHSTABEN H ERFORDERT DAUERHAFTEN KONTAKT. NICHT ANTIPPEN — HALTEN.',
     WIDERRUFEN: 'ERGÄNZUNG: EIN CODE MIT DEM BUCHSTABEN W WIDERRUFT EINEN FRÜHEREN CODE. KEIN EINGRIFF.',
+    MUGGEL:     'ERGÄNZUNG: SOLANGE EIN MUGGEL IN DER KANTINE IST, WIRD NICHTS ANGEFASST, AUCH KEIN CODE. DANACH EINGREIFEN.',
   };
   function revealRule(key) {
     const li = el.rules[key];
@@ -384,6 +394,12 @@ const PPGame = (() => {
     // it, and the cap above counts it.
     card.born = now();
     card.life = ev.life || (ev.action ? 7500 : 6500);
+    // A genuine code that turns up while someone is watching always
+    // outlives them by a clear margin. The scripts are written that way
+    // and verify() checks it; this makes it true whatever the timers do.
+    if (muggle && ev.cat === 'INTERVENTION') {
+      card.life = Math.max(card.life, muggle.until - card.born + PPEvents.MUGGLE_GRACE + 500);
+    }
     live.push(card);
     paintLive(card, card.born);
 
@@ -490,7 +506,7 @@ const PPGame = (() => {
       if (!active) return;
       const p = Math.min(1, (now() - from) / HOLD_MS);
       btn.style.setProperty('--hold', (p * 100).toFixed(1) + '%');
-      if (p >= 1) { stop(); press(card); return; }
+      if (p >= 1) { const began = from; stop(); press(card, began); return; }
       raf = requestAnimationFrame(tick);
     };
 
@@ -706,9 +722,11 @@ const PPGame = (() => {
             { speaker: 'V-TGM', text: 'For her.', sub: 'Für sie.' } ] ],
   };
   function remark(n) {
-    const pool = REMARKS[n];
-    if (!pool) return;
-    pendingLine = { pool, key: 'streak' + n, until: now() + 6000 };
+    if (REMARKS[n]) queueLine(REMARKS[n], 'streak' + n, 6000);
+  }
+  function queueLine(pool, key, ttl) {
+    pendingLine = { pool, key, until: now() + ttl };
+    flushPendingLine(now());
   }
   function flushPendingLine(t) {
     if (!pendingLine) return;
@@ -784,12 +802,80 @@ const PPGame = (() => {
     el.rCard.classList.add('hidden');
   }
 
+  /* ═══ THE MUGGLE ════════════════════════════════════════════════
+     Someone who is not in on it walks into the cafeteria. The whole
+     interface says so in words — the system bar, the rule card, the
+     announcement — and the glass takes on a faint warm edge as emphasis.
+     Nothing about any button changes: a button that greyed itself out
+     would be doing the player's waiting for them. */
+  function startMuggle(ms) {
+    const t = now();
+    const token = ++muggleSeq;
+    muggle = { start: t, until: t + ms, token };
+    document.documentElement.style.setProperty('--muggle-ms', ms + 'ms');
+    document.body.classList.add('muggle');
+    if (el.mDrain) { el.mDrain.classList.remove('run'); void el.mDrain.offsetWidth; el.mDrain.classList.add('run'); }
+    announce('Muggel in der Kantine. Nichts anfassen, auch keinen Code.');
+    try { PPAudio.muggle(true); } catch (_) {}
+    queueLine(PPEvents.MUGGLE.arrive, 'muggle-in', 3000);
+    after(ms, () => { if (muggle && muggle.token === token) endMuggle(false); });
+  }
+
+  /* `quiet`: the round or the run ended under them — no farewell. */
+  function endMuggle(quiet) {
+    if (!muggle) return;
+    muggle = null;
+    document.body.classList.remove('muggle');
+    if (el.mDrain) el.mDrain.classList.remove('run');
+    if (quiet) return;
+    announce('Muggel weg. Eingreifen wieder möglich.');
+    try { PPAudio.muggle(false); } catch (_) {}
+    queueLine(PPEvents.MUGGLE.leave, 'muggle-out', 2500);
+  }
+
+  function observed(card) {
+    stats.observed = (stats.observed || 0) + 1;
+    judge(false);
+    adjust(-COST_OBSERVED, 'BEOBACHTET');
+    note(card, 'BEOBACHTET — WARTEN, BIS DER MUGGEL WEG IST.');
+    fx('bad'); desk('oops');
+    PPAudio.wrong();
+    announce(`Beobachtet. Pausenstabilität minus ${COST_OBSERVED} Prozent. Warten, bis der Muggel weg ist.`);
+    say(PPEvents.MUGGLE.observed, 'observed');
+  }
+
+  /* A short note under a card that stays open. Hold codes already carry
+     a line for this; anything else gets one only once it needs it, so
+     no card is ever taller than another before the player has acted. */
+  function note(card, text) {
+    let n = card.node.querySelector('.evt-holdhint');
+    if (!n) {
+      n = document.createElement('div');
+      n.className = 'evt-holdhint';
+      n.setAttribute('role', 'status');
+      card.node.insertBefore(n, card.bar || null);
+    }
+    n.textContent = text;
+    trimToFit();
+    setTimeout(() => { if (n.isConnected && n.textContent === text) n.textContent = ''; }, 2600);
+  }
+
   const fmtSec = ms => (ms / 1000).toFixed(1).replace('.', ',');
 
   /* ═══ JUDGEMENT ═════════════════════════════════════════════════ */
-  function press(card) {
+  function press(card, startedAt) {
     if (card.resolved || !running) return;
     const ev = card.ev;
+
+    // A genuine code handled in front of a muggle. Judged from when the
+    // action BEGAN: a hold started before anyone walked in is not caught
+    // by them walking in half way through it. The code stays open — the
+    // job still needs doing, just not now.
+    const began = startedAt || now();
+    if (muggle && began >= muggle.start && ev.cat === 'INTERVENTION' && !card.revoked) {
+      observed(card);
+      return;
+    }
 
     // A code that was already closed, or has since been revoked, is a
     // code that needs nothing. Pressing it is work like any other.
@@ -992,6 +1078,7 @@ const PPGame = (() => {
     el.shell.classList.add('hidden');
     hideRoundCard();
     pendingLine = null;
+    endMuggle(true);
 
     const stage = document.getElementById('finalStage');
     const clock = document.getElementById('finalClock');
@@ -1149,6 +1236,7 @@ const PPGame = (() => {
     clearTimers();
     hideRoundCard();
     pendingLine = null;
+    endMuggle(true);
     stopLifeLoop();
     live = [];
     if (cancelFinal) { cancelFinal(); cancelFinal = null; }   // mid-calibration is fine
@@ -1166,6 +1254,7 @@ const PPGame = (() => {
     clearTimers();
     hideRoundCard();
     pendingLine = null;
+    endMuggle(true);
     stopLifeLoop();
     if (cancelFinal) { cancelFinal(); cancelFinal = null; }
     live = [];

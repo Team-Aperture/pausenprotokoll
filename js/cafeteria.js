@@ -34,6 +34,7 @@ const PPCafeteria = (() => {
   let el = {};
   let driftRaf = null, driftStart = 0, driftPaused = false;
   let panRange = 0;
+  let settledAt = 0;      // when the intro shot will have come to rest
 
   function reduced() {
     try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
@@ -48,6 +49,7 @@ const PPCafeteria = (() => {
     el.term    = document.getElementById('cafTermScreen');
     el.idle    = document.getElementById('cafTermIdle');
     el.boot    = document.getElementById('cafTermBoot');
+    el.safe    = document.getElementById('cafTermSafe');
     el.deck    = document.getElementById('deck');
     scatterMotes();
     measure();
@@ -86,6 +88,7 @@ const PPCafeteria = (() => {
       return;
     }
     driftStart = performance.now();
+    el.world.style.transition = '';
     const loop = (t) => {
       if (!driftPaused) {
         const phase = ((t - driftStart) / 1000) / DRIFT_SECONDS;
@@ -125,8 +128,36 @@ const PPCafeteria = (() => {
     { speaker: 'V-TGM',  text: 'R-3MI. The protocol is the nothing.', sub: 'R-3MI. Das Protokoll IST das Nichts.' },
   ];
 
+  /* ─── THE INTRO SHOT ──────────────────────────────────────────
+     While the two of them explain the break, the camera stops drifting
+     and settles on the terminal with both of them in frame — they are
+     the ones talking, and the terminal is where the camera goes next.
+     It used to keep drifting, so on a phone the speakers were often off
+     screen and the push-in had to swing in from the far side of the
+     room, with the terminal's text sliding past the edge on the way. */
+  const SETTLE_MS = 3200;
+  function settleOnTerminal(ms) {
+    stopDrift();
+    const r3 = document.querySelector('.caf-crew.crew-r3mi');
+    const vt = document.querySelector('.caf-crew.crew-vtgm');
+    const W  = el.world.offsetWidth;
+    // Layout positions inside the room, unaffected by the drift itself.
+    const from = r3 ? r3.offsetLeft : W * 0.5;
+    const to   = vt ? vt.offsetLeft + vt.offsetWidth : W * 0.79;
+    const x = Math.max(-panRange, Math.min(0, window.innerWidth / 2 - (from + to) / 2));
+    el.world.style.transition = ms
+      ? `transform ${ms}ms cubic-bezier(0.45, 0, 0.25, 1), filter 1.5s ease`
+      : 'none';
+    el.world.style.transform = `translateX(${x.toFixed(1)}px)`;
+    settledAt = performance.now() + (ms || 0);
+  }
+
   function playIntro(onDone) {
     el.menu.classList.add('leaving');
+    // The menu has gone; the room no longer needs to stay out of focus
+    // behind it. It is the scene now.
+    el.stage.classList.add('intro');
+    settleOnTerminal(reduced() ? 0 : SETTLE_MS);
     // The room opens up the moment the break is declared.
     try { PPMusic.setMuffled(false, 2.2); } catch (_) {}
 
@@ -150,11 +181,16 @@ const PPCafeteria = (() => {
     const done = () => { finish(onArrived); };
 
     if (reduced()) {                        // no flight: cut straight in
+      frameBoot(el.term.getBoundingClientRect(), 1);
       showBoot();
       setTimeout(done, 700);
       return;
     }
 
+    // Coming straight back into a resumed break skips the intro, so the
+    // shot may not have settled yet: finish it now, or the camera would
+    // be solved against a terminal that is still moving.
+    if (performance.now() < settledAt - 50) settleOnTerminal(0);
     stopDrift();
     el.stage.classList.add('approaching');
 
@@ -166,6 +202,8 @@ const PPCafeteria = (() => {
     const tx = vw / 2 - s * (r.left + r.width / 2);
     const ty = vh / 2 - s * (r.top + r.height / 2);
 
+    frameBoot(r, s);
+
     el.camera.style.transition = `transform ${APPROACH_MS}ms cubic-bezier(0.55, 0, 0.30, 1)`;
     // next frame, so the transition has a start value to move from
     requestAnimationFrame(() => {
@@ -176,13 +214,43 @@ const PPCafeteria = (() => {
     setTimeout(done, APPROACH_MS * HANDOVER_AT);
   }
 
+  /* ─── WHAT STAYS IN FRAME ─────────────────────────────────────
+     The camera overshoots until the little screen fills the window in
+     BOTH directions, so whatever the window's shape, some of the screen
+     ends up outside it. On a desktop that is a strip down each side; on
+     a phone held upright it is two thirds of the width — and the BIOS,
+     which started at the left edge like any terminal, was being printed
+     almost entirely off the edge of the phone.
+
+     So the roll is laid into the part of the screen that will still be
+     in frame when the camera arrives, with a little margin, and the type
+     is sized to fit it: the screen's own proportion where that fits,
+     smaller where the longest line needs it, but never under 12px once
+     the camera has arrived. `r` is measured with the camera at rest and
+     `s` is where it is going, so all of this is exact before it moves. */
+  function frameBoot(r, s) {
+    if (!el.safe || !r.width) return;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const fx = Math.min(1, vw / (s * r.width));
+    const fy = Math.min(1, vh / (s * r.height));
+    const left = r.width  * ((1 - fx) / 2 + fx * 0.07);
+    const top  = r.height * ((1 - fy) / 2 + fy * 0.09);
+    const w = r.width - 2 * left, h = r.height - 2 * top;
+    const natural = r.width * 0.0175;
+    const fitsLongest = w / (PPBoot.LONGEST * 0.64);
+    const font = Math.max(12 / s, Math.min(natural, fitsLongest));
+    el.safe.style.cssText =
+      `left:${left.toFixed(2)}px;top:${top.toFixed(2)}px;` +
+      `width:${w.toFixed(2)}px;height:${h.toFixed(2)}px;font-size:${font.toFixed(3)}px`;
+  }
+
   /* The BIOS runs on the little screen while the camera is still on
      its way, so by the time you arrive the facility is already awake. */
   function showBoot() {
     el.idle.style.transition = 'opacity .4s ease';
     el.idle.style.opacity = '0';
     el.boot.classList.add('on');
-    PPBoot.run(el.boot, { compact: true });
+    PPBoot.run(el.safe || el.boot);
   }
 
   /* Hand over to the real, unscaled monitor and put the room to bed. */
@@ -199,12 +267,14 @@ const PPCafeteria = (() => {
   /* Coming back to the menu after a run: rebuild the room. */
   function reset() {
     el.deck.classList.remove('on');
-    el.stage.classList.remove('gone', 'approaching');
+    el.stage.classList.remove('gone', 'approaching', 'intro');
+    el.world.style.transition = 'none';
+    settledAt = 0;
     el.menu.classList.remove('leaving');
     el.camera.style.transition = 'none';
     el.camera.style.transform = 'none';
     el.boot.classList.remove('on');
-    el.boot.innerHTML = '';
+    if (el.safe) { el.safe.innerHTML = ''; el.safe.style.cssText = ''; }
     el.idle.style.opacity = '';
     driftPaused = false;
     measure();

@@ -27,9 +27,23 @@ Vorgang keinen Inhalt haben soll. Sieben Zeilen, rund vierzehn Sekunden —
 der Witz ist, dass eine Pause kurz ist und die Anlage sie lang gemacht hat;
 das Intro darf das nicht auch tun.
 
+Während die beiden reden, hört die Kamera auf zu treiben und kommt auf dem
+Terminal zur Ruhe, R-3MI links und V-TGM rechts daneben — die Sprecher sind im
+Bild, und das Terminal steht dort, wo die Kamera als Nächstes hinwill. Der Raum
+ist ab hier auch scharf; die Unschärfe gehört nur zum Menü, damit das Logo
+lesbar bleibt.
+
 Danach fliegt die Kamera hinein. Während des Anflugs
 startet das BIOS **auf dem kleinen Bildschirm**, sodass die Anlage bereits
-wach ist, wenn man ankommt. Am Ende der Fahrt übernimmt der echte,
+wach ist, wenn man ankommt. Weil die Kamera so weit hineinfährt, dass der
+kleine Bildschirm das Fenster in **beiden** Richtungen füllt, ragt immer ein
+Teil davon über den Rand — auf einem hochkant gehaltenen Telefon zwei Drittel
+der Breite. Der BIOS-Text wird deshalb in genau den Ausschnitt gesetzt, der am
+Ende der Fahrt noch im Bild ist, und so groß, dass er dort lesbar ist (nie
+unter 12 px). Vorher lief er am linken Rand los und auf dem Telefon fast
+vollständig am Bildschirm vorbei. Der Durchlauf selbst ist auf die Fahrt
+abgestimmt: Nach gut zwei Sekunden übernimmt der Monitor, und bis dahin ist
+die Pointe — **NICHTSTUN** — gelandet. Am Ende der Fahrt übernimmt der echte,
 ungescalte Monitor per Überblendung — das Spiel selbst wird nie skaliert
 und bleibt gestochen scharf.
 
@@ -144,7 +158,26 @@ Am Ende des Abspanns stehen die Koordinaten, wie im Rest der Reihe: sichtbar,
 zum Kopieren antippbar, und im Repository bewusst als Platzhalter
 (`N 00° 00.000 · E 000° 00.000`) — erkennbar keine echte Position, damit
 niemand versehentlich losfährt. Der Block ist in `js/results.js` mit
-`▼▼▼ ECHTE CACHE-KOORDINATEN HIER EINTRAGEN ▼▼▼` markiert.
+`▼▼▼ ECHTE CACHE-KOORDINATEN HIER EINTRAGEN ▼▼▼` markiert. Umbrochen wird die
+Anzeige nur zwischen der N- und der E-Hälfte, nie mitten in einem Wert.
+
+**Bitte nicht im Klartext eintragen.** Die Seite ist statisch, und alles, was
+das Spiel anzeigen kann, steht in seinem Quelltext: Klartext-Koordinaten findet
+jeder mit „Quelltext anzeigen“ und einer Suche nach „N 5“ — ohne eine einzige
+Pause gemacht zu haben. Stattdessen:
+
+1. `werkzeuge/zieldaten.html` im Browser öffnen (lokal oder auf der
+   veröffentlichten Seite),
+2. die Koordinaten genau so eintippen, wie sie im Abspann stehen sollen,
+3. den erzeugten Code (`PP1:…`) statt des Platzhalters in
+   `const ZIELDATEN = '…';` einsetzen.
+
+Das Spiel entschlüsselt ihn erst in dem Moment, in dem die Zieldaten verdient
+sind (`js/zieldaten.js`). Ehrlich gesagt ist das **Verschleierung, keine
+Verschlüsselung**: Wer den Code liest und ausführt, kommt heran. Gegen den
+schnellen Blick in den Quelltext und gegen eine Textsuche hilft es — so wie der
+ROT13-Hinweis eines Listings. Klartext funktioniert weiterhin, falls das
+Werkzeug nie benutzt wird.
 
 ---
 
@@ -161,6 +194,12 @@ BITTE NICHT STÖREN**.
 
 Und **keine Koordinaten.** Das Protokoll wurde tatsächlich nie abgeschlossen,
 und die Anlage ist nicht sentimental. Sie hält das für fair.
+
+Auf dem Telefon sitzt das Lämpchen auf einer schmalen Leiste **über** dem
+Bildschirm. Früher verschwand das Schild dort ganz, um jedem Pixel Platz zu
+machen — und mit ihm der Schalter: Das geheime Ende war auf keinem Telefon
+erreichbar. Oben statt unten, weil die Dialogleiste auf dem Telefon über dem
+unteren Rand des Monitors liegt und den Schalter meistens verdeckt hätte.
 
 Gedrückt halten statt klicken, aus demselben Grund, aus dem echte Monitore
 das so machen: Einen Durchlauf durch Streifen eines 6-px-Lämpchens zu beenden
@@ -234,7 +273,7 @@ bricht, meldet sich sofort in der Konsole.
 
 ### Die Regeln kommen nach und nach
 
-Runde 2 lehrt die Grundregel. Danach ergänzt die Anlage sie dreimal, jeweils
+Runde 2 lehrt die Grundregel. Danach ergänzt die Anlage sie viermal, jeweils
 **vor** der Runde, die sie prüft — eine Regel, die man zum ersten Mal als Strafe
 kennenlernt, wäre ein Gotcha, und die macht dieses Spiel nicht.
 
@@ -243,8 +282,10 @@ kennenlernt, wäre ein Gotcha, und die macht dieses Spiel nicht.
 | 3 | **E-NN** | Ein Code, der bereits bearbeitet wurde. Trägt einen echten Code und braucht **nichts**. |
 | 4 | **H-NN** | Ein Code, der dauerhaften Kontakt verlangt. Antippen genügt nicht — und wird auch nicht bestraft, sondern erklärt. |
 | 5 | **W-NN** | Die Anlage nimmt eine eigene Meldung zurück. Danach ist ein Eingriff unnötige Arbeit. |
+| 6 | **MUGGEL** | Jemand, der nicht eingeweiht ist, kommt in die Kantine. Solange er da ist, wird **nichts** angefasst — auch kein echter Code. Danach schon. |
 
-Runde 6 ist der Parcours und benutzt alles davon gleichzeitig.
+Runde 7 ist der Parcours und benutzt alles davon gleichzeitig, einen Muggel
+eingeschlossen.
 
 Ein Buchstabe trägt die ganze Entscheidung. Bei ruhigem Bildschirm ist das
 trivial; bei einer Meldung alle 2,5 Sekunden ist es das ganze Spiel. Die
@@ -263,6 +304,10 @@ lesen, und genau das Lesen ist der Punkt.
 | `CLOSED`       | `E-NN`   | ja           | ignorieren        | Drücken: −5 % |
 | `REVOKE`       | `W-NN`   | nein         | —                 | stellt einen laufenden Code still |
 | `SPECIAL`      | SOZIAL   | ja           | freie Wahl        | folgenlos |
+
+Während ein **Muggel** in der Kantine ist, kostet ein echter Code, der trotzdem
+bearbeitet wird, 5 % (`BEOBACHTET`). Der Code bleibt dabei offen: Die Arbeit
+muss noch getan werden, nur nicht jetzt.
 
 `SOZIAL` gilt nicht als Arbeit — die Anlage stuft Zuwendung gegenüber R-3MI
 nicht als Tätigkeit ein. Das wird beim ersten Auftreten angesagt und steht
@@ -291,7 +336,7 @@ anhaltendes, bewusstes Nichtstun.
 * Meldungen, die vom Bildschirm verdrängt werden, weil kein Platz mehr ist,
   zählen mit. Sonst wäre eine Serie auf dem Telefon kürzer als am Rechner.
 
-Ein fehlerfreier Durchlauf trifft **45** Entscheidungen. Die Auszeichnung
+Ein fehlerfreier Durchlauf trifft **53** Entscheidungen. Die Auszeichnung
 **UNERSCHÜTTERLICH** verlangt 25 davon am Stück.
 
 ### Reaktionszeit
@@ -318,12 +363,12 @@ Spiel in seiner reinsten Form.
 
 ### Ablauf
 
-Kantine → Intro → Anflug → sieben Runden (Eingewöhnung, Grundrauschen, Anlagencodes,
-Abgeschlossene Vorgänge, Dauerkontakt, Zielkonflikt, Pausenstress) →
+Kantine → Intro → Anflug → acht Runden (Eingewöhnung, Grundrauschen, Anlagencodes,
+Abgeschlossene Vorgänge, Dauerkontakt, Zielkonflikt, Unauffällig, Pausenstress) →
 Abschlusskalibrierung → Auswertung → Abspann.
 
 Jede Runde beginnt mit einem Titelband quer über den Bildschirm — Nummer,
-Name, und in den Runden 3 bis 5 die neue Regel. Es nimmt keine Klicks an
+Name, und in den Runden 3 bis 6 die neue Regel. Es nimmt keine Klicks an
 (`pointer-events: none`), ist nach knapp zwei Sekunden wieder weg und damit
 längst verschwunden, bevor die erste Meldung einer Runde etwas verlangt.
 
@@ -337,6 +382,51 @@ Die Abschlusskalibrierung ist **zehn Sekunden nichts tun.** Nach drei Sekunden
 erscheint eine Schaltfläche, nach fünf ändert sie ihre Beschriftung, nach sieben
 pulsiert sie. Ein Druck darauf setzt den Zähler zurück — ohne Abzug. Das ist
 Strafe genug.
+
+---
+
+## Für Cacher
+
+Das Spiel ist der Weg zu einer Dose, und das merkt man ihm jetzt an.
+
+**Der Muggel (Runde 6).** Die eigentliche Pointe des ganzen Spiels — man lernt,
+wann man *nicht* reagiert — ist die meistgeübte Fähigkeit des Hobbys: an der
+Leitplanke stehen und warten, bis der Spaziergänger um die Ecke ist. Kommt
+jemand Nicht-Eingeweihtes in die Kantine, sagt die Systemleiste das in Worten
+(`MUGGEL IN DER KANTINE — NICHTS ANFASSEN`), ein Balken darunter läuft ab,
+solange er da ist, die Scheibe bekommt einen warmen Rand, und am Rechner geht
+er hinter dem Monitor durch den Raum. Keine Schaltfläche verändert sich dabei:
+Eine, die sich selbst sperrt, würde dem Spieler das Warten abnehmen.
+
+Fair bleibt das, weil `verify()` es prüft: Die Regel wird gelehrt, bevor ein
+Muggel kommt; ein Muggel betritt die Kantine nie, während schon ein echter Code
+offen ist; ein Code, der während seines Besuchs erscheint, überlebt ihn
+immer um mindestens vier Sekunden; und kein Code läuft über das Rundenende
+hinaus. Beurteilt wird ab dem **Beginn** einer Handlung: Wer ein `H-NN` schon
+hält, wenn der Muggel hereinkommt, ist nicht erwischt worden.
+
+**Die Anlage hat Geocaching gefunden.** Neben den Pausenregelungen lag im
+Personalarchiv eine Mappe über ein Hobby mit Dosen, und die Anlage hat es unter
+Arbeit abgelegt. Zwischen den üblichen Fehlmeldungen tauchen auf: `FTF
+MÖGLICH` mit **[ SOFORT LOSFAHREN ]**, `LOGBUCH VOLL`, ein Travelbug auf Tisch 3,
+springendes GPS, eine nasse Dose, unter den Messwerten der letzte Fund (TFTC)
+und die Muggeldichte. Alles Köder, nichts davon trägt einen Code.
+
+**Ein verschlüsselter Hinweis.** In Runde 1 schickt die Anlage einen Hinweis,
+so verschlüsselt, wie jedes Listing seinen Hinweis verschlüsselt: ROT13. Ein
+Cacher liest `AVPUGF GHA. QNF VFG QVR NHSTNOR.` im Vorbeigehen und lacht. Wer
+auf **[ ENTSCHLÜSSELN ]** drückt, erfährt dasselbe — „NICHTS TUN. DAS IST DIE
+AUFGABE." — auf die teure Art.
+
+**Der Logtext.** Am Ende des Abspanns kopiert **[ LOGTEXT KOPIEREN ]** einen
+fertigen Text für den Online-Log: Bewertung, Stabilität, Fehler, Ruheserie,
+im Ton der Anlage, mit TFTC. Er enthält **nie** die Koordinaten, und ein
+abgeschalteter Durchlauf verrät nicht, wie abgeschaltet wurde — andere Cacher
+lesen diese Logs, und ein geheimes Ende, das in jedem zweiten Log erklärt
+wird, ist keins mehr. Lehnt der Browser die Zwischenablage ab, steht der Text
+markiert zum Selbstkopieren da.
+
+**Die Zieldaten im Quelltext** lassen sich verschleiern — siehe *Zieldaten*.
 
 ---
 
@@ -469,7 +559,21 @@ Kulisse.
   seinen Code hin
 * `prefers-reduced-motion` schaltet Animationen ab; der Köder bleibt sichtbar
   hervorgehoben, statt zu verschwinden
-* Zustandsänderungen laufen über eine `aria-live`-Region
+* Zustandsänderungen laufen über eine `aria-live`-Region — auch das Kommen und
+  Gehen eines Muggels und der Beginn jeder Runde
+* Überlagerungen (Hinweise, Erfolge) öffnen **oben**: Titel und
+  **[ SCHLIESSEN ]** stehen fest, nur der Inhalt dazwischen scrollt. Vorher
+  scrollte der Fokus auf den Schließen-Knopf die Karte nach unten, und ein
+  Telefon zeigte die Hinweise ab der Mitte. Beim Schließen geht der Fokus
+  zurück auf den Knopf, der die Überlagerung geöffnet hat
+* Abspann und Auswertung scrollen, wenn sie nicht auf den Bildschirm passen
+  (quergehaltenes Telefon); die Auswertung öffnet beim Rang, nicht beim Knopf
+* **[ ÜBERSPRINGEN ]** hält den Abspann wirklich an. Vorher liefen die noch
+  ausstehenden Takte weiter und überschrieben den übersprungenen Bildschirm —
+  wer zu den Koordinaten sprang, sah sie Sekunden später im
+  Sechs-Stunden-Countdown verschwinden
+* Auf Telefonen mit Notch oder runden Ecken hält der Monitor Abstand
+  (`env(safe-area-inset-*)`)
 * Ton ist optional und nie lösungsnotwendig
 
 Auf dem Telefon schrumpft der Kantinenrahmen auf 4 px: Die Spielfläche geht
@@ -518,15 +622,18 @@ css/
 js/
   audio.js        prozedurales Web Audio, Brumm, KLONK
   music.js        Loop, Dämpfung, Ducking, Stille
-  boot.js         das BIOS — läuft im Monitor und in voller Größe
+  boot.js         das BIOS auf dem kleinen Bildschirm, auf den Anflug abgestimmt
   cafeteria.js    Kamerafahrt und Anflug
   state.js        Einstellungen, kleiner Wiederaufnahmepunkt, Auszeichnungen
   dialogue.js     R-3MI / V-TGM / SYSTEM, Gesichter, Figuren im Raum, Untertitel
-  events.js       Meldungsdaten, Rundenskripte, Fairness-Prüfung
-  game.js         Rundenlauf, Bewertung, Ruheserie, die zehn Sekunden
+  events.js       Meldungsdaten, Rundenskripte, Fairness- und Muggel-Prüfung
+  game.js         Rundenlauf, Bewertung, Ruheserie, Muggel, die zehn Sekunden
   power.js        der Netzschalter am Monitor
-  results.js      Auswertung, Rang, Auszeichnungen, Abspann, Zieldaten
+  results.js      Auswertung, Rang, Auszeichnungen, Abspann, Logtext, Zieldaten
+  zieldaten.js    Verschleierung der Zieldaten (Kodieren / Dekodieren)
   app.js          Menü und Verdrahtung
+werkzeuge/
+  zieldaten.html  für den Owner: Koordinaten in einen PP1-Code verwandeln
 ```
 
 Keine Frameworks, kein Build-Schritt. `index.html` in einem Browser öffnen oder

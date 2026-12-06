@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="dark">
+  <title>Pausenprotokoll — Zieldaten verschleiern</title>
+  <!-- A tool for the cache owner, not part of the game. It only ever
+       ENCODES: nothing on this page can turn a code back into a position
+       that the game itself could not. -->
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/base.css">
+  <style>
+    body { background: var(--bg-deep); color: var(--text-primary); min-height: 100vh; }
+    main { max-width: 640px; margin: 0 auto; padding: var(--sp-lg) var(--sp-md); display: flex; flex-direction: column; gap: var(--sp-md); }
+    h1 { font-family: var(--font-display); font-size: 24px; letter-spacing: 0.16em; }
+    p, li { font-size: 14px; line-height: 1.65; color: var(--text-secondary); }
+    b, code { color: var(--text-primary); font-weight: 400; }
+    code { font-family: var(--font-mono); font-size: 13px; }
+    label { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.18em; color: var(--text-dim); text-transform: uppercase; }
+    input, textarea {
+      width: 100%; padding: 12px; background: var(--bg-panel); color: var(--text-primary);
+      border: 1px solid var(--bdr-bright); font-family: var(--font-mono); font-size: 15px;
+    }
+    textarea { resize: vertical; min-height: 4.5em; word-break: break-all; }
+    input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent-system); outline-offset: 1px; }
+    .row { display: flex; flex-direction: column; gap: 6px; }
+    .check { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; min-height: 1.4em; }
+    .check.ok { color: var(--accent-r3mi); }
+    .check.bad { color: var(--text-error); }
+    /* Fixed width: the label changes to [ KOPIERT ] under the pointer. */
+    .ka-btn { align-self: flex-start; width: 17em; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>ZIELDATEN VERSCHLEIERN</h1>
+  <p>Für den <b>Owner</b>. Die Seite liegt öffentlich im Repository, und alles, was
+     das Spiel anzeigen kann, steht in seinem Quelltext. Klartext-Koordinaten in
+     <code>js/results.js</code> findet jeder mit „Quelltext anzeigen“ und einer
+     Suche nach „N 5“. Hier wird daraus ein Code, den das Spiel erst im Abspann
+     entschlüsselt.</p>
+
+  <div class="row">
+    <label for="plain">Koordinaten, genau so, wie sie im Abspann stehen sollen</label>
+    <input id="plain" type="text" autocomplete="off" spellcheck="false"
+           placeholder="N 52° 31.234 · E 013° 24.567">
+  </div>
+
+  <div class="row">
+    <label for="code">Code für js/results.js</label>
+    <textarea id="code" readonly></textarea>
+    <div class="check" id="check" role="status"></div>
+  </div>
+
+  <button class="ka-btn" id="copy" type="button">[ CODE KOPIEREN ]</button>
+
+  <ol>
+    <li>In <code>js/results.js</code> den markierten Block
+        <code>▼▼▼ ECHTE CACHE-KOORDINATEN HIER EINTRAGEN ▼▼▼</code> suchen.</li>
+    <li>Den Platzhalter in <code>const ZIELDATEN = '…';</code> durch den Code
+        ersetzen — mit den Anführungszeichen, ohne Leerzeichen davor oder danach.</li>
+    <li>Einmal bis zum Abspann spielen (oder mit Rang B oder besser) und die
+        angezeigten Koordinaten prüfen.</li>
+  </ol>
+
+  <p>Ehrlich gesagt: Das ist <b>Verschleierung, keine Verschlüsselung</b>. Wer den
+     Code des Spiels liest und ausführt, kommt an die Koordinaten. Gegen den
+     schnellen Blick in den Quelltext und gegen eine Textsuche hilft es — so wie
+     der ROT13-Hinweis in einem Listing auch nur davor schützt, ihn aus Versehen
+     zu lesen.</p>
+</main>
+
+<script src="../js/zieldaten.js"></script>
+<script>
+  (function () {
+    'use strict';
+    const plain = document.getElementById('plain');
+    const code  = document.getElementById('code');
+    const check = document.getElementById('check');
+    const copy  = document.getElementById('copy');
+
+    function update() {
+      const text = plain.value.trim();
+      if (!text) { code.value = ''; check.textContent = ''; check.className = 'check'; return; }
+      code.value = PPZieldaten.encode(text);
+      // Round trip, so the owner can see the game will show exactly this.
+      const back = PPZieldaten.decode(code.value);
+      const ok = back === text;
+      check.textContent = ok ? 'GEGENPROBE: ' + back : 'GEGENPROBE FEHLGESCHLAGEN';
+      check.className = 'check ' + (ok ? 'ok' : 'bad');
+    }
+    plain.addEventListener('input', update);
+
+    copy.addEventListener('click', () => {
+      if (!code.value) { plain.focus(); return; }
+      const done = () => { copy.textContent = '[ KOPIERT ]'; setTimeout(() => { copy.textContent = '[ CODE KOPIEREN ]'; }, 1800); };
+      try { navigator.clipboard.writeText(code.value).then(done).catch(() => { code.focus(); code.select(); }); }
+      catch (_) { code.focus(); code.select(); }
+    });
+  })();
+</script>
+</body>
+</html>

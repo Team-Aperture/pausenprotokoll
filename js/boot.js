@@ -26,27 +26,24 @@ const PPBoot = (() => {
     catch (_) { return false; }
   }
 
+  /* Timed for the flight, not for a full screen. The roll plays on the
+     little terminal while the camera crosses the room, and the real
+     monitor takes over about two seconds in — so everything that matters
+     has to have landed by then. The old, longer roll was mostly still
+     printing when the handover hid it, punchline included. */
   const LINES = [
-    { text: 'KA-II BIOS v2.4.7 // TEAM_APERTURE',         cls: 'dim',     delay: 0 },
-    { text: 'Nebensystem wird geladen…',                  cls: '',        delay: 420 },
-    { text: '> Sektor 7C / Kantine: VERBUNDEN',           cls: 'success', delay: 760 },
-    { text: '> Personalarchiv: GEFUNDEN',                 cls: 'success', delay: 1080 },
-    { text: '> Datei: PAUSENREGELUNG_07',                 cls: '',        delay: 1420 },
-    { text: 'Analyse…',                                   cls: 'dim',     delay: 1800 },
-    { text: '> PAUSE: ZEITLICH BEGRENZTE UNTERBRECHUNG',  cls: '',        delay: 2200 },
-    { text: '>        DER ARBEITSTÄTIGKEIT',              cls: '',        delay: 2420 },
-    { text: '> ZWECK: REGENERATION',                      cls: '',        delay: 2760 },
-    { text: '> PRODUKTIVITÄTSSTEIGERUNG: WAHRSCHEINLICH', cls: '',        delay: 3100 },
-    { text: '.',                                          cls: 'dim',     delay: 3560 },
-    { text: '. .',                                        cls: 'dim',     delay: 3790 },
-    { text: '. . .',                                      cls: 'dim',     delay: 4020 },
-    { text: 'UNBEKANNTER PROZESS ERKANNT:',               cls: 'warn',    delay: 4460 },
-    { text: 'NICHTSTUN',                                  cls: 'big',     delay: 4980 },
-    { text: '> Verfahrensanweisung: NICHT VORHANDEN',     cls: 'error',   delay: 5860 },
-    { text: '> Messverfahren: NICHT VORHANDEN',           cls: 'error',   delay: 6180 },
-    { text: 'KALIBRIERUNG ERFORDERLICH.',                 cls: 'warn',    delay: 6680 },
-    { text: 'Starte PAUSENPROTOKOLL.EXE …',               cls: 'success', delay: 7280 },
+    { text: 'KA-II BIOS v2.4.7 // TEAM_APERTURE',          cls: 'dim',     delay: 0 },
+    { text: '> Sektor 7C / Kantine: VERBUNDEN',             cls: 'success', delay: 200 },
+    { text: '> Datei: PAUSENREGELUNG_07',                   cls: '',        delay: 400 },
+    { text: '> Verfahrensanweisung: NICHT VORHANDEN',       cls: 'error',   delay: 620 },
+    { text: 'UNBEKANNTER PROZESS ERKANNT:',                 cls: 'warn',    delay: 850 },
+    { text: 'NICHTSTUN',                                    cls: 'big',     delay: 1100 },
+    { text: 'KALIBRIERUNG ERFORDERLICH.',                   cls: 'warn',    delay: 1500 },
+    { text: 'Starte PAUSENPROTOKOLL.EXE …',                 cls: 'success', delay: 1800 },
   ];
+  /* The longest line, in characters. The camera uses it to size the type
+     so that this line still fits the part of the screen left in frame. */
+  const LONGEST = LINES.reduce((n, l) => Math.max(n, l.text.length), 0);
 
   function seenThisSession() {
     try { return sessionStorage.getItem(SEEN_KEY) === '1'; } catch (_) { return false; }
@@ -57,11 +54,11 @@ const PPBoot = (() => {
 
   /**
    * run(container, opts)
-   *   opts.compact — playing on the terminal inside the scene: the
-   *                  screen is small and the camera is moving, so it
-   *                  runs a touch faster and keeps only the last few
-   *                  lines in view.
    *   opts.onDone  — called when the last line has landed.
+   *
+   * The container is the part of the screen that will still be in frame
+   * when the camera arrives. Lines that no longer fit are dropped from
+   * the top, so the newest line is always the one you can read.
    */
   function run(container, opts) {
     opts = opts || {};
@@ -78,8 +75,6 @@ const PPBoot = (() => {
           { text: '> Nebensystem bereit.', cls: 'success', delay: 260 } ]
       : LINES;
 
-    const speed = opts.compact ? 0.62 : 1;   // the camera is not going to wait
-
     lines.forEach(l => {
       timers.push(setTimeout(() => {
         const d = document.createElement('div');
@@ -88,19 +83,22 @@ const PPBoot = (() => {
         container.appendChild(d);
         requestAnimationFrame(() => d.classList.add('visible'));
         // A small screen can only hold so much; keep the roll scrolling.
-        if (opts.compact) {
-          while (container.children.length > 9) container.removeChild(container.firstChild);
+        // Layout height, not what is on screen: the camera's transform
+        // does not change either number.
+        while (container.children.length > 1
+               && container.scrollHeight > container.clientHeight + 1) {
+          container.removeChild(container.firstChild);
         }
         try {
           if (l.cls === 'big') PPAudio.klonk();   // the facility physically notices
           else PPAudio.tick();
         } catch (_) {}
-      }, (reduced() ? Math.min(l.delay, 300) : l.delay) * speed));
+      }, reduced() ? Math.min(l.delay, 300) : l.delay));
     });
 
     if (opts.onDone) {
       const last = lines[lines.length - 1];
-      timers.push(setTimeout(opts.onDone, (reduced() ? 400 : last.delay + 1100) * speed));
+      timers.push(setTimeout(opts.onDone, reduced() ? 400 : last.delay + 1100));
     }
     return lines.length;
   }
@@ -110,7 +108,7 @@ const PPBoot = (() => {
     timers = [];
   }
 
-  return { run, stop, LINES };
+  return { run, stop, LINES, LONGEST };
 })();
 
 if (typeof window !== 'undefined') window.PPBoot = PPBoot;

@@ -141,7 +141,7 @@
               <span class="ti-1">PAUSENPROTOKOLL.EXE</span>
               <span class="ti-2">BEREIT</span>
             </div>
-            <div class="caf-term-boot" id="cafTermBoot"></div>
+            <div class="caf-term-boot" id="cafTermBoot"><div class="caf-term-safe" id="cafTermSafe"></div></div>
           </div>
         </div>
 
@@ -227,6 +227,15 @@
     <!-- The two of them, at the desk, watching the screen with you — and
          the mug that the whole of N-03 and N-07 is about. Only drawn
          where the window leaves a desk to sit at. -->
+    <!-- Whoever has wandered in for coffee, walking past behind the
+         monitor. Only visible where the window shows the room. -->
+    <div class="deck-muggle" aria-hidden="true">
+      <svg viewBox="0 0 60 150" preserveAspectRatio="xMidYMax meet">
+        <circle cx="30" cy="18" r="13"/>
+        <path d="M14 40 Q30 32 46 40 L50 96 L42 96 L40 148 L32 148 L30 104 L28 148 L20 148 L18 96 L10 96 Z"/>
+        <rect x="47" y="58" width="9" height="11" rx="2"/>
+      </svg>
+    </div>
     <div class="deck-crew" id="deckCrew" aria-hidden="true">
       <div class="crew-slot crew-r3mi">
         <div class="crew-fig" data-crew="R-3MI"></div>
@@ -257,6 +266,7 @@
         <!-- Colour at the edges of the glass when a call lands. Emphasis
              only: every outcome is also written on the card itself. -->
         <div class="screen-fx" id="screenFx" aria-hidden="true"></div>
+        <div class="muggle-veil" aria-hidden="true"></div>
 
         <!-- The title band at the start of each round. Never takes a
              click; the live region announces the round instead. -->
@@ -274,6 +284,13 @@
             KA // NEBENSYSTEM &nbsp;—&nbsp;
             <span class="accent-system">PAUSENPROTOKOLL</span>
           </span>
+          <!-- Replaces the title while a muggle is in the cafeteria. Not
+               read out here: the live region announces it instead. -->
+          <span class="sys-text muggle-alert" aria-hidden="true">
+            <i class="muggle-eye"></i>
+            <span class="rx-long">MUGGEL IN DER KANTINE — NICHTS ANFASSEN</span><span class="rx-short">MUGGEL — NICHTS ANFASSEN</span>
+          </span>
+          <i class="muggle-drain" id="muggleDrain" aria-hidden="true"></i>
           <span class="sys-bar-actions">
             <button class="ka-btn small" id="briefBtn" type="button">[ HINWEISE ]</button>
             <button class="ka-btn small js-audio" id="audioToggle" type="button" aria-pressed="false">[ TON: AN ]</button>
@@ -333,6 +350,7 @@
               <li class="rule-extra hidden" id="ruleHalten"><b>H-NN</b><span class="rx-long">gedrückt halten.</span><span class="rx-short">halten</span></li>
               <li class="rule-extra hidden" id="ruleWiderruf"><b>W-NN</b><span class="rx-long">widerruft — kein Eingriff.</span><span class="rx-short">nein</span></li>
               <li class="rule-extra hidden" id="ruleSocial"><b>SOZIAL</b><span class="rx-long">— keine Arbeit.</span><span class="rx-short">frei</span></li>
+              <li class="rule-extra hidden" id="ruleMuggel"><b>MUGGEL</b><span class="rx-long">da — nichts anfassen.</span><span class="rx-short">warten</span></li>
             </ul>
             <p class="rule-note">Alle anderen Meldungen sind nur informativ.</p>
           </section>
@@ -446,7 +464,7 @@
            Jede Meldung ohne Code ist während der Pause nur informativ.</p>
 
         <p>Die Anlage ergänzt diese Regel im Verlauf des Versuchs. Neue Regeln
-           erscheinen links, sobald sie gelten.</p>
+           erscheinen auf der Tafel <b>Sicherheitsregeln</b>, sobald sie gelten.</p>
 
         <p>Ein unnötiger Eingriff kostet Pausenstabilität. Ein versäumter
            Eingriff ebenfalls. Ein Fehler beendet nichts — die Pause läuft
@@ -490,6 +508,7 @@
   <script src="js/state.js"></script>
   <script src="js/dialogue.js"></script>
   <script src="js/events.js"></script>
+  <script src="js/zieldaten.js"></script>
   <script src="js/results.js"></script>
   <script src="js/game.js"></script>
   <script src="js/cafeteria.js"></script>

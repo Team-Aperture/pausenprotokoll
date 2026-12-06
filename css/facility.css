@@ -283,9 +283,16 @@
   border: 1px solid var(--bdr-mid);
   padding: var(--sp-lg);
   max-width: 560px; width: 100%;
-  max-height: 84%; overflow-y: auto;
+  max-height: 84%;
   position: relative;
+  /* Title and [ SCHLIESSEN ] stay put; only the content between them
+     scrolls. With the whole card scrolling, focusing the close button
+     scrolled the card to the bottom, and a phone opened the briefing
+     half way through with its title out of sight. */
+  display: flex; flex-direction: column;
+  overflow: hidden;
 }
+.overlay-card > .ka-btn { align-self: flex-start; flex-shrink: 0; }
 .overlay-card::before {
   content: '';
   position: absolute;
@@ -300,7 +307,11 @@
   color: var(--text-primary);
   margin-bottom: var(--sp-xs);
 }
-.overlay-content { margin: var(--sp-md) 0 var(--sp-lg); }
+.overlay-content {
+  margin: var(--sp-md) 0 var(--sp-lg);
+  flex: 1 1 auto; min-height: 0;
+  overflow-y: auto; overscroll-behavior: contain;
+}
 .overlay-content p { font-size: 14px; line-height: 1.65; color: var(--text-secondary); margin-bottom: var(--sp-sm); }
 .overlay-content b { color: var(--text-primary); font-weight: 400; }
 

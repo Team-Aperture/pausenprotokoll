@@ -66,6 +66,7 @@
 /* While the menu is up the room sits slightly back so the logo reads;
    the approach pulls it into focus. */
 .caf-world { filter: blur(1.4px) brightness(0.98) saturate(1.05); transition: filter 1.5s ease; }
+.caf-stage.intro .caf-world,
 .caf-stage.approaching .caf-world { filter: blur(0) brightness(1) saturate(1); }
 
 /* ─── WALL ──────────────────────────────────────────────────── */
@@ -239,14 +240,29 @@
 /* The BIOS roll plays here while the camera is still on its way in. */
 .caf-term-boot {
   position: absolute; inset: 0;
-  padding: 4% 5%;
   background: linear-gradient(180deg, #1a130c, #150f0a);
   overflow: hidden;
   opacity: 0;
   transition: opacity .5s ease;
 }
 .caf-term-boot.on { opacity: 1; }
-.caf-term-boot .boot-line { font-size: 1.75cqw; line-height: 1.85; letter-spacing: .04em; }
+/* The part of the screen still in frame when the camera arrives.
+   cafeteria.js measures it and sets position and type size inline; these
+   are only the values before it has. */
+.caf-term-safe {
+  position: absolute; left: 5%; top: 4%; right: 5%; bottom: 4%;
+  font-size: 1.75cqw;
+  overflow: hidden;
+}
+.caf-term-safe .boot-line {
+  font-size: 1em; line-height: 1.75; letter-spacing: .04em;
+  overflow-wrap: anywhere;
+  /* Arrive from below, not from the left: the frame clips at its edges,
+     and a line sliding in sideways lost its first letters to it. */
+  transform: translateY(0.35em);
+}
+.caf-term-safe .boot-line.visible { transform: none; }
+.caf-term-safe .boot-line.big { font-size: 2.1em; line-height: 1.25; letter-spacing: .16em; }
 
 /* ─── MENU OVERLAY ──────────────────────────────────────────── */
 .caf-menu {
@@ -346,7 +362,8 @@
    in the corner like something screwed to the wall. */
 #audioToggleMenu {
   position: fixed;
-  top: var(--sp-md); right: var(--sp-md);
+  top: max(var(--sp-md), env(safe-area-inset-top, 0px));
+  right: max(var(--sp-md), env(safe-area-inset-right, 0px));
   z-index: 13;
   animation: cafLogoIn 1s ease 1s both;
 }
@@ -365,6 +382,13 @@
      underneath is where the units talk. */
   padding: var(--room-gap);
   padding-bottom: calc(var(--room-gap) + var(--desk-band));
+  /* The page asks for the whole display (viewport-fit=cover), so on a
+     phone with a notch or rounded corners the monitor keeps clear of
+     them. Everywhere else these come out as 0 and change nothing. */
+  padding-top:    max(var(--room-gap), env(safe-area-inset-top, 0px));
+  padding-left:   max(var(--room-gap), env(safe-area-inset-left, 0px));
+  padding-right:  max(var(--room-gap), env(safe-area-inset-right, 0px));
+  padding-bottom: calc(max(var(--room-gap), env(safe-area-inset-bottom, 0px)) + var(--desk-band));
   background: var(--caf-deep);
   opacity: 0;
   /* Hidden means hidden: while the menu is up, the terminal's own
@@ -497,7 +521,7 @@
    inside it react. */
 .dp-power {
   position: relative;
-  width: 22px; height: 22px;
+  width: 24px; height: 24px;   /* WCAG 2.2 minimum target size */
   display: flex; align-items: center; justify-content: center;
   background: none; border: 0; padding: 0;
   cursor: pointer; touch-action: none;
@@ -702,6 +726,35 @@ body.typing[data-speaker="V-TGM"] .crew-vtgm .bot-mouth { animation: botMouth .1
   70% { transform: rotate(-3deg); }
 }
 
+/* ─── The muggle, walking past behind the monitor ─────────────────
+   Drawn in the room, not on the screen: visible wherever the window
+   leaves room either side of the monitor, hidden behind it otherwise.
+   The units go still while someone is watching. */
+.deck-muggle {
+  position: absolute; left: 0; bottom: var(--desk-band);
+  width: clamp(54px, 6vw, 96px); height: min(44vh, 400px);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-14vw);
+}
+.deck-muggle svg {
+  width: 100%; height: 100%; display: block;
+  fill: #0e0906;
+  filter: drop-shadow(0 0 7px rgba(120,180,235,0.22));
+}
+body.muggle .deck-muggle { animation: muggleWalk var(--muggle-ms, 6s) linear forwards; }
+body.muggle .deck-muggle svg { animation: muggleStep .55s ease-in-out infinite; }
+@keyframes muggleWalk {
+  0%   { opacity: 0; transform: translateX(-14vw); }
+  8%   { opacity: 1; }
+  92%  { opacity: 1; }
+  100% { opacity: 0; transform: translateX(104vw); }
+}
+@keyframes muggleStep { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+body.muggle .crew-r3mi .crew-svg,
+body.muggle .crew-r3mi .bot-eyes { animation: none; }
+body.muggle .crew-vtgm .bot-eyes { transform: translateX(5px); }
+
 /* ─── The same two, in the cafeteria ─────────────────────────────
    Standing by the terminal while the menu drifts past, waiting for a
    break they have not yet been told how to take. */
@@ -710,6 +763,7 @@ body.typing[data-speaker="V-TGM"] .crew-vtgm .bot-mouth { animation: botMouth .1
 
 @media (prefers-reduced-motion: reduce) {
   .crew-svg, .crew-light, .mug-steam i { animation: none !important; }
+  .deck-muggle { display: none; }
   .mug-svg, .mug-puddle { transition: none !important; }
 }
 

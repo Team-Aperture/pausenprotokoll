@@ -115,6 +115,16 @@ const PPAudio = (() => {
     [1300, 1750, 1100].forEach((f, i) => tone({ freq: f, type: 'square', dur: 0.04, vol: 0.05, delay: 0.09 + i * 0.055 }));
   }
 
+  /* Someone at the cafeteria door, and later the door again. Two soft
+     notes falling as they come in, rising as they go: noticeable, and
+     nothing like the alarm or the KLONK, because nothing has happened
+     to the room yet. */
+  function muggle(arriving) {
+    const [a, b] = arriving ? [392, 294] : [294, 392];
+    tone({ freq: a, type: 'triangle', dur: 0.14, vol: 0.10 });
+    tone({ freq: b, type: 'triangle', dur: 0.20, vol: 0.10, delay: 0.16 });
+  }
+
   /* A rubber stamp on paper: a dull, short thump with no ring. Kept
      well apart from the KLONK, which stays reserved for things that
      physically change in the room. */
@@ -199,7 +209,7 @@ const PPAudio = (() => {
     ensureCtx: ensure,
     resume, tone, blip, click,
     notify, alarm, maintenance,
-    good, wrong, award, klonk, spill, stamp, tick,
+    good, wrong, award, klonk, spill, stamp, tick, muggle,
     hum, setMuted, isMuted, toggleMute,
   };
 })();

@@ -69,6 +69,10 @@ const PPEvents = (() => {
     { head: 'BLICKRICHTUNG',         body: 'NACH VORN // AKZEPTABEL' },
     { head: 'ATEMFREQUENZ',          body: '14 /MIN // FORTSETZUNG EMPFOHLEN' },
     { head: 'PFLANZE 07',            body: 'LEBT // UNERWARTET' },
+    // Things a cacher reads in a log before they have read the listing.
+    { head: 'LETZTER FUND',          body: 'VOR 2 TAGEN // TFTC' },
+    { head: 'MUGGELDICHTE',          body: '0.2 PRO m² // TOLERIERBAR' },
+    { head: 'STIFTE IM BEHÄLTER',    body: '1 // SCHREIBT NICHT' },
   ];
 
   /* ═══ LIVE MESSAGES ═════════════════════════════════════════════
@@ -149,6 +153,72 @@ const PPEvents = (() => {
     { head: '„Wir haben Werkzeug dabei. Nur als Information.“',    body: 'R-3MI // UNAUFGEFORDERTER VORSCHLAG', action: '[ WERKZEUG AUSPACKEN ]' },
     { head: '„Der Knopf blinkt. Ich sage ja nur, dass er blinkt.“',body: 'R-3MI // UNAUFGEFORDERTER VORSCHLAG', action: '[ KNOPF DRÜCKEN ]' },
   ];
+
+  /* ═══ CACHER — the facility has found a second leisure activity ═
+     Alongside the break regulations, the personnel archive held a
+     folder on something called Geocaching, and the Anlage has filed it
+     under work. Everything here is bait in the hobby's own vocabulary,
+     and every one of it is safe to ignore — which, as anyone who has
+     ever waited out a muggle at a guardrail knows, is most of the
+     hobby anyway. ─────────────────────────────────────────────── */
+  const CACHER = [
+    { chip: 'HINWEIS',  tone: 'info',  head: 'FTF MÖGLICH',             body: 'NEUE DOSE IN 400 m. NOCH KEIN FUND EINGETRAGEN.', action: '[ SOFORT LOSFAHREN ]',
+      onAct: [
+        { speaker: 'SYSTEM', text: 'FAHRZEUG ANGEFORDERT. PAUSE UNTERBROCHEN. UNNÖTIGE ARBEIT ERKANNT.' },
+        { speaker: 'R-3MI', text: '„Aber der First to Find!“' },
+        { speaker: 'V-TGM', text: 'It will still be there after the break.', sub: 'Die Dose ist nach der Pause auch noch da.' },
+      ] },
+    { chip: 'ACHTUNG',  tone: 'warn',  head: 'LOGBUCH VOLL',            body: 'LETZTE FREIE ZEILE: KEINE.',                       action: '[ AM RAND WEITERSCHREIBEN ]' },
+    { chip: 'HINWEIS',  tone: 'quiet', head: 'TRAVELBUG IN DER KANTINE', body: 'ZIEL: EINMAL UM DIE WELT. AKTUELLER STAND: TISCH 3.', action: '[ MITNEHMEN ]',
+      onIgnore: [
+        { speaker: 'R-3MI', text: '„Der will doch um die Welt.“' },
+        { speaker: 'V-TGM', text: 'After the break.', sub: 'Nach der Pause.' },
+      ] },
+    { chip: 'WARNUNG',  tone: 'warn',  head: 'GPS-SIGNAL SPRINGT',      body: 'GENAUIGKEIT: 12 m. INNENRAUM. ERWARTUNGSGEMÄSS.',  action: '[ NEU KALIBRIEREN ]' },
+    { chip: 'KRITISCH', tone: 'crit',  head: 'DOSE NASS',               body: 'LOGBUCH AUFGEQUOLLEN. ZUSTAND: TYPISCH.',          action: '[ TROCKENLEGEN ]' },
+  ];
+
+  /* ═══ THE MUGGLE ═════════════════════════════════════════════════
+     A person who is not in on it walks into the cafeteria. While they
+     are there, nothing is touched — not even a genuine code. Then they
+     leave, and the code is still there, and it is handled. That is not
+     a new joke stapled onto the game; it is the game. Doing nothing at
+     exactly the right moment is the most practised skill in the hobby.
+
+     Fairness, checked in verify() below: a muggle never walks in while
+     a genuine code is already open, and a code that appears while one
+     is present always outlives them by MUGGLE_GRACE. ────────────── */
+  const MUGGLE_GRACE = 4000;
+  const MUGGLE = {
+    arrive: [
+      [ { speaker: 'SYSTEM', text: 'NICHT EINGEWEIHTE PERSON BETRITT DIE KANTINE.' },
+        { speaker: 'R-3MI', text: '„Muggel. Zwölf Uhr.“' },
+        { speaker: 'V-TGM', text: 'Hands on the table.', sub: 'Hände auf den Tisch.' } ],
+      [ { speaker: 'SYSTEM', text: 'NICHT EINGEWEIHTE PERSON BETRITT DIE KANTINE.' },
+        { speaker: 'R-3MI', text: '„Ich tue so, als würde ich Kaffee trinken.“' },
+        { speaker: 'V-TGM', text: 'You do not drink coffee.', sub: 'Du trinkst keinen Kaffee.' } ],
+      [ { speaker: 'SYSTEM', text: 'NICHT EINGEWEIHTE PERSON BETRITT DIE KANTINE.' },
+        { speaker: 'V-TGM', text: 'Look at the plant.', sub: 'Schau die Pflanze an.' },
+        { speaker: 'R-3MI', text: '„Sehr schöne Pflanze. Sehr … grün.“' } ],
+    ],
+    leave: [
+      [ { speaker: 'SYSTEM', text: 'NICHT EINGEWEIHTE PERSON HAT DIE KANTINE VERLASSEN.' },
+        { speaker: 'R-3MI', text: '„Weg. Der hat nichts gemerkt.“' } ],
+      [ { speaker: 'SYSTEM', text: 'NICHT EINGEWEIHTE PERSON HAT DIE KANTINE VERLASSEN.' },
+        { speaker: 'V-TGM', text: 'They only wanted coffee.', sub: 'Der wollte nur Kaffee.' } ],
+      [ { speaker: 'SYSTEM', text: 'NICHT EINGEWEIHTE PERSON HAT DIE KANTINE VERLASSEN.' },
+        { speaker: 'R-3MI', text: '„Die Luft ist rein.“' },
+        { speaker: 'V-TGM', text: 'Now you may.', sub: 'Jetzt darfst du.' } ],
+    ],
+    observed: [
+      [ { speaker: 'SYSTEM', text: 'EINGRIFF BEOBACHTET. TARNUNG GEFÄHRDET.' },
+        { speaker: 'R-3MI', text: '„Hat er geguckt? Er hat geguckt.“' },
+        { speaker: 'V-TGM', text: 'The muggle looked.', sub: 'Der Muggel hat hingesehen.' } ],
+      [ { speaker: 'R-3MI', text: '„Ich habe die Tasse nur … gestreichelt.“' },
+        { speaker: 'V-TGM', text: 'Very natural.', sub: 'Sehr natürlich.' } ],
+      [ { speaker: 'V-TGM', text: 'Wait until they are gone. That was the whole rule.', sub: 'Warten, bis er weg ist. Das war die ganze Regel.' } ],
+    ],
+  };
 
   /* ═══ SPECIAL — free. Being decent is not work. ════════════════ */
   const SOCIAL = [
@@ -267,6 +337,8 @@ const PPEvents = (() => {
           { speaker: 'V-TGM', text: 'It did.', sub: 'Stimmt.' } ],
         [ { speaker: 'R-3MI', text: '„Ich habe ihn ausgemacht. Das war Arbeit.“' },
           { speaker: 'V-TGM', text: 'That one was allowed.', sub: 'Die war erlaubt.' } ],
+        [ { speaker: 'R-3MI', text: '„N wie Needs Maintenance?“' },
+          { speaker: 'V-TGM', text: 'N as in Normal. Wrong hobby.', sub: 'N wie Normal. Falsches Hobby.' } ],
       ],
       onMiss: [
         [ { speaker: 'SYSTEM', text: 'WASSERKOCHER: THERMISCHE ABSCHALTUNG. GERUCH ERFASST.' },
@@ -360,6 +432,7 @@ const PPEvents = (() => {
   function info(used)  { return { cat: 'INFO',        chip: 'MESSWERT', tone: 'quiet', life: 6500, ...pick(INFO, used) }; }
   function fake(used)  { const d = pick(DISTRACTION, used); return { cat: 'DISTRACTION', life: 7500, ...d }; }
   function remi(used)  { const r = pick(REMI_BAIT, used); return { cat: 'DISTRACTION', chip: 'R-3MI', tone: 'r3mi', life: 8000, ...r }; }
+  function cacher(used) { const c = pick(CACHER, used); return { cat: 'DISTRACTION', life: 7500, ...c }; }
   function social(id)  { const s = SOCIAL.find(x => x.id === id) || SOCIAL[0]; return { cat: 'SPECIAL', chip: 'SOZIAL', tone: 'r3mi', life: 9000, ...s }; }
   function real(id)    { return { cat: 'INTERVENTION', chip: INTERVENTIONS[id].code, ...INTERVENTIONS[id] }; }
   /* A genuine code that must be HELD rather than tapped. */
@@ -419,7 +492,7 @@ const PPEvents = (() => {
      recognising them, never surviving a dice roll.
      ═══════════════════════════════════════════════════════════════ */
   function rounds() {
-    const u = { info: new Set(), fake: new Set(), remi: new Set(), closed: new Set() };
+    const u = { info: new Set(), fake: new Set(), remi: new Set(), closed: new Set(), cacher: new Set() };
 
     return [
       /* ── RUNDE 0 — the first button ─────────────────────────── */
@@ -468,7 +541,26 @@ const PPEvents = (() => {
           { t: 5200,  ev: info(u.info) },
           { t: 9000,  ev: fake(u.fake) },
           { t: 14500, ev: info(u.info) },
-          { t: 18000, ev: fake(u.fake) },
+          // A hint, encrypted the way every cache listing encrypts its
+          // hint: ROT13. A cacher reads it at a glance and laughs; anyone
+          // else presses [ ENTSCHLÜSSELN ], which is work, and finds out
+          // what it says the expensive way.
+          { t: 18000, ev: fakeNamed({
+              head: 'HINWEIS (VERSCHLÜSSELT)',
+              body: 'AVPUGF GHA. QNF VFG QVR NHSTNOR.',
+              action: '[ ENTSCHLÜSSELN ]',
+              life: 9000,
+              onAct: [
+                { speaker: 'SYSTEM', text: 'ENTSCHLÜSSELT: „NICHTS TUN. DAS IST DIE AUFGABE.“ UNNÖTIGE ARBEIT ERKANNT.' },
+                { speaker: 'R-3MI', text: '„Das hätte ich auch im Kopf gekonnt.“' },
+                { speaker: 'V-TGM', text: 'Then why did you press it?', sub: 'Warum hast du dann gedrückt?' },
+              ],
+              onIgnore: [
+                { speaker: 'R-3MI', text: '„A wird N, V wird I …“' },
+                { speaker: 'V-TGM', text: 'You can stop now.', sub: 'Du kannst jetzt aufhören.' },
+                { speaker: 'R-3MI', text: '„NICHTS TUN. Oh.“' },
+              ],
+            }) },
           { t: 24000, ev: info(u.info) },
           { t: 28000, ev: fake(u.fake) },
           { t: 34000, ev: info(u.info) },
@@ -605,9 +697,58 @@ const PPEvents = (() => {
         ],
       },
 
+      /* ── RUNDE 6 — someone walks in ─────────────────────────── */
+      {
+        id: 6, name: 'UNAUFFÄLLIG', duration: 64000,
+        tagline: 'NEUE REGEL: MUGGEL — NICHTS ANFASSEN',
+        banner: 'REGELERGÄNZUNG WIRD ÜBERTRAGEN.',
+        script: [
+          { t: 600, say: [
+            { speaker: 'SYSTEM', text: 'REGELERGÄNZUNG: NICHT EINGEWEIHTE PERSONEN IN DER KANTINE.' },
+            { speaker: 'SYSTEM', text: 'IST EINE ANWESEND, WIRD NICHTS ANGEFASST. AUCH KEIN CODE.' },
+            { speaker: 'R-3MI', text: '„Ein Muggel!“' },
+            { speaker: 'V-TGM', text: 'A muggle. Act natural.', sub: 'Ein Muggel. Unauffällig verhalten.' },
+            { speaker: 'R-3MI', text: '„Ich bin ein Roboter in einer Kantine. Unauffälliger geht es nicht.“' },
+          ] },
+          { t: 700,   rule: 'MUGGEL' },
+          { t: 9000,  ev: info(u.info) },
+          { t: 13000, ev: cacher(u.cacher) },
+          // Taught first with nothing real at stake: the muggle, and the
+          // most tempting thing a cacher can be shown while one watches.
+          { t: 21000, muggle: 7000 },
+          { t: 22000, ev: fakeNamed({
+              chip: 'KRITISCH', tone: 'crit',
+              head: 'DOSE IN REICHWEITE',
+              body: 'MAGNETISCH. UNTER DEM TISCH. VERMUTLICH.',
+              action: '[ JETZT HEBEN ]',
+              life: 8000,
+              onAct: [
+                { speaker: 'SYSTEM', text: 'DOSE GEHOBEN. VOR ZEUGEN. UNNÖTIGE ARBEIT ERKANNT.' },
+                { speaker: 'R-3MI', text: '„Sie lag DIREKT DA!“' },
+                { speaker: 'V-TGM', text: 'Under a table. In front of a muggle.', sub: 'Unter einem Tisch. Vor einem Muggel.' },
+              ],
+              onIgnore: [
+                { speaker: 'R-3MI', text: '„Ich habe nicht hingesehen. Sehr auffällig nicht hingesehen.“' },
+                { speaker: 'V-TGM', text: 'Perfect.', sub: 'Perfekt.' },
+              ],
+            }) },
+          { t: 31000, ev: info(u.info) },
+          // Then for real: a genuine code that appears while someone is
+          // watching. Wait, then handle it.
+          { t: 34000, muggle: 6500 },
+          { t: 35500, ev: { ...real('M07'), life: 12000 } },
+          { t: 42000, ev: cacher(u.cacher) },
+          { t: 46000, ev: closed(u.closed) },
+          // And once more with a code that has to be held.
+          { t: 50000, muggle: 6000 },
+          { t: 51000, ev: { ...held('M02'), life: 11500 } },
+          { t: 58000, ev: cacher(u.cacher) },
+        ],
+      },
+
       /* ── FINALRUNDE — everything at once ────────────────────── */
       {
-        id: 6, name: 'PAUSENSTRESS', duration: 82000,
+        id: 7, name: 'PAUSENSTRESS', duration: 82000,
         tagline: 'DIE REGELN ÄNDERN SICH NICHT.',
         banner: 'ABSCHLIESSENDE BELASTUNGSPHASE.',
         chaos: true,
@@ -656,7 +797,7 @@ const PPEvents = (() => {
             }) },
           { t: 41500, ev: info(u.info) },
           { t: 43500, ev: held('M04') },
-          { t: 46000, ev: fake(u.fake) },
+          { t: 46000, ev: cacher(u.cacher) },
           { t: 48000, ev: info(u.info) },
           { t: 50000, ev: { ...fake(u.fake), tone: 'crit' } },
           { t: 52500, ev: fake(u.fake) },
@@ -665,8 +806,11 @@ const PPEvents = (() => {
           { t: 57500, ev: info(u.info) },
           { t: 59500, ev: fake(u.fake) },
           { t: 62000, ev: { ...fake(u.fake), tone: 'crit', chip: 'ALARM' } },
+          // Somebody comes in for coffee in the middle of the gauntlet.
+          { t: 62500, muggle: 6000 },
+          { t: 63500, ev: { ...real('M05'), life: 11000 } },
           { t: 64500, ev: info(u.info) },
-          { t: 67000, ev: fake(u.fake) },
+          { t: 67000, ev: cacher(u.cacher) },
           // Nothing here counts what is on screen. How many messages fit
           // depends on the device — the phone shows two at a time — so a
           // line that names a number is a line that will eventually be
@@ -728,6 +872,7 @@ const PPEvents = (() => {
     CLOSED.forEach((e, i)      => check({ cat: 'CLOSED', ...e }, `CLOSED[${i}]`));
     DISTRACTION.forEach((e, i) => check({ cat: 'DISTRACTION', ...e }, `DISTRACTION[${i}]`));
     REMI_BAIT.forEach((e, i)   => check({ cat: 'DISTRACTION', ...e }, `REMI_BAIT[${i}]`));
+    CACHER.forEach((e, i)      => check({ cat: 'DISTRACTION', ...e }, `CACHER[${i}]`));
     SOCIAL.forEach((e, i)      => check({ cat: 'SPECIAL', ...e }, `SOCIAL[${i}]`));
     Object.keys(INTERVENTIONS).forEach(k => check({ cat: 'INTERVENTION', ...INTERVENTIONS[k] }, `INTERVENTIONS.${k}`));
 
@@ -747,17 +892,54 @@ const PPEvents = (() => {
         if (/\b(remi|amanda)\b/i.test(t)) problems.push(`${where}: Anrede ohne Bezeichnung → "${t}"`);
       });
     }
-    const allEvents = [...DISTRACTION, ...SOCIAL, ...CLOSED,
+    const allEvents = [...DISTRACTION, ...CACHER, ...SOCIAL, ...CLOSED,
                        ...Object.keys(INTERVENTIONS).map(k => INTERVENTIONS[k])];
     allEvents.forEach((e, i) => ['onAct', 'onIgnore', 'onMiss'].forEach(k => speech(e[k], `event[${i}].${k}`)));
     speech(CLOSED_ACT, 'CLOSED_ACT'); speech(CLOSED_IGNORE, 'CLOSED_IGNORE');
     speech(revoke('N-00').onIgnore, 'REVOKE');
+    Object.keys(MUGGLE).forEach(k => speech(MUGGLE[k], `MUGGLE.${k}`));
+
+    /* ── The muggle, checked mechanically ──────────────────────────
+       "Touch nothing while they are here" is only fair if it can never
+       cost a genuine code. So: the rule is taught before any muggle
+       turns up; a muggle never walks in on a code that is already
+       open (unless it has been withdrawn first); a code that appears
+       while one is present outlives them by MUGGLE_GRACE; and no code
+       is still running when its round ends. */
+    let muggleTaught = false;
+    rounds().forEach(r => {
+      const steps = r.script || [];
+      if (steps.some(x => x.rule === 'MUGGEL')) muggleTaught = true;
+      const visits = steps.filter(x => x.muggle).map(x => ({ from: x.t, to: x.t + x.muggle }));
+      if (visits.length && !muggleTaught) problems.push(`runde ${r.id}: Muggel vor der Regel`);
+      visits.forEach((v, i) => visits.slice(i + 1).forEach(w => {
+        if (w.from < v.to && v.from < w.to) problems.push(`runde ${r.id}: zwei Muggel gleichzeitig`);
+      }));
+      const withdrawn = {};
+      steps.forEach(x => { if (x.ev && x.ev.cat === 'REVOKE') withdrawn[x.ev.target] = x.t; });
+      steps.forEach(x => {
+        if (!x.ev || x.ev.cat !== 'INTERVENTION') return;
+        const from = x.t, to = x.t + (x.ev.life || 7000);
+        const off = withdrawn[x.ev.code];
+        if (to > r.duration) problems.push(`runde ${r.id}: ${x.ev.code} läuft über das Rundenende hinaus`);
+        visits.forEach(v => {
+          const standingDown = off != null && off > from && off <= v.from;
+          if (from < v.from && to > v.from && !standingDown) {
+            problems.push(`runde ${r.id}: ${x.ev.code} ist offen, als der Muggel kommt`);
+          }
+          if (from >= v.from && from < v.to && to < v.to + MUGGLE_GRACE) {
+            problems.push(`runde ${r.id}: ${x.ev.code} bleibt nach dem Muggel nur ${to - v.to} ms`);
+          }
+        });
+      });
+    });
 
     if (problems.length) console.error('[PAUSENPROTOKOLL] Fairness-Regel verletzt:\n' + problems.join('\n'));
     return problems;
   }
 
-  return { rounds, verify, INTERVENTIONS, INFO, DISTRACTION, REMI_BAIT, SOCIAL, CLOSED };
+  return { rounds, verify, INTERVENTIONS, INFO, DISTRACTION, REMI_BAIT, SOCIAL, CLOSED,
+           CACHER, MUGGLE, MUGGLE_GRACE };
 })();
 
 if (typeof window !== 'undefined') window.PPEvents = PPEvents;
