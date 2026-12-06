@@ -5,8 +5,8 @@
  *
  * The coordinates are the prize, and this is a static site: whatever
  * the game can show, a visitor can find in its source. Written out in
- * plain text, the final of the cache was one "view source" and one
- * search for "N 5" away — no break required.
+ * plain text, the prize was one "view source" and one search for "N 5"
+ * away — no break required.
  *
  * So results.js may hold them ENCODED instead, as a string starting
  * with "PP1:", and they are decoded only at the moment they are
@@ -14,9 +14,9 @@
  *
  * Honest about what this is: obfuscation, not encryption. Someone who
  * reads this file and runs decode() in the console will get them. It
- * stops the casual peek and a text search, which is what a cache
- * listing's own encrypted hint stops too. Plain coordinates keep
- * working exactly as before, so nothing breaks if it is never used.
+ * stops the casual peek and a text search, and nothing more. Plain
+ * coordinates keep working exactly as before, so nothing breaks if it
+ * is never used.
  * ═══════════════════════════════════════════════════════════════
  */
 
@@ -70,7 +70,7 @@ const PPZieldaten = (() => {
       if (!text.trim()) throw new Error('empty');
       return text;
     } catch (_) {
-      return 'ZIELDATEN BESCHÄDIGT — BITTE OWNER KONTAKTIEREN';
+      return 'ZIELDATEN BESCHÄDIGT — BITTE DEN BETREIBER INFORMIEREN';
     }
   }
 

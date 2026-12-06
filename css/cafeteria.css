@@ -726,34 +726,34 @@ body.typing[data-speaker="V-TGM"] .crew-vtgm .bot-mouth { animation: botMouth .1
   70% { transform: rotate(-3deg); }
 }
 
-/* ─── The muggle, walking past behind the monitor ─────────────────
+/* ─── The witness, walking past behind the monitor ─────────────────
    Drawn in the room, not on the screen: visible wherever the window
    leaves room either side of the monitor, hidden behind it otherwise.
    The units go still while someone is watching. */
-.deck-muggle {
+.deck-witness {
   position: absolute; left: 0; bottom: var(--desk-band);
   width: clamp(54px, 6vw, 96px); height: min(44vh, 400px);
   pointer-events: none;
   opacity: 0;
   transform: translateX(-14vw);
 }
-.deck-muggle svg {
+.deck-witness svg {
   width: 100%; height: 100%; display: block;
   fill: #0e0906;
   filter: drop-shadow(0 0 7px rgba(120,180,235,0.22));
 }
-body.muggle .deck-muggle { animation: muggleWalk var(--muggle-ms, 6s) linear forwards; }
-body.muggle .deck-muggle svg { animation: muggleStep .55s ease-in-out infinite; }
-@keyframes muggleWalk {
+body.witness .deck-witness { animation: witnessWalk var(--witness-ms, 6s) linear forwards; }
+body.witness .deck-witness svg { animation: witnessStep .55s ease-in-out infinite; }
+@keyframes witnessWalk {
   0%   { opacity: 0; transform: translateX(-14vw); }
   8%   { opacity: 1; }
   92%  { opacity: 1; }
   100% { opacity: 0; transform: translateX(104vw); }
 }
-@keyframes muggleStep { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
-body.muggle .crew-r3mi .crew-svg,
-body.muggle .crew-r3mi .bot-eyes { animation: none; }
-body.muggle .crew-vtgm .bot-eyes { transform: translateX(5px); }
+@keyframes witnessStep { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+body.witness .crew-r3mi .crew-svg,
+body.witness .crew-r3mi .bot-eyes { animation: none; }
+body.witness .crew-vtgm .bot-eyes { transform: translateX(5px); }
 
 /* ─── The same two, in the cafeteria ─────────────────────────────
    Standing by the terminal while the menu drifts past, waiting for a
@@ -763,7 +763,7 @@ body.muggle .crew-vtgm .bot-eyes { transform: translateX(5px); }
 
 @media (prefers-reduced-motion: reduce) {
   .crew-svg, .crew-light, .mug-steam i { animation: none !important; }
-  .deck-muggle { display: none; }
+  .deck-witness { display: none; }
   .mug-svg, .mug-puddle { transition: none !important; }
 }
 
