@@ -28,7 +28,7 @@ const PPResults = (() => {
       id: 'Aplus', letter: 'A+', name: 'PROFESSIONELLER NICHTSTUER',
       color: 'var(--accent-r3mi)',
       note: 'KEINE UNNÖTIGE TÄTIGKEIT. KEINE VERSÄUMTE WARTUNG. DIE ANLAGE HAT NICHTS ZU BEANSTANDEN UND WEISS DAMIT NICHTS ANZUFANGEN.',
-      test: (s, st) => s >= 95 && st.missed === 0 && st.unnecessary === 0,
+      test: (s, st) => s >= 95 && st.missed === 0 && st.unnecessary === 0 && !(st.observed > 0),
     },
     {
       id: 'A', letter: 'A', name: 'VOLLSTÄNDIG ERHOLT',
@@ -75,6 +75,8 @@ const PPResults = (() => {
     // without a single slip in between.
     { id: 'ruhe',   name: 'UNERSCHÜTTERLICH',           desc: 'RUHESERIE VON 25 ODER MEHR.',
       test: (s, st) => !st.poweredOff && (st.bestStreak || 0) >= 25 },
+    { id: 'muggel', name: 'UNAUFFÄLLIG',                desc: 'KEIN EINGRIFF VOR DEN AUGEN EINES MUGGELS.',
+      test: (s, st) => !st.poweredOff && !(st.observed > 0) },
     { id: 'drang',  name: 'D-RANG',                     desc: 'DIE PRESTIGETRÄCHTIGE R-3MI-BEWERTUNG.',
       test: (s, st, rank) => rank.id === 'D' },
     // `hint` is what the list shows before it has been earned. This one
@@ -87,6 +89,7 @@ const PPResults = (() => {
   ];
 
   let onReplay = null;
+  let lastRun = null;          // what the log text is written from
 
   function rankFor(stability, stats) {
     return RANKS.find(r => r.test(stability, stats)) || RANKS[RANKS.length - 1];
@@ -97,6 +100,7 @@ const PPResults = (() => {
     const stats = run.stats;
     const rank = rankFor(stability, stats);
     const earned = AWARDS.filter(a => a.test(stability, stats, rank));
+    lastRun = { stability, stats, rank };
 
     PPState.clearRun();
     PPState.countPlay();
@@ -132,6 +136,7 @@ const PPResults = (() => {
           <dt>Kaffeeverluste</dt><dd data-count="${stats.coffeeLost}">${stats.coffeeLost}</dd>
           <dt>Längste Ruheserie</dt><dd data-count="${stats.bestStreak || 0}">${stats.bestStreak || 0}</dd>
           <dt>Schnellste Reaktion</dt><dd>${fastest}</dd>
+          <dt>Vom Muggel beobachtet</dt><dd data-count="${stats.observed || 0}">${stats.observed || 0}</dd>
           <dt>Zurücksetzungen im Finale</dt><dd data-count="${stats.finalResets}">${stats.finalResets}</dd>
         </dl>
       </div>
@@ -178,7 +183,19 @@ const PPResults = (() => {
 
     // Move focus to the results so a keyboard player is not left behind
     // on a button that no longer exists.
-    setTimeout(() => document.getElementById('resContinue')?.focus(), 60);
+    // Focus goes to [ WEITER ], but the sheet is held on the verdict: left
+    // to scroll to the button, a phone showed the bottom of the sheet and
+    // the rank was stamped somewhere above, out of sight.
+    setTimeout(() => {
+      const btn = document.getElementById('resContinue');
+      try { btn?.focus({ preventScroll: true }); } catch (_) { btn?.focus(); }
+      view.scrollTop = 0;
+      const verdict = card.querySelector('.res-rank');
+      if (verdict && view.scrollHeight > view.clientHeight + 4) {
+        const v = verdict.getBoundingClientRect(), r = view.getBoundingClientRect();
+        view.scrollTop = Math.max(0, v.top - r.top - (r.height - v.height) / 2);
+      }
+    }, 60);
 
     presentVerdict(card);
 
@@ -203,7 +220,7 @@ const PPResults = (() => {
       lines.push({ speaker: 'R-3MI', text: '„Ich war die ganze Zeit sehr erschütterlich. Innen drin.“' });
       lines.push({ speaker: 'V-TGM', text: 'Nobody could tell.', sub: 'Man hat es nicht gemerkt.' });
     }
-    if (lines.length) setTimeout(() => PPDialogue.say(lines, { auto: true }), 1200);
+    if (lines.length) verdictTimers.push(setTimeout(() => PPDialogue.say(lines, { auto: true }), 1200));
   }
 
   /* ═══ THE VERDICT, DELIVERED ════════════════════════════════════
@@ -261,8 +278,18 @@ const PPResults = (() => {
     }
   }
 
-  /* ═══ ENDING ════════════════════════════════════════════════════ */
+  /* ═══ ENDING ════════════════════════════════════════════════════
+     The ending is a chain of timed beats, and every one of them is
+     tracked. They used to be fire-and-forget, so [ ÜBERSPRINGEN ] showed
+     the final screen and then the beats still due wiped it and played on
+     regardless — skip to copy the coordinates, and a few seconds later
+     they vanished into the six-hour countdown. */
+  let beats = [];
+  function beat(fn, ms) { beats.push(setTimeout(fn, ms)); }
+  function stopEnding() { beats.forEach(clearTimeout); beats = []; }
+
   function ending(stats, rank) {
+    stopEnding();
     // Switching the monitor off is a real ending, not a shortcut to the
     // real one: the protocol genuinely never finished, so there are no
     // Zieldaten. The Anlage says so itself, without malice.
@@ -277,7 +304,7 @@ const PPResults = (() => {
     view.classList.remove('hidden');
     box.innerHTML = '';
 
-    const line = (text, cls, delay) => setTimeout(() => {
+    const line = (text, cls, delay) => beat(() => {
       const d = document.createElement('div');
       d.className = 'end-line ' + (cls || '');
       d.textContent = text;
@@ -290,7 +317,7 @@ const PPResults = (() => {
     line('PAUSENPROTOKOLL: ABGEBROCHEN.',            '',     2400);
     line('PAUSE: ABGESCHLOSSEN.',                    '',     4200);
 
-    setTimeout(() => {
+    beat(() => {
       PPDialogue.say([
         { speaker: 'R-3MI', text: '„Du hast ihn ausgeschaltet.“' },
         { speaker: 'V-TGM', text: 'I did.', sub: 'Habe ich.' },
@@ -303,7 +330,7 @@ const PPResults = (() => {
       ], { auto: true });
     }, 6000);
 
-    setTimeout(() => {
+    beat(() => {
       box.innerHTML = '';
       const a = document.createElement('div');
       a.className = 'end-line dim';
@@ -316,12 +343,12 @@ const PPResults = (() => {
       c.textContent = 'Danke fürs Nichtstun. Wirklich diesmal.';
       [a, b, c].forEach((n, k) => {
         box.appendChild(n);
-        setTimeout(() => n.classList.add('visible'), 200 + k * 700);
+        beat(() => n.classList.add('visible'), 200 + k * 700);
       });
     }, 22000);
 
     // The joke, and the honest reason.
-    setTimeout(() => {
+    beat(() => {
       const w = document.createElement('div');
       w.className = 'end-line end-coords ec-denied';
       w.innerHTML = '<div class="ec-label">ZIELDATEN NICHT FREIGEGEBEN</div>'
@@ -333,15 +360,8 @@ const PPResults = (() => {
       try { PPAudio.wrong(); } catch (_) {}
     }, 25200);
 
-    setTimeout(() => {
-      const row = document.createElement('div');
-      row.className = 'res-actions';
-      row.style.marginTop = 'var(--sp-lg)';
-      row.innerHTML = '<button class="ka-btn go" id="endAgain" type="button">[ NOCHMAL PAUSE MACHEN ]</button>'
-                    + '<button class="ka-btn small" id="endMenu" type="button">[ HAUPTMENÜ ]</button>';
-      box.appendChild(row);
-      document.getElementById('endAgain').addEventListener('click', () => onReplay && onReplay('again'));
-      document.getElementById('endMenu').addEventListener('click', () => onReplay && onReplay('menu'));
+    beat(() => {
+      box.appendChild(actionRow());
       document.getElementById('endAgain').focus();
     }, 27500);
 
@@ -356,16 +376,16 @@ const PPResults = (() => {
     view.classList.remove('hidden');
     box.innerHTML = '';
 
-    const beat = (text, cls) => ({ text, cls: cls || '' });
+    const cue = (text, cls) => ({ text, cls: cls || '' });
 
     const script = [
-      beat('PAUSENPROTOKOLL ERFOLGREICH.'),
-      beat('MENSCHLICHE REGENERATION: VERSTANDEN.'),
-      beat('PRODUKTIVITÄTSSTEIGERUNG: 3.1 %', 'dim'),
+      cue('PAUSENPROTOKOLL ERFOLGREICH.'),
+      cue('MENSCHLICHE REGENERATION: VERSTANDEN.'),
+      cue('PRODUKTIVITÄTSSTEIGERUNG: 3.1 %', 'dim'),
     ];
 
     let i = 0;
-    const push = (b, delay) => setTimeout(() => {
+    const push = (b, delay) => beat(() => {
       const d = document.createElement('div');
       d.className = `end-line ${b.cls}`;
       d.textContent = b.text;
@@ -376,7 +396,7 @@ const PPResults = (() => {
 
     script.forEach((b, n) => push(b, 700 + n * 1500));
 
-    setTimeout(() => {
+    beat(() => {
       PPDialogue.say([
         { speaker: 'R-3MI', text: '„Dafür haben wir das alles gemacht?“' },
         { speaker: 'V-TGM', text: 'Three point one percent.', sub: 'Drei Komma eins Prozent.' },
@@ -387,7 +407,7 @@ const PPResults = (() => {
     // The facility answers that with a number — and then, because it is
     // a facility, it starts counting it down in front of you. A frozen
     // clock reads as a graphic; a running one reads as a sentence.
-    setTimeout(() => {
+    beat(() => {
       box.innerHTML = '';
       const label = document.createElement('div');
       label.className = 'end-line';
@@ -401,7 +421,7 @@ const PPResults = (() => {
       startCountdown(clock);
     }, 15000);
 
-    setTimeout(() => {
+    beat(() => {
       PPDialogue.say([
         { speaker: 'R-3MI', text: '„SECHS STUNDEN?!“' },
         { speaker: 'V-TGM', text: 'Back to work.', sub: 'Zurück an die Arbeit.' },
@@ -409,7 +429,7 @@ const PPResults = (() => {
     }, 16800);
 
     // Title card, the coordinates, then the last joke.
-    setTimeout(() => {
+    beat(() => {
       PPDialogue.silence();
       box.innerHTML = '';
       const a = document.createElement('div');
@@ -424,11 +444,11 @@ const PPResults = (() => {
       const d = coordBlock(rank);
       [a, b, c, d].forEach((n, k) => {
         box.appendChild(n);
-        setTimeout(() => n.classList.add('visible'), 200 + k * 700);
+        beat(() => n.classList.add('visible'), 200 + k * 700);
       });
     }, 22500);
 
-    setTimeout(() => {
+    beat(() => {
       const d = document.createElement('div');
       d.className = 'end-line';
       d.style.marginTop = 'var(--sp-lg)';
@@ -439,16 +459,8 @@ const PPResults = (() => {
     }, 27500);
 
     // And the way back, once the joke has landed.
-    setTimeout(() => {
-      const row = document.createElement('div');
-      row.className = 'res-actions';
-      row.style.marginTop = 'var(--sp-lg)';
-      row.innerHTML = `
-        <button class="ka-btn go" id="endAgain" type="button">[ NOCHMAL PAUSE MACHEN ]</button>
-        <button class="ka-btn small" id="endMenu" type="button">[ HAUPTMENÜ ]</button>`;
-      box.appendChild(row);
-      document.getElementById('endAgain').addEventListener('click', () => onReplay && onReplay('again'));
-      document.getElementById('endMenu').addEventListener('click', () => onReplay && onReplay('menu'));
+    beat(() => {
+      box.appendChild(actionRow());
       document.getElementById('endAgain').focus();
     }, 30000);
 
@@ -492,8 +504,22 @@ const PPResults = (() => {
     const val = document.createElement('button');
     val.type = 'button';
     val.className = 'ec-value';
-    val.textContent = ZIELDATEN;
-    val.setAttribute('aria-label', 'Zieldaten ' + ZIELDATEN + '. Zum Kopieren antippen.');
+    // Decoded here, at the moment they are earned, and not a moment
+    // before: until now they existed only in their encoded form.
+    const coords = PPZieldaten.decode(ZIELDATEN);
+    const halves = coords.split(' · ');
+    if (halves.length === 2) {
+      halves.forEach((h, i) => {
+        const part = document.createElement('span');
+        part.className = 'ec-part';
+        part.textContent = h;
+        val.appendChild(part);
+        if (!i) val.appendChild(document.createTextNode(' · '));
+      });
+    } else {
+      val.textContent = coords;
+    }
+    val.setAttribute('aria-label', 'Zieldaten ' + coords + '. Zum Kopieren antippen.');
 
     const hint = document.createElement('div');
     hint.className = 'ec-hint';
@@ -508,7 +534,7 @@ const PPResults = (() => {
       // Clipboard access can be refused outright; falling back to a
       // selection means the player can still copy it by hand.
       try {
-        navigator.clipboard.writeText(ZIELDATEN).then(done).catch(select);
+        navigator.clipboard.writeText(coords).then(done).catch(select);
       } catch (_) { select(); }
       function select() {
         try {
@@ -525,6 +551,80 @@ const PPResults = (() => {
     wrap.appendChild(val);
     wrap.appendChild(hint);
     return wrap;
+  }
+
+  /* ═══ THE WAY OUT — and a log for the listing ═══════════════════
+     One row, built in one place, for all three ways the ending can
+     finish (played through, switched off, skipped). Besides going again
+     or back to the menu it offers the log text: what a cacher writes
+     under the listing afterwards, in the facility's own voice. */
+  function actionRow() {
+    // Once the way out is on screen there is nothing left to skip.
+    document.getElementById('endSkip').classList.add('hidden');
+    const row = document.createElement('div');
+    row.className = 'res-actions end-actions';
+    row.innerHTML = `
+      <button class="ka-btn go" id="endAgain" type="button">[ NOCHMAL PAUSE MACHEN ]</button>
+      <button class="ka-btn small" id="endLog" type="button"
+              aria-label="Logtext für den Online-Log kopieren. Enthält keine Koordinaten.">[ LOGTEXT KOPIEREN ]</button>
+      <button class="ka-btn small" id="endMenu" type="button">[ HAUPTMENÜ ]</button>
+      <div class="ec-hint end-log-hint">LOGTEXT: DEINE AUSWERTUNG FÜR DEN ONLINE-LOG. OHNE KOORDINATEN.</div>`;
+    row.querySelector('#endAgain').addEventListener('click', () => onReplay && onReplay('again'));
+    row.querySelector('#endMenu').addEventListener('click', () => onReplay && onReplay('menu'));
+    const logBtn = row.querySelector('#endLog');
+    const hint = row.querySelector('.end-log-hint');
+    logBtn.addEventListener('click', () => {
+      const text = logText();
+      const done = () => {
+        logBtn.textContent = '[ LOGTEXT KOPIERT ]';
+        hint.textContent = 'IN DIE ZWISCHENABLAGE KOPIERT. TFTC.';
+        try { PPAudio.good(); } catch (_) {}
+        setTimeout(() => { logBtn.textContent = '[ LOGTEXT KOPIEREN ]'; }, 2200);
+      };
+      // Clipboard access can be refused; then the text is shown,
+      // selected, for copying by hand.
+      const byHand = () => {
+        let box = row.querySelector('.end-logtext');
+        if (!box) {
+          box = document.createElement('textarea');
+          box.className = 'end-logtext';
+          box.readOnly = true;
+          box.rows = 7;
+          box.setAttribute('aria-label', 'Logtext');
+          row.appendChild(box);
+        }
+        box.value = text;
+        box.focus(); box.select();
+        hint.textContent = 'MARKIERT — BITTE SELBST KOPIEREN.';
+      };
+      try { navigator.clipboard.writeText(text).then(done).catch(byHand); }
+      catch (_) { byHand(); }
+    });
+    return row;
+  }
+
+  /* The log never contains the coordinates, and a switched-off run does
+     not say how it was switched off: other cachers read these logs, and
+     a secret ending explained in every second log is not a secret. */
+  function logText() {
+    const run = lastRun || { stability: 0, stats: {}, rank: RANKS[RANKS.length - 1] };
+    const { stability, stats: st, rank } = run;
+    const out = [rank.id === 'OFF' ? 'Pausenprotokoll — Kantine, Sektor 7C.'
+                                   : 'Pausenprotokoll absolviert — Kantine, Sektor 7C.'];
+    if (rank.id === 'OFF') {
+      out.push('Bewertung: S. Zum Verfahren äußert sich die Anlage nicht.');
+    } else {
+      out.push(`Bewertung: ${rank.letter} · ${rank.name}`);
+      out.push(`Pausenstabilität: ${stability} %`);
+      out.push(`Unnötige Eingriffe: ${st.unnecessary || 0} · Verpasste Codes: ${st.missed || 0} · Vom Muggel beobachtet: ${st.observed || 0}`);
+      out.push(`Längste Ruheserie: ${st.bestStreak || 0}`);
+      out.push(PASSING.indexOf(rank.id) >= 0
+        ? 'Zieldaten: freigegeben.'
+        : 'Zieldaten: nicht freigegeben. Ich komme wieder.');
+    }
+    out.push('Die Anlage bedankt sich für die Pause. Die nächste ist in sechs Stunden genehmigt.');
+    out.push('TFTC!');
+    return out.join('\n');
   }
 
   /* Six hours, counting. Stops itself when the element leaves the page,
@@ -552,11 +652,12 @@ const PPResults = (() => {
   }
 
   function setReplayHandler(fn) {
-    onReplay = (kind) => { stopCountdown(); fn(kind); };
+    onReplay = (kind) => { stopEnding(); stopCountdown(); fn(kind); };
   }
 
   /* Jump straight to the buttons at the end of the ending. */
   function skipEnding(poweredOff, rank) {
+    stopEnding();
     const box = document.getElementById('endingLines');
     box.innerHTML = '';
     stopCountdown();
@@ -569,7 +670,7 @@ const PPResults = (() => {
     b.textContent = 'PAUSENPROTOKOLL';
     const c = document.createElement('div');
     c.className = 'end-line thanks visible';
-    c.textContent = 'Danke fürs Nichtstun.';
+    c.textContent = poweredOff ? 'Danke fürs Nichtstun. Wirklich diesmal.' : 'Danke fürs Nichtstun.';
     let co;
     if (poweredOff) {
       co = document.createElement('div');
@@ -580,19 +681,11 @@ const PPResults = (() => {
       co = coordBlock(rank);
       co.classList.add('visible');
     }
-    const row = document.createElement('div');
-    row.className = 'res-actions';
-    row.style.marginTop = 'var(--sp-lg)';
-    row.innerHTML = `
-      <button class="ka-btn go" id="endAgain" type="button">[ NOCHMAL PAUSE MACHEN ]</button>
-      <button class="ka-btn small" id="endMenu" type="button">[ HAUPTMENÜ ]</button>`;
-    [a, b, c, co, row].forEach(n => box.appendChild(n));
-    document.getElementById('endAgain').addEventListener('click', () => onReplay && onReplay('again'));
-    document.getElementById('endMenu').addEventListener('click', () => onReplay && onReplay('menu'));
+    [a, b, c, co, actionRow()].forEach(n => box.appendChild(n));
     document.getElementById('endAgain').focus();
   }
 
-  return { show, rankFor, setReplayHandler, skipEnding, coordBlock, RANKS, AWARDS, ZIELDATEN };
+  return { show, rankFor, setReplayHandler, skipEnding, coordBlock, logText, RANKS, AWARDS };
 })();
 
 if (typeof window !== 'undefined') window.PPResults = PPResults;

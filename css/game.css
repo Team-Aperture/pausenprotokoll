@@ -503,6 +503,61 @@
 @keyframes fxTear  { from { transform: translateY(-20%); } to { transform: translateY(640%); } }
 @keyframes fxSweep { to { transform: translateX(440%); } }
 
+/* ═══ THE MUGGLE ════════════════════════════════════════════════
+   Someone not in on it is in the cafeteria. Said in WORDS, in the one
+   place every layout keeps on screen — the system bar — with a thin
+   bar draining under it while they are here. The warm edge on the
+   glass is emphasis only. No button changes in any way: a control
+   that disabled itself would be doing the player's waiting for them. */
+.muggle-alert {
+  display: none;
+  align-items: center; gap: 9px;
+  color: var(--accent-warn);
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+  min-width: 0; overflow: hidden;
+}
+.muggle-alert .rx-short { color: inherit; }
+body.muggle .sys-bar-title { display: none; }
+body.muggle .muggle-alert { display: inline-flex; }
+/* an eye that keeps looking round the room */
+.muggle-eye {
+  position: relative; flex: 0 0 auto;
+  width: 16px; height: 9px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.muggle-eye::after {
+  content: ''; position: absolute; top: 50%; left: 50%;
+  width: 4px; height: 4px; margin: -2px 0 0 -2px;
+  border-radius: 50%; background: currentColor;
+  animation: muggleLook 2.4s ease-in-out infinite;
+}
+@keyframes muggleLook { 0%,100% { transform: translateX(-3px); } 50% { transform: translateX(3px); } }
+.muggle-drain {
+  position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
+  background: var(--accent-warn);
+  transform-origin: left center;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+.muggle-drain.run { animation: muggleDrain var(--muggle-ms, 6s) linear forwards; }
+@keyframes muggleDrain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.muggle-veil {
+  position: absolute; inset: 0;
+  z-index: 790;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .5s ease;
+  box-shadow: inset 0 0 0 2px rgba(200,138,40,0.45), inset 0 0 100px rgba(200,138,40,0.15);
+}
+body.muggle .muggle-veil { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  /* With motion off the bar stays full while they are here, rather than
+     snapping straight to empty. */
+  .muggle-drain.run { animation: none !important; transform: scaleX(1); }
+}
+
 /* ═══ ROUND TITLE ═══════════════════════════════════════════════
    A band across the middle of the screen at the start of a round.
    pointer-events: none — it lies over the feed for under two seconds
@@ -732,11 +787,22 @@
   z-index: 440;
   background: var(--screen-bg, var(--bg-deep));
   display: flex; flex-direction: column;
-  align-items: center; justify-content: center;
+  align-items: center;
   gap: var(--sp-md);
   padding: var(--sp-lg);
   text-align: center;
+  /* It scrolls. Centred with justify-content alone, a credits block
+     taller than the screen — every landscape phone — lost its title off
+     the top and its buttons off the bottom, with no way to reach either.
+     The auto margins below centre it whenever it does fit. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
+.ending > #endingLines { margin: auto 0; }
+/* The coordinates break between their two halves and nowhere else: a
+   value wrapped in the middle is a value someone types into a GPS
+   wrongly. */
+.ec-part { white-space: nowrap; }
 .end-line {
   font-family: var(--font-mono);
   font-size: clamp(12px, 2.4vw, 15px);
@@ -794,6 +860,21 @@
   letter-spacing: 0.18em; color: var(--text-dim); text-transform: uppercase;
   min-height: 1.2em;
 }
+
+/* The way out of the ending, with the log text for the listing. The
+   buttons stretch to the row, so a label that changes ("KOPIERT") never
+   changes the size of what is under the pointer. */
+.end-actions { margin-top: var(--sp-lg); width: min(340px, 100%); }
+.end-log-hint { text-align: center; margin-top: 2px; }
+.end-logtext {
+  width: 100%; margin-top: var(--sp-xs);
+  padding: var(--sp-sm);
+  background: var(--bg-panel); color: var(--text-primary);
+  border: 1px solid var(--bdr-bright);
+  font-family: var(--font-mono); font-size: 11px; line-height: 1.5;
+  resize: none;
+}
+.end-logtext:focus-visible { outline: 2px solid var(--accent-system); outline-offset: 1px; }
 
 /* the other ending: switched off, and told why that costs the coordinates */
 .end-coords.ec-denied { border-color: var(--text-error); background: rgba(200,68,68,0.06); }

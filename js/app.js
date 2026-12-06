@@ -49,7 +49,19 @@
     add('[ VERSUCHSHINWEISE ]', 'small', openBriefing);
     add('[ ERFOLGE ]', 'small', openAwards);
 
-    setTimeout(() => actions.querySelector('.caf-btn')?.focus(), 900);
+    // Only if nothing else has been chosen in the meantime: opening the
+    // briefing within that first second used to have this pull focus
+    // back out of the dialog the player had just opened.
+    setTimeout(() => {
+      // "Free" unless the player has already moved within the menu. Coming
+      // back from the ending, focus is still on a button that has just
+      // been hidden — that counts as free.
+      const a = document.activeElement;
+      const free = !a || a === document.body || !a.closest('#cafMenu');
+      const overlayOpen = !document.getElementById('briefing').classList.contains('hidden')
+                       || !document.getElementById('awards').classList.contains('hidden');
+      if (free && !overlayOpen) actions.querySelector('.caf-btn')?.focus();
+    }, 900);
   }
 
   /* Hear why the break is happening, then fly into the terminal.
@@ -86,12 +98,34 @@
     const pane = document.getElementById('briefing');
     back.classList.remove('hidden');
     pane.classList.remove('hidden');
-    setTimeout(() => document.getElementById('briefClose')?.focus(), 60);
+    focusInto(pane, 'briefClose');
   }
+  /* Focus goes to the close button, but the panel opens at its top:
+     the button sits at the bottom, and letting focus scroll to it hid
+     the title and the first lines on a small screen. */
+  let opener = null;          // where focus goes back to on close
+  function focusInto(pane, btnId) {
+    const a = document.activeElement;
+    opener = a && a !== document.body && !a.closest('.overlay-panel') ? a : null;
+    const content = pane.querySelector('.overlay-content');
+    if (content) content.scrollTop = 0;
+    setTimeout(() => {
+      try { document.getElementById(btnId)?.focus({ preventScroll: true }); }
+      catch (_) { document.getElementById(btnId)?.focus(); }
+    }, 60);
+  }
+
   function closeOverlay() {
     document.getElementById('overlayBackdrop').classList.add('hidden');
     document.getElementById('briefing').classList.add('hidden');
     document.getElementById('awards').classList.add('hidden');
+    // Back to the button that opened it, as a dialog should — focus used
+    // to fall to the page itself, and a keyboard player started over
+    // from the top of the document.
+    if (opener && opener.isConnected && opener.offsetParent !== null) {
+      try { opener.focus({ preventScroll: true }); } catch (_) { opener.focus(); }
+    }
+    opener = null;
   }
 
   /* ═══ ERFOLGE ══════════════════════════════════════════════════
@@ -127,7 +161,7 @@
 
     document.getElementById('overlayBackdrop').classList.remove('hidden');
     document.getElementById('awards').classList.remove('hidden');
-    setTimeout(() => document.getElementById('awardsClose')?.focus(), 60);
+    focusInto(document.getElementById('awards'), 'awardsClose');
   }
 
   /* ═══ SOUND ═════════════════════════════════════════════════════ */
