@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Die Kalibrierungsanlage: Pausenprotokoll — Ein Zusatzprotokoll von Team_Aperture. Die Anlage untersucht, ob ein Mensch in der Lage ist, nichts zu tun.">
+  <meta name="description" content="Die Kalibrierungsanlage: Pausenprotokoll — Ein Zusatzprotokoll von Team_Aperture. Erholung muss man sich verdienen.">
   <meta name="color-scheme" content="dark">
   <title>Die Kalibrierungsanlage: Pausenprotokoll</title>
 
@@ -23,7 +23,9 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/facility.css">
   <link rel="stylesheet" href="css/cafeteria.css">
+  <link rel="stylesheet" href="css/room.css">
   <link rel="stylesheet" href="css/game.css">
+  <link rel="stylesheet" href="css/puzzles.css">
   <link rel="stylesheet" href="css/responsive.css">
 </head>
 <body>
@@ -33,16 +35,22 @@
 
   <!-- ════════════════════════════════════════════════════════════
        KANTINE, SEKTOR 7C
-       The main menu is a room. Everything here is drawn in CSS and
-       inline SVG — no photographs — so it costs nothing to load and
-       works at any size. The camera drifts slowly across it, and on
-       [ PAUSE BEGINNEN ] it flies into the terminal on the desk.
+       The room is the game. Everything here is drawn in CSS and inline
+       SVG — no photographs — so it costs nothing to load and works at
+       any size. Under the main menu the camera drifts across it; once
+       the protocol starts, the room stops and becomes the place where
+       things are looked at, picked up and repaired.
+
+       Two layers, deliberately apart:
+         .caf-scenery   the drawing. Inert and hidden from assistive
+                        technology — it is only a picture.
+         .caf-hotspots  the things that can be used, as real buttons,
+                        sitting over the drawing. Inert until play.
        ════════════════════════════════════════════════════════════ -->
   <div class="caf-stage" id="cafStage">
     <div class="caf-camera" id="cafCamera">
-      <!-- inert: the room is scenery. Without it the terminal's screen
-           (a clipped, scrollable box) collects a tab stop of its own. -->
-      <div class="caf-world" id="cafWorld" aria-hidden="true" inert>
+      <div class="caf-world" id="cafWorld">
+        <div class="caf-scenery" aria-hidden="true" inert>
 
         <div class="caf-wall"></div>
         <div class="caf-rail"></div>
@@ -62,75 +70,108 @@
           <div class="caf-lamp-bulb"></div><div class="caf-lamp-cone"></div>
         </div>
 
-        <!-- notice board: the document that started all of this -->
-        <div class="caf-prop" style="left:5%;top:22%;width:11%;height:20%">
-          <svg viewBox="0 0 120 100">
+        <!-- maintenance cabinet: two folders and a screw labelled WICHTIG -->
+        <div class="caf-prop" style="left:1.6%;top:21%;width:7.4%;height:60%">
+          <svg viewBox="0 0 80 240" preserveAspectRatio="none">
+            <rect class="cp-steel"  x="2" y="0" width="76" height="236" rx="3"/>
+            <rect class="cp-steel2" x="7" y="6" width="32" height="222" rx="2"/>
+            <rect class="cp-steel2" x="41" y="6" width="32" height="222" rx="2"/>
+            <rect class="cp-dark" x="33" y="104" width="4" height="22" rx="1"/>
+            <rect class="cp-dark" x="43" y="104" width="4" height="22" rx="1"/>
+            <g class="cp-vent"><rect x="12" y="20" width="22" height="2"/><rect x="12" y="26" width="22" height="2"/><rect x="12" y="32" width="22" height="2"/>
+              <rect x="46" y="20" width="22" height="2"/><rect x="46" y="26" width="22" height="2"/><rect x="46" y="32" width="22" height="2"/></g>
+            <rect class="cp-cream" x="47" y="56" width="20" height="10" rx="1" opacity=".75"/>
+            <rect class="cp-dark" x="0" y="232" width="80" height="8" opacity=".6"/>
+          </svg>
+        </div>
+
+        <!-- notice board: the regulation that started all of this -->
+        <div class="caf-prop" style="left:10.6%;top:17.5%;width:10%;height:23%">
+          <svg viewBox="0 0 120 100" preserveAspectRatio="none">
             <rect class="cp-wood2" x="0" y="0" width="120" height="100" rx="2"/>
-            <rect class="cp-dark"  x="5" y="5" width="110" height="90"/>
-            <rect fill="#c8b48a" x="14" y="14" width="42" height="32" opacity=".85"/>
-            <rect fill="#b9a37c" x="64" y="20" width="40" height="26" opacity=".7"/>
-            <rect fill="#c8b48a" x="20" y="56" width="52" height="28" opacity=".6"/>
-            <line class="cp-line" x1="18" y1="22" x2="50" y2="22" stroke="#5a4a30" stroke-width="1.5"/>
-            <line class="cp-line" x1="18" y1="28" x2="46" y2="28" stroke="#5a4a30" stroke-width="1.5"/>
-            <line class="cp-line" x1="18" y1="34" x2="52" y2="34" stroke="#5a4a30" stroke-width="1.5"/>
+            <rect class="cp-cork"  x="5" y="5" width="110" height="90"/>
+            <rect fill="#d8c8a0" x="12" y="11" width="44" height="54" opacity=".92"/>
+            <line class="cp-line" x1="17" y1="20" x2="50" y2="20"/><line class="cp-line" x1="17" y1="27" x2="47" y2="27"/>
+            <line class="cp-line" x1="17" y1="34" x2="51" y2="34"/><line class="cp-line" x1="17" y1="41" x2="44" y2="41"/>
+            <line class="cp-line" x1="17" y1="48" x2="50" y2="48"/><line class="cp-line" x1="17" y1="55" x2="40" y2="55"/>
+            <rect fill="#e6d8b4" x="64" y="14" width="42" height="30" opacity=".85"/>
+            <rect fill="none" stroke="#8a2f22" stroke-width="2.5" x="66" y="16" width="38" height="26"/>
+            <line class="cp-line" x1="71" y1="25" x2="99" y2="25"/><line class="cp-line" x1="71" y1="32" x2="94" y2="32"/>
+            <rect fill="#c9b78c" x="62" y="54" width="46" height="32" opacity=".7" transform="rotate(-4 85 70)"/>
+            <circle fill="#8a2f22" cx="34" cy="12" r="2.4"/><circle fill="#3a6b8a" cx="85" cy="15" r="2.4"/><circle fill="#8a6b22" cx="84" cy="55" r="2.4"/>
           </svg>
         </div>
 
-        <!-- the counter: machine, cups, a mug someone left steaming -->
-        <div class="caf-prop" style="left:15%;top:45%;width:22%;height:36%">
-          <svg viewBox="0 0 240 200">
-            <rect class="cp-wood"  x="0"  y="70" width="240" height="130"/>
-            <rect class="cp-wood3" x="0"  y="64" width="240" height="10" rx="2"/>
-            <rect class="cp-dark"  x="10" y="86" width="104" height="98" opacity=".55"/>
-            <rect class="cp-dark"  x="126" y="86" width="104" height="98" opacity=".55"/>
-            <!-- coffee machine -->
-            <rect class="cp-steel"  x="30" y="6"  width="86" height="60" rx="4"/>
-            <rect class="cp-steel2" x="36" y="12" width="74" height="18" rx="2"/>
-            <circle class="cp-lamp" cx="46" cy="21" r="3"/>
-            <circle fill="#8a2f22"  cx="58" cy="21" r="3"/>
-            <rect class="cp-lite"   x="70" y="17" width="34" height="8" rx="1"/>
-            <rect class="cp-steel2" x="58" y="40" width="30" height="6" rx="2"/>
-            <rect class="cp-steel2" x="70" y="46" width="6"  height="12"/>
-            <rect class="cp-cream"  x="62" y="58" width="22" height="8" rx="1" opacity=".9"/>
-            <!-- stacked cups -->
-            <rect class="cp-cream" x="140" y="46" width="18" height="20" rx="2" opacity=".85"/>
-            <rect class="cp-cream" x="140" y="38" width="18" height="10" rx="2" opacity=".7"/>
-            <rect class="cp-cream" x="164" y="46" width="18" height="20" rx="2" opacity=".85"/>
-            <!-- the mug -->
-            <rect class="cp-cream" x="196" y="48" width="20" height="18" rx="2"/>
-            <path class="cp-edge" d="M216 53 q7 4 0 9" stroke="#c8b48a"/>
+        <!-- the counter: coffee machine KM-7, kettle, tea tin, cupboard doors -->
+        <div class="caf-prop" style="left:11.6%;top:37%;width:24.8%;height:44%">
+          <svg viewBox="0 0 260 230" preserveAspectRatio="none">
+            <rect class="cp-wood"  x="0"  y="100" width="260" height="130"/>
+            <rect class="cp-wood3" x="0"  y="94" width="260" height="10" rx="2"/>
+            <rect class="cp-dark"  x="10" y="116" width="114" height="104" opacity=".5"/>
+            <rect class="cp-dark"  x="136" y="116" width="114" height="104" opacity=".5"/>
+            <rect class="cp-wood2" x="14" y="120" width="106" height="96" rx="2"/>
+            <rect class="cp-wood2" x="140" y="120" width="106" height="96" rx="2"/>
+            <circle class="cp-lamp" cx="112" cy="168" r="3"/><circle class="cp-lamp" cx="148" cy="168" r="3"/>
+            <!-- the machine -->
+            <rect class="cp-steel"  x="16" y="4" width="104" height="90" rx="5"/>
+            <rect class="cp-steel2" x="22" y="10" width="92" height="20" rx="2"/>
+            <rect class="cp-screen" x="26" y="13" width="58" height="14" rx="1"/>
+            <circle class="cp-lamp" cx="96" cy="20" r="3.2"/><circle class="km-status-lamp" cx="106" cy="20" r="3.2"/>
+            <!-- the two measuring chambers, visible through little windows -->
+            <rect class="cp-glass" x="28" y="38" width="16" height="26" rx="2"/>
+            <rect class="cp-glass" x="50" y="34" width="20" height="44" rx="2"/>
+            <rect class="cp-water" x="30" y="56" width="12" height="6"/>
+            <rect class="cp-water" x="52" y="62" width="16" height="14"/>
+            <rect class="cp-steel2" x="80" y="40" width="30" height="7" rx="2"/>
+            <rect class="cp-steel2" x="91" y="47" width="8" height="14"/>
+            <rect class="cp-dark"   x="78" y="86" width="34" height="5" rx="1"/>
+            <!-- kettle and the tea tin -->
+            <path class="cp-steel" d="M176 94 L180 58 Q196 50 212 58 L216 94 Z"/>
+            <path class="cp-edge" d="M214 64 Q228 70 216 86"/>
+            <rect class="cp-dark" x="190" y="52" width="12" height="5" rx="2"/>
+            <rect class="cp-green2" x="226" y="68" width="22" height="26" rx="3"/>
+            <rect class="cp-cream" x="229" y="76" width="16" height="7" opacity=".8"/>
+            <!-- R-3MI's mug, waiting for its tea -->
+            <rect class="cp-green" x="150" y="74" width="16" height="20" rx="2"/>
           </svg>
-          <div class="caf-steam" style="left:88%;bottom:31%;width:10px;height:40px">
-            <i></i><i></i><i></i>
-          </div>
+          <div class="caf-steam kettle-steam" style="left:76%;top:12%;width:10px;height:38px"><i></i><i></i><i></i></div>
         </div>
 
-        <!-- a table nobody is sitting at -->
-        <div class="caf-prop" style="left:39%;top:56%;width:15%;height:28%">
-          <svg viewBox="0 0 160 140">
-            <rect class="cp-wood2" x="10" y="30" width="140" height="9" rx="3"/>
-            <rect class="cp-wood"  x="26" y="39" width="7"  height="86"/>
-            <rect class="cp-wood"  x="127" y="39" width="7" height="86"/>
-            <rect class="cp-dark"  x="8"  y="122" width="144" height="7" rx="3" opacity=".6"/>
-            <rect class="cp-wood"  x="52" y="8"  width="30" height="24" rx="2" opacity=".9"/>
-            <rect class="cp-wood2" x="49" y="4"  width="36" height="6"  rx="2"/>
+        <!-- Tisch 2, the rest zone, with its two regulation chairs -->
+        <div class="caf-prop" id="cafTable" style="left:37.6%;top:50%;width:17.2%;height:36%">
+          <svg viewBox="0 0 180 180" preserveAspectRatio="none">
+            <!-- chair left -->
+            <rect class="cp-wood" x="4" y="40" width="9" height="78" rx="2"/>
+            <rect class="cp-wood2" x="4" y="92" width="38" height="8" rx="2"/>
+            <rect class="cp-wood" x="34" y="100" width="6" height="56"/><rect class="cp-wood" x="6" y="100" width="6" height="56"/>
+            <!-- chair right -->
+            <rect class="cp-wood" x="167" y="40" width="9" height="78" rx="2"/>
+            <rect class="cp-wood2" x="138" y="92" width="38" height="8" rx="2"/>
+            <rect class="cp-wood" x="140" y="100" width="6" height="56"/><rect class="cp-wood" x="168" y="100" width="6" height="56"/>
+            <!-- table -->
+            <rect class="cp-wood2" x="26" y="66" width="128" height="9" rx="3"/>
+            <rect class="cp-wood"  x="40" y="75" width="7"  height="85"/>
+            <rect class="cp-wood"  x="133" y="75" width="7" height="85"/>
+            <rect class="cp-cream" x="80" y="56" width="20" height="10" rx="1" opacity=".85"/>
+            <!-- lost property, under the table -->
+            <rect class="cp-wood3" x="62" y="132" width="44" height="26" rx="2"/>
+            <rect class="cp-dark" x="62" y="132" width="44" height="5" opacity=".5"/>
+            <rect class="cp-cream" x="72" y="142" width="24" height="7" opacity=".7"/>
+            <rect class="cp-dark"  x="0" y="158" width="180" height="6" rx="3" opacity=".55"/>
           </svg>
         </div>
 
         <!-- ════════════════════════════════════════════════════════
-             THE TERMINAL. This is the thing the camera flies into,
-             and the only cold-coloured object in the room.
+             THE TERMINAL. The camera flies into this one, and it is
+             the only cold-coloured object in the room.
              ════════════════════════════════════════════════════════ -->
         <div class="caf-terminal" id="cafTerminal" style="left:56.5%;top:30%;width:15%;height:31%">
           <svg viewBox="0 0 180 200" style="position:absolute;inset:0;width:100%;height:100%">
-            <!-- desk -->
             <rect class="cp-wood2" x="-14" y="150" width="208" height="9" rx="3"/>
             <rect class="cp-wood"  x="6"   y="159" width="8" height="41"/>
             <rect class="cp-wood"  x="166" y="159" width="8" height="41"/>
-            <!-- housing -->
             <rect class="cp-steel"  x="8"  y="4"  width="164" height="128" rx="6"/>
             <rect class="cp-steel2" x="12" y="8"  width="156" height="6"  rx="3"/>
-            <!-- stand -->
             <rect class="cp-steel"  x="76" y="132" width="28" height="14"/>
             <rect class="cp-steel2" x="54" y="144" width="72" height="8" rx="3"/>
             <circle class="cp-lamp" cx="26" cy="124" r="3"/>
@@ -139,56 +180,105 @@
           <div class="caf-term-screen" id="cafTermScreen">
             <div class="caf-term-idle" id="cafTermIdle">
               <span class="ti-1">PAUSENPROTOKOLL.EXE</span>
-              <span class="ti-2">BEREIT</span>
+              <span class="ti-2" id="cafTermIdleSub">BEREIT</span>
             </div>
             <div class="caf-term-boot" id="cafTermBoot"><div class="caf-term-safe" id="cafTermSafe"></div></div>
           </div>
         </div>
 
-        <!-- shelf with mugs, and a plant that has outlived several protocols -->
-        <div class="caf-prop" style="left:75%;top:30%;width:11%;height:14%">
-          <svg viewBox="0 0 120 60">
-            <rect class="cp-wood3" x="0" y="44" width="120" height="7" rx="2"/>
-            <rect class="cp-cream" x="12" y="26" width="17" height="18" rx="2" opacity=".85"/>
-            <rect class="cp-cream" x="36" y="26" width="17" height="18" rx="2" opacity=".7"/>
-            <rect class="cp-cream" x="60" y="26" width="17" height="18" rx="2" opacity=".8"/>
-            <rect class="cp-steel2" x="88" y="22" width="20" height="22" rx="2" opacity=".7"/>
+        <!-- the duty roster on the wall -->
+        <div class="caf-prop" style="left:73.8%;top:16.5%;width:11.4%;height:22.5%">
+          <svg viewBox="0 0 130 100" preserveAspectRatio="none">
+            <rect class="cp-steel2" x="0" y="0" width="130" height="100" rx="2"/>
+            <rect fill="#e9e2cf" x="5" y="5" width="120" height="90"/>
+            <g stroke="#b9ae92" stroke-width="1">
+              <line x1="30" y1="10" x2="30" y2="90"/><line x1="48" y1="10" x2="48" y2="90"/><line x1="66" y1="10" x2="66" y2="90"/>
+              <line x1="84" y1="10" x2="84" y2="90"/><line x1="102" y1="10" x2="102" y2="90"/>
+              <line x1="10" y1="26" x2="120" y2="26"/><line x1="10" y1="42" x2="120" y2="42"/><line x1="10" y1="58" x2="120" y2="58"/><line x1="10" y1="74" x2="120" y2="74"/>
+            </g>
+            <rect fill="#2e8a4e" x="31" y="14" width="34" height="9" rx="1"/>
+            <rect fill="#a33a2e" x="31" y="30" width="34" height="9" rx="1"/>
+            <rect fill="#3a6b8a" x="67" y="46" width="34" height="9" rx="1"/>
+            <rect fill="#8a6b22" x="31" y="62" width="52" height="9" rx="1"/>
+            <rect fill="#6b5a8a" x="31" y="78" width="52" height="9" rx="1"/>
+            <g fill="#5a4a30"><rect x="11" y="15" width="14" height="6"/><rect x="11" y="31" width="14" height="6"/><rect x="11" y="47" width="14" height="6"/><rect x="11" y="63" width="14" height="6"/><rect x="11" y="79" width="14" height="6"/></g>
           </svg>
         </div>
-        <div class="caf-prop" style="left:88%;top:44%;width:8%;height:26%">
-          <svg viewBox="0 0 90 140">
+
+        <!-- the status display beside the door — drawn by room.js, so it
+             can show noise until it is repaired and the picture after -->
+        <div class="caf-prop caf-anzeige" id="cafAnzeige" style="left:86.4%;top:18%;width:6.2%;height:14%"></div>
+
+        <!-- a plant that has outlived several protocols -->
+        <div class="caf-prop" style="left:86.4%;top:44%;width:7%;height:26%">
+          <svg viewBox="0 0 90 140" preserveAspectRatio="none">
             <path class="cp-green"  d="M45 78 C22 66 12 40 20 16 C36 26 46 50 45 78 Z"/>
             <path class="cp-green2" d="M45 80 C66 66 76 42 68 20 C52 30 44 52 45 80 Z"/>
             <path class="cp-green"  d="M45 84 C34 70 30 50 36 34 C46 46 50 66 45 84 Z" opacity=".8"/>
             <rect class="cp-wood2"  x="26" y="82" width="38" height="40" rx="3"/>
             <rect class="cp-wood3"  x="22" y="78" width="46" height="9"  rx="3"/>
+            <rect class="cp-cream"  x="33" y="96" width="24" height="10" rx="1" opacity=".85"/>
           </svg>
         </div>
 
-        <!-- doorway, with the corridor light spilling in -->
-        <div class="caf-prop" style="left:95%;top:20%;width:9%;height:58%">
-          <svg viewBox="0 0 100 240">
-            <rect class="cp-dark"  x="10" y="0" width="80" height="240"/>
-            <rect fill="#3a2a18" x="10" y="0" width="80" height="240" opacity=".5"/>
-            <rect class="cp-wood3" x="4" y="0" width="8" height="240"/>
-            <rect class="cp-wood3" x="88" y="0" width="8" height="240"/>
+        <!-- the door, the corridor light, the room directory -->
+        <div class="caf-prop" style="left:93.4%;top:20%;width:6.4%;height:58%">
+          <svg viewBox="0 0 70 240" preserveAspectRatio="none">
+            <rect class="cp-wood3" x="0" y="0" width="70" height="240"/>
+            <rect class="cp-dark"  x="7" y="6" width="56" height="234"/>
+            <rect fill="#3a2a18" x="7" y="6" width="56" height="234" opacity=".55"/>
+            <rect class="cp-wood2" x="10" y="10" width="50" height="230"/>
+            <rect class="cp-wood" x="16" y="20" width="38" height="80" rx="2"/>
+            <rect class="cp-wood" x="16" y="116" width="38" height="110" rx="2"/>
+            <circle class="cp-lamp" cx="52" cy="128" r="3.4"/>
+            <rect class="cp-steel2" x="18" y="34" width="34" height="40" rx="1"/>
+            <g fill="#2a1c12"><rect x="21" y="40" width="26" height="2"/><rect x="21" y="47" width="22" height="2"/><rect x="21" y="54" width="27" height="2"/><rect x="21" y="61" width="20" height="2"/></g>
           </svg>
         </div>
 
-        <!-- R-3MI and V-TGM, by the terminal, waiting for their break
-             to start. The same figures that sit at the desk later. -->
-        <div class="caf-crew crew-r3mi" style="left:50.6%;top:42.5%;width:6.4%;height:18.5%"><div class="crew-fig" data-crew="R-3MI"></div></div>
-        <div class="caf-crew crew-vtgm" style="left:72.2%;top:43.5%;width:6.4%;height:17.5%"><div class="crew-fig" data-crew="V-TGM"></div></div>
+        <!-- R-3MI and V-TGM. They stand by the terminal while there is
+             paperwork, and sit at Tisch 2 once there is a break. -->
+        <div class="caf-crew crew-r3mi" id="crewR3mi" style="left:50.6%;top:42.5%;width:6.4%;height:18.5%">
+          <div class="crew-fig" data-crew="R-3MI"></div>
+          <div class="crew-cup tea" aria-hidden="true"><i></i><span class="crew-steam"><b></b><b></b></span></div>
+        </div>
+        <div class="caf-crew crew-vtgm" id="crewVtgm" style="left:72.2%;top:43.5%;width:6.4%;height:17.5%">
+          <div class="crew-fig" data-crew="V-TGM"></div>
+          <div class="crew-cup coffee" aria-hidden="true"><i></i><span class="crew-steam"><b></b><b></b></span></div>
+        </div>
 
         <div class="caf-motes" id="cafMotes"></div>
+        </div><!-- /.caf-scenery -->
+
+        <!-- The things that can be used. Built by room.js from content.js. -->
+        <div class="caf-hotspots" id="cafHotspots" inert></div>
       </div>
     </div>
   </div>
 
+  <!-- ════════════════════════════════════════════════════════════
+       IN THE ROOM — the objective, the notebook, help, the menu, and
+       a way to look left and right. Shown only while exploring.
+       ════════════════════════════════════════════════════════════ -->
+  <div class="room-hud hidden" id="roomHud">
+    <div class="hud-bar">
+      <div class="hud-goal" id="hudGoal">
+        <span class="hud-goal-k">ZIEL</span>
+        <span class="hud-goal-t" id="hudGoalText"></span>
+      </div>
+      <div class="hud-btns">
+        <button class="caf-btn small" id="hudNotes" type="button">[ NOTIZBUCH ]</button>
+        <button class="caf-btn small" id="hudHint" type="button">[ HINWEIS ]</button>
+        <button class="caf-btn small" id="hudMenu" type="button" aria-haspopup="dialog">[ MENÜ ]</button>
+      </div>
+    </div>
+    <button class="hud-pan hud-pan-l" id="panLeft" type="button" aria-label="Nach links schauen"><span aria-hidden="true">◀</span></button>
+    <button class="hud-pan hud-pan-r" id="panRight" type="button" aria-label="Nach rechts schauen"><span aria-hidden="true">▶</span></button>
+    <div class="hud-toast" id="hudToast" role="status" aria-live="polite"></div>
+  </div>
+
   <!-- ── MAIN MENU, over the room ────────────────────────────── -->
   <div class="caf-menu" id="cafMenu">
-
-
     <div class="caf-logo-wrap">
       <picture>
         <source type="image/webp"
@@ -199,197 +289,64 @@
       </picture>
     </div>
 
-    <p class="caf-tag">Kantine // Sektor 7C // Nebensystem gefunden</p>
+    <p class="caf-tag">Kantine // Sektor 7C // Erholung muss man sich verdienen</p>
 
     <div class="caf-actions" id="cafActions"></div>
 
-    <!-- Last in the DOM on purpose: the primary action should lead the
-         tab order. position:fixed puts it in the corner either way. -->
     <button class="caf-btn small js-audio" id="audioToggleMenu" type="button" aria-pressed="false">[ TON: AN ]</button>
 
     <p class="caf-note hidden" id="persistNote">
-      Hinweis: Dieser Browser speichert nichts. Die Pause lässt sich nach
-      einem Neuladen nicht fortsetzen.
+      Hinweis: Dieser Browser speichert nichts. Der Fortschritt geht beim
+      Neuladen verloren.
     </p>
   </div>
 
   <!-- ════════════════════════════════════════════════════════════
-       THE DECK — the monitor, seen from a chair in the cafeteria.
-       Everything from here to the closing tag lives INSIDE the screen.
-       .deck-screen carries a transform, which makes it the containing
-       block for the game's position:fixed layers — that is what keeps
-       the dialogue strip and the overlays inside the monitor instead
-       of spilling out across the room.
+       THE TERMINAL, close up — the monitor, seen from the chair.
+       Everything inside .deck-screen is the facility: cold, grey,
+       precise. .deck-screen carries a transform, which makes it the
+       containing block for anything fixed inside it.
        ════════════════════════════════════════════════════════════ -->
   <div class="deck" id="deck">
     <div class="deck-room" aria-hidden="true"></div>
     <div class="deck-spill" aria-hidden="true"></div>
-    <!-- The two of them, at the desk, watching the screen with you — and
-         the mug that the whole of N-03 and N-07 is about. Only drawn
-         where the window leaves a desk to sit at. -->
-    <!-- Whoever has wandered in for coffee, walking past behind the
-         monitor. Only visible where the window shows the room. -->
-    <div class="deck-witness" aria-hidden="true">
-      <svg viewBox="0 0 60 150" preserveAspectRatio="xMidYMax meet">
-        <circle cx="30" cy="18" r="13"/>
-        <path d="M14 40 Q30 32 46 40 L50 96 L42 96 L40 148 L32 148 L30 104 L28 148 L20 148 L18 96 L10 96 Z"/>
-        <rect x="47" y="58" width="9" height="11" rx="2"/>
-      </svg>
-    </div>
     <div class="deck-crew" id="deckCrew" aria-hidden="true">
-      <div class="crew-slot crew-r3mi">
-        <div class="crew-fig" data-crew="R-3MI"></div>
-        <div class="desk-mug" id="deskMug">
-          <svg class="mug-svg" viewBox="0 0 40 40">
-            <path class="mug-handle" d="M29 17 q8 1 7 7 q-1 6 -8 6"/>
-            <rect class="mug-body" x="5" y="11" width="25" height="27" rx="3"/>
-            <rect class="mug-rim" x="5" y="11" width="25" height="4" rx="2"/>
-          </svg>
-          <div class="mug-steam"><i></i><i></i><i></i></div>
-          <div class="mug-puddle"></div>
-        </div>
-      </div>
-      <div class="crew-slot crew-vtgm">
-        <div class="crew-fig" data-crew="V-TGM"></div>
-      </div>
+      <div class="crew-slot crew-r3mi"><div class="crew-fig" data-crew="R-3MI"></div></div>
+      <div class="crew-slot crew-vtgm"><div class="crew-fig" data-crew="V-TGM"></div></div>
     </div>
     <div class="deck-bezel">
       <div class="deck-screen" id="deckScreen">
-
-        <!-- The grid, the scanlines and the vignette belong to the
-             facility, so they live inside the screen — the cafeteria
-             around it has its own warm atmosphere. -->
         <div class="bg-grid"      aria-hidden="true"></div>
         <div class="bg-scanlines" aria-hidden="true"></div>
         <div class="bg-vignette"  aria-hidden="true"></div>
 
-        <!-- Colour at the edges of the glass when a call lands. Emphasis
-             only: every outcome is also written on the card itself. -->
-        <div class="screen-fx" id="screenFx" aria-hidden="true"></div>
-        <div class="witness-veil" aria-hidden="true"></div>
-
-        <!-- The title band at the start of each round. Never takes a
-             click; the live region announces the round instead. -->
-        <div class="round-card hidden" id="roundCard" aria-hidden="true">
-          <div class="rc-band">
-            <div class="rc-num"></div>
-            <div class="rc-name"></div>
-            <div class="rc-tag"></div>
-          </div>
-        </div>
-
-        <!-- ── SYSTEM BAR ───────────────────────────────────── -->
         <header class="sys-bar">
           <span class="sys-text sys-bar-title">
-            KA // NEBENSYSTEM &nbsp;—&nbsp;
-            <span class="accent-system">PAUSENPROTOKOLL</span>
+            KA // NEBENSYSTEM &nbsp;—&nbsp; <span class="accent-system">PAUSENPROTOKOLL</span>
           </span>
-          <!-- Replaces the title while a witness is in the cafeteria. Not
-               read out here: the live region announces it instead. -->
-          <span class="sys-text witness-alert" aria-hidden="true">
-            <i class="witness-eye"></i>
-            <span class="rx-long">ZEUGE IN DER KANTINE — NICHTS ANFASSEN</span><span class="rx-short">ZEUGE — NICHTS ANFASSEN</span>
-          </span>
-          <i class="witness-drain" id="witnessDrain" aria-hidden="true"></i>
           <span class="sys-bar-actions">
-            <button class="ka-btn small" id="briefBtn" type="button">[ HINWEISE ]</button>
-            <button class="ka-btn small js-audio" id="audioToggle" type="button" aria-pressed="false">[ TON: AN ]</button>
+            <button class="ka-btn small" id="termHint" type="button">[ HINWEIS ]</button>
+            <button class="ka-btn small" id="termNotes" type="button">[ NOTIZBUCH ]</button>
+            <button class="ka-btn small" id="termBack" type="button">[ ZURÜCK ]</button>
           </span>
         </header>
 
-      <!-- ════════════════════════════════════════════════════════════
-           THE EXPERIMENT
-           ════════════════════════════════════════════════════════════ -->
-      <main class="game-shell hidden" id="gameShell">
-
-        <!-- ── STATUS RAIL ───────────────────────────────────────── -->
-        <aside class="rail" aria-label="Versuchsstatus">
-
-          <section class="panel panel-accent panel-stab">
-            <div class="stab-head">
-              <h2 class="panel-label">Pausenstabilität</h2>
-              <!-- The streak sits beside the number, never under it: the
-                   rail must not grow a line on a phone. -->
-              <div class="stab-row">
-                <div class="stab-value" id="stabValue">100<span class="unit">%</span></div>
-                <div class="streak" id="streak">
-                  <span class="streak-label" id="streakLabel">RUHESERIE</span>
-                  <span class="streak-n" id="streakN">0</span>
-                </div>
-              </div>
-              <div class="stab-track" aria-hidden="true"><div class="stab-fill" id="stabFill"></div></div>
-              <div class="stab-delta" id="stabDelta"></div>
+        <main class="term" id="term">
+          <section class="term-hub" id="termHub" aria-labelledby="hubTitle"></section>
+          <section class="term-antrag hidden" id="termAntrag" aria-label="Pausenantrag">
+            <div class="term-subbar">
+              <button class="ka-btn small" id="antragBack" type="button">[ ◀ ÜBERSICHT ]</button>
             </div>
+            <div id="antragHost"></div>
           </section>
-
-          <section class="panel panel-run">
-            <h2 class="panel-label">Versuchslauf</h2>
-            <dl class="rail-rows">
-              <dt>Abschnitt</dt><dd id="roundName">—</dd>
-              <dt>Restzeit</dt> <dd class="mono-lg" id="roundClock">00:00</dd>
-            </dl>
-          </section>
-
-          <!-- The rules. The first arrives in Runde 2; three more join it
-               in Rundes 3, 4 and 5, and each stays for the rest of the run.
-               What is deliberately NOT written here any more: that colour
-               and size mean nothing. That one the player gets to work out,
-               which is the difference between reading a manual and playing
-               a game about being trolled by a facility. -->
-          <section class="panel rule-card hidden" id="ruleCard">
-            <h2 class="panel-label">Sicherheitsregeln</h2>
-            <p class="rule-main">
-              <span class="code">N-NN</span> = Eingriff erforderlich.
-            </p>
-            <ul class="rule-list">
-              <!-- Each rule carries a long form and a short one. A phone
-                   gets the short one: four rules that each wrap to two
-                   lines cost more vertical room than the messages they
-                   are about. -->
-              <li class="rule-extra hidden" id="ruleErledigt"><b>E-NN</b><span class="rx-long">erledigt — kein Eingriff.</span><span class="rx-short">nein</span></li>
-              <li class="rule-extra hidden" id="ruleHalten"><b>H-NN</b><span class="rx-long">gedrückt halten.</span><span class="rx-short">halten</span></li>
-              <li class="rule-extra hidden" id="ruleWiderruf"><b>W-NN</b><span class="rx-long">widerruft — kein Eingriff.</span><span class="rx-short">nein</span></li>
-              <li class="rule-extra hidden" id="ruleSocial"><b>SOZIAL</b><span class="rx-long">— keine Arbeit.</span><span class="rx-short">frei</span></li>
-              <li class="rule-extra hidden" id="ruleZeuge"><b>ZEUGE</b><span class="rx-long">da — nichts anfassen.</span><span class="rx-short">warten</span></li>
-            </ul>
-            <p class="rule-note">Alle anderen Meldungen sind nur informativ.</p>
-          </section>
-
-        </aside>
-
-        <!-- ── MESSAGE FEED ──────────────────────────────────────── -->
-        <section aria-label="Meldungen der Anlage">
-          <div class="feed-head">
-            <h2 class="panel-label" style="margin:0">Meldungen</h2>
-            <span class="sys-text" id="feedBanner"></span>
-          </div>
-
-          <div class="feed" id="feed" role="list"></div>
-
-          <div class="feed-idle" id="feedIdle">Keine Meldungen. Dies ist beabsichtigt.</div>
-        </section>
-
-      </main>
-
-      <!-- ════════════════════════════════════════════════════════════
-           FINAL CALIBRATION — ten seconds of nothing
-           ════════════════════════════════════════════════════════════ -->
-      <div class="final-stage hidden" id="finalStage">
-        <div class="final-label">Abschlusskalibrierung</div>
-        <div class="final-task">NICHTS TUN</div>
-        <div class="final-clock" id="finalClock">00:10</div>
-        <div class="final-ring" aria-hidden="true"><i id="finalRing"></i></div>
-        <div class="final-slot" id="finalSlot"></div>
-        <div class="final-reset-note" id="finalResetNote" role="status" aria-live="polite"></div>
-        <div class="final-hint">Es ist keine Eingabe vorgesehen.</div>
-      </div>
-
+          <section class="term-archive hidden" id="termArchive" aria-label="Meldungsarchiv"></section>
+        </main>
       </div><!-- /.deck-screen -->
 
       <div class="deck-plate">
         <span aria-hidden="true">KA // NEBENSYSTEM 7C</span>
         <!-- A real power switch. Press and hold, like the ones on
-             actual monitors — a single click would end a run by
+             actual monitors — a single click would switch it off by
              accident, and holding makes it a decision. -->
         <button class="dp-power" id="deckPower" type="button"
                 aria-label="Monitor ausschalten. Zum Ausschalten gedrückt halten.">
@@ -401,42 +358,88 @@
   </div><!-- /.deck -->
 
   <!-- ════════════════════════════════════════════════════════════
-       RESULTS + ENDING — top level, clipped to the monitor.
-
-       These used to sit inside .deck-screen. That broke the moment the
-       screen could be switched off: the verdict was being rendered
-       inside a monitor that was no longer on, so nothing appeared.
-
-       They live out here now and are clipped to the monitor's measured
-       rectangle (--screen-inset), so they still read as being ON the
-       screen. Switch the monitor off and .in-room drops the clip: the
-       assessment then happens in the cafeteria, which is the only place
-       left with the lights on.
+       LOOKING AT THINGS — documents, objects, labels. Warm paper, in
+       the room; the dialogue may comment over it.
        ════════════════════════════════════════════════════════════ -->
-  <div class="results hidden" id="results">
-    <div class="res-card" id="resCard"></div>
+  <div class="sheet-wrap hidden" id="inspect" role="dialog" aria-modal="true" aria-labelledby="inspectTitle">
+    <div class="sheet">
+      <header class="sheet-head">
+        <div>
+          <div class="sheet-kind" id="inspectKind"></div>
+          <h2 class="sheet-title" id="inspectTitle"></h2>
+        </div>
+        <button class="caf-btn small sheet-close" id="inspectClose" type="button">[ ZURÜCK ]</button>
+      </header>
+      <div class="sheet-body" id="inspectBody"></div>
+      <div class="sheet-actions" id="inspectActions"></div>
+    </div>
   </div>
 
   <!-- ════════════════════════════════════════════════════════════
-       ENDING
+       CLOSE-UPS — the coffee machine, the duty roster, the display.
+       Physical objects in the room, each with its own puzzle.
        ════════════════════════════════════════════════════════════ -->
-  <div class="ending hidden" id="ending">
-    <div id="endingLines" style="display:flex;flex-direction:column;align-items:center;gap:var(--sp-md)"></div>
+  <div class="closeup hidden" id="closeup" role="dialog" aria-modal="true" aria-labelledby="closeupTitle">
+    <div class="closeup-card">
+      <header class="closeup-head">
+        <h2 class="closeup-title" id="closeupTitle"></h2>
+        <span class="closeup-btns">
+          <button class="caf-btn small" id="closeupHint" type="button">[ HINWEIS ]</button>
+          <button class="caf-btn small" id="closeupNotes" type="button">[ NOTIZBUCH ]</button>
+          <button class="caf-btn small" id="closeupBack" type="button">[ ZURÜCK ]</button>
+        </span>
+      </header>
+      <div class="closeup-body" id="closeupHost"></div>
+    </div>
   </div>
-  <button class="ka-btn small boot-skip hidden" id="endSkip" type="button" style="opacity:1;pointer-events:auto">[ ÜBERSPRINGEN ]</button>
 
   <!-- ════════════════════════════════════════════════════════════
-       BRIEFING — outside the monitor, like the dialogue.
-       It used to live inside .deck-screen, which is visibility:hidden
-       until the camera arrives — so [ VERSUCHSHINWEISE ] on the main
-       menu opened a panel nobody could see.
+       MODALS — notebook, help, menu, awards, confirmation.
        ════════════════════════════════════════════════════════════ -->
   <div class="overlay-backdrop hidden" id="overlayBackdrop"></div>
-  <!-- ════════════════════════════════════════════════════════════
-       ERFOLGE — what the facility has filed about you so far.
-       Persisted across runs; a locked entry still shows what it is
-       for, because a list of question marks is not an invitation.
-       ════════════════════════════════════════════════════════════ -->
+
+  <div class="overlay-panel hidden" id="notebook" role="dialog" aria-modal="true" aria-labelledby="notebookTitle">
+    <div class="overlay-card nb-card">
+      <h2 class="overlay-title" id="notebookTitle">NOTIZBUCH</h2>
+      <div class="nb-tabs" role="tablist" aria-label="Notizbuch">
+        <button class="ka-btn small nb-tab" role="tab" data-tab="ziele" id="nbTabZiele" type="button">[ ZIELE ]</button>
+        <button class="ka-btn small nb-tab" role="tab" data-tab="notizen" id="nbTabNotizen" type="button">[ NOTIZEN ]</button>
+        <button class="ka-btn small nb-tab" role="tab" data-tab="dokumente" id="nbTabDokumente" type="button">[ DOKUMENTE ]</button>
+      </div>
+      <div class="overlay-content nb-content" id="nbContent" role="tabpanel"></div>
+      <button class="ka-btn" id="notebookClose" type="button">[ SCHLIESSEN ]</button>
+    </div>
+  </div>
+
+  <div class="overlay-panel hidden" id="hintPane" role="dialog" aria-modal="true" aria-labelledby="hintTitle">
+    <div class="overlay-card">
+      <h2 class="overlay-title" id="hintTitle">HINWEIS</h2>
+      <p class="sys-text" id="hintFor"></p>
+      <div class="overlay-content" id="hintContent"></div>
+      <div class="hint-actions">
+        <button class="ka-btn go" id="hintMore" type="button">[ NÄCHSTER HINWEIS ]</button>
+        <button class="ka-btn" id="hintClose" type="button">[ SCHLIESSEN ]</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay-panel hidden" id="pauseMenu" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+    <div class="overlay-card pm-card">
+      <h2 class="overlay-title" id="pauseTitle">MENÜ</h2>
+      <div class="pm-list">
+        <button class="ka-btn" id="pmResume" type="button">[ WEITER ]</button>
+        <button class="ka-btn js-audio" id="pmAudio" type="button" aria-pressed="false">[ TON: AN ]</button>
+        <button class="ka-btn" id="pmLabels" type="button" aria-pressed="false">[ BESCHRIFTUNGEN: AUS ]</button>
+        <button class="ka-btn" id="pmAwards" type="button">[ ERFOLGE ]</button>
+        <button class="ka-btn" id="pmTitle" type="button">[ HAUPTMENÜ ]</button>
+      </div>
+      <p class="sys-text pm-note">Der Fortschritt wird automatisch gespeichert.</p>
+    </div>
+  </div>
+
+  <!-- ERFOLGE — what the facility has filed about you so far. A locked
+       entry still shows what it is for; a list of question marks is not
+       an invitation. -->
   <div class="overlay-panel hidden" id="awards" role="dialog" aria-modal="true" aria-labelledby="awardsTitle">
     <div class="overlay-card">
       <h2 class="overlay-title" id="awardsTitle">ERFOLGE</h2>
@@ -448,44 +451,44 @@
     </div>
   </div>
 
-  <div class="overlay-panel hidden" id="briefing" role="dialog" aria-modal="true" aria-labelledby="briefTitle">
+  <div class="overlay-panel hidden" id="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">
     <div class="overlay-card">
-      <h2 class="overlay-title" id="briefTitle">VERSUCHSHINWEISE</h2>
-      <p class="sys-text">Nebensystem // Pausenprotokoll</p>
-
-      <div class="overlay-content">
-        <p>Die Anlage hat Unterlagen über <b>Pausen</b> gefunden und daraus eine
-           Versuchsreihe abgeleitet. Sie sendet währenddessen Meldungen. Die
-           meisten davon erfordern nichts.</p>
-
-        <p><b>Die Regel:</b> Eine Meldung mit einem Anlagencode — ein Buchstabe,
-           ein Bindestrich, zwei Ziffern — kann einen Eingriff erfordern. Der
-           <b>Buchstabe</b> sagt, welchen. <b>N-03</b> etwa will gedrückt werden.
-           Jede Meldung ohne Code ist während der Pause nur informativ.</p>
-
-        <p>Die Anlage ergänzt diese Regel im Verlauf des Versuchs. Neue Regeln
-           erscheinen auf der Tafel <b>Sicherheitsregeln</b>, sobald sie gelten.</p>
-
-        <p>Ein unnötiger Eingriff kostet Pausenstabilität. Ein versäumter
-           Eingriff ebenfalls. Ein Fehler beendet nichts — die Pause läuft
-           weiter, und die Anlage kommentiert.</p>
-
-        <p class="sys-text" style="margin-top:var(--sp-md);color:var(--text-dim)">
-          Ton ist optional. Alles Spielrelevante steht auf dem Bildschirm.
-        </p>
+      <h2 class="overlay-title" id="confirmTitle">FORTSCHRITT LÖSCHEN?</h2>
+      <div class="overlay-content"><p id="confirmText"></p></div>
+      <div class="hint-actions">
+        <button class="ka-btn primary" id="confirmYes" type="button">[ JA, LÖSCHEN ]</button>
+        <button class="ka-btn" id="confirmNo" type="button">[ ABBRECHEN ]</button>
       </div>
-
-      <button class="ka-btn" id="briefClose" type="button">[ SCHLIESSEN ]</button>
     </div>
   </div>
 
   <!-- ════════════════════════════════════════════════════════════
-       DIALOGUE — in the room, not in the monitor.
-       R-3MI and V-TGM are sitting in the cafeteria looking AT the
-       screen; they were never inside it. Living out here also puts
-       them above every full-screen layer the game draws, which is
-       what stopped them disappearing behind the final calibration,
-       the results sheet and the ending.
+       ENDLICH RUHE — ten seconds of nothing, earned.
+       ════════════════════════════════════════════════════════════ -->
+  <div class="finale hidden" id="finale" aria-labelledby="finaleTask">
+    <div class="final-label">Abschlusskalibrierung</div>
+    <div class="final-task" id="finaleTask">NICHTS TUN</div>
+    <div class="final-clock" id="finalClock">00:10</div>
+    <div class="final-ring" aria-hidden="true"><i id="finalRing"></i></div>
+    <div class="final-slot" id="finalSlot"></div>
+    <div class="final-reset-note" id="finalResetNote" role="status" aria-live="polite"></div>
+    <div class="final-hint">Es ist keine Eingabe vorgesehen.</div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════════════
+       RESULTS + ENDING
+       ════════════════════════════════════════════════════════════ -->
+  <div class="results hidden" id="results">
+    <div class="res-card" id="resCard"></div>
+  </div>
+  <div class="ending hidden" id="ending">
+    <div id="endingLines" class="ending-lines"></div>
+  </div>
+  <button class="ka-btn small boot-skip hidden" id="endSkip" type="button" style="opacity:1;pointer-events:auto">[ ÜBERSPRINGEN ]</button>
+
+  <!-- ════════════════════════════════════════════════════════════
+       DIALOGUE — in the room, never in the monitor. R-3MI and V-TGM
+       are standing in the canteen; they were never inside the screen.
        ════════════════════════════════════════════════════════════ -->
   <div class="dlg-container" id="dlgContainer">
     <div class="dlg-box" id="dlgBox">
@@ -500,19 +503,28 @@
     </div>
   </div>
 
-
   <!-- ── SCRIPTS ─────────────────────────────────────────────── -->
+  <script src="js/canon.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/music.js"></script>
   <script src="js/boot.js"></script>
   <script src="js/state.js"></script>
+  <script src="js/content.js"></script>
   <script src="js/dialogue.js"></script>
-  <script src="js/events.js"></script>
   <script src="js/zieldaten.js"></script>
+  <script src="js/puzzles/antrag.js"></script>
+  <script src="js/puzzles/kaffee.js"></script>
+  <script src="js/puzzles/dienstplan.js"></script>
+  <script src="js/puzzles/anzeige.js"></script>
+  <script src="js/hints.js"></script>
+  <script src="js/notebook.js"></script>
   <script src="js/results.js"></script>
-  <script src="js/game.js"></script>
   <script src="js/cafeteria.js"></script>
+  <script src="js/room.js"></script>
+  <script src="js/terminal.js"></script>
+  <script src="js/finale.js"></script>
   <script src="js/power.js"></script>
+  <script src="js/story.js"></script>
   <script src="js/app.js"></script>
 
 </body>

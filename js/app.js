@@ -1,35 +1,131 @@
 /**
  * ═══════════════════════════════════════════════════════════════
- * PAUSENPROTOKOLL — BOOT, TITLE, WIRING
+ * PAUSENPROTOKOLL — MENU, DIALOGS, WIRING
  * Team_Aperture
  *
- * The first fifteen seconds have one job: make it obvious that this
- * is the same facility. Same BIOS cadence, same terminal green, same
- * three typefaces, same dry refusal to acknowledge that anything odd
- * is happening — and then it says the word PAUSE and carries on as
- * if it were a reactor procedure.
+ * The main menu, the rules every dialog in the game follows, and the
+ * wiring between the modules. Dialogs:
+ *   - layers (the inspect sheet, the close-ups) sit over the room and
+ *     under the dialogue strip, so the two units can comment;
+ *   - modals (notebook, hints, menu, awards, confirmation) sit over
+ *     everything;
+ *   - every one of them moves focus in on opening, keeps Tab inside,
+ *     closes on Escape, and hands focus back to whatever opened it.
  * ═══════════════════════════════════════════════════════════════
  */
 
-(function () {
+const PPApp = (() => {
   'use strict';
 
-  const BOOT_SEEN_KEY = 'pp_session_boot_seen';
-
-  let el = {};
-
-  function reduced() {
-    try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
-    catch (_) { return false; }
+  /* ─── ANNOUNCEMENTS ─────────────────────────────────────────── */
+  function announce(text) {
+    const r = document.getElementById('liveRegion');
+    if (!r) return;
+    r.textContent = '';
+    setTimeout(() => { r.textContent = text; }, 40);
   }
 
-  /* ═══ MAIN MENU ═════════════════════════════════════════════════
-     The menu is the room. The buttons sit over it; the camera drifts
-     behind them until one is pressed. ─────────────────────────────── */
-  function showMenu(resumeRun) {
+  /* ─── DIALOG RULES ──────────────────────────────────────────── */
+  const layers = [];             // [{ id, opener }] — sheet, close-up
+  let modal = null;              // { id, opener }
+
+  function focusSafe(node) {
+    if (!node) return;
+    try { node.focus({ preventScroll: true }); } catch (_) { try { node.focus(); } catch (__) {} }
+  }
+  function currentOpener() {
+    const a = document.activeElement;
+    return a && a !== document.body ? a : null;
+  }
+
+  function openLayer(id, focusId) {
+    const node = document.getElementById(id);
+    if (!layers.some(l => l.id === id)) layers.push({ id, opener: currentOpener() });
+    node.classList.remove('hidden');
+    document.body.classList.add('layer-open');
+    setTimeout(() => focusSafe(document.getElementById(focusId)), 40);
+  }
+  function closeLayer(id) {
+    const i = layers.findIndex(l => l.id === id);
+    if (i < 0) return;
+    const [l] = layers.splice(i, 1);
+    document.getElementById(id).classList.add('hidden');
+    if (!layers.length) document.body.classList.remove('layer-open');
+    if (l.opener && l.opener.isConnected && l.opener.offsetParent !== null) focusSafe(l.opener);
+  }
+
+  function openModal(id, focusId) {
+    if (modal && modal.id !== id) {
+      document.getElementById(modal.id).classList.add('hidden');
+    }
+    const opener = modal ? modal.opener : currentOpener();
+    modal = { id, opener };
+    document.getElementById('overlayBackdrop').classList.remove('hidden');
+    const node = document.getElementById(id);
+    node.classList.remove('hidden');
+    const content = node.querySelector('.overlay-content');
+    if (content) content.scrollTop = 0;
+    setTimeout(() => focusSafe(document.getElementById(focusId)), 50);
+  }
+  function closeModal() {
+    if (!modal) return;
+    const m = modal; modal = null;
+    document.getElementById(m.id).classList.add('hidden');
+    document.getElementById('overlayBackdrop').classList.add('hidden');
+    if (m.opener && m.opener.isConnected && m.opener.offsetParent !== null) focusSafe(m.opener);
+  }
+  function modalOpen() { return !!modal; }
+
+  function topDialog() {
+    if (modal) return document.getElementById(modal.id);
+    if (layers.length) return document.getElementById(layers[layers.length - 1].id);
+    return null;
+  }
+
+  /* Keep Tab inside whatever dialog is on top. */
+  function trapTab(e) {
+    const top = topDialog();
+    if (!top || e.key !== 'Tab') return;
+    const f = [...top.querySelectorAll('button, [href], input, textarea, select, [tabindex]:not([tabindex="-1"])')]
+      .filter(n => !n.disabled && n.offsetParent !== null);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (!top.contains(document.activeElement)) { e.preventDefault(); focusSafe(first); return; }
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); focusSafe(last); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); focusSafe(first); }
+  }
+
+  function onEscape() {
+    if (modal) { closeModal(); return; }
+    if (layers.length) {
+      const top = layers[layers.length - 1].id;
+      if (top === 'inspect') PPRoom.closeSheet();
+      else if (top === 'closeup') PPRoom.closeCloseup();
+      return;
+    }
+    if (PPFinale.running()) return;
+    if (!document.getElementById('ending').classList.contains('hidden')) return;
+    if (!document.getElementById('results').classList.contains('hidden')) return;
+    if (PPTerminal.isOpen()) {
+      if (PPTerminal.view() !== 'hub') PPTerminal.show('hub');
+      else PPTerminal.leave();
+      return;
+    }
+    if (PPCafeteria.getMode() === 'explore') openPauseMenu();
+  }
+
+  /* ─── CONFIRMATION ──────────────────────────────────────────── */
+  let confirmYes = null;
+  function confirm(text, yes) {
+    confirmYes = yes;
+    document.getElementById('confirmText').textContent = text;
+    openModal('confirm', 'confirmNo');
+  }
+
+  /* ─── MAIN MENU ─────────────────────────────────────────────── */
+  function showMenu() {
     const actions = document.getElementById('cafActions');
     actions.innerHTML = '';
-
     const add = (label, cls, fn) => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -39,135 +135,103 @@
       actions.appendChild(b);
       return b;
     };
+    const started = PPState.hasProgress();
+    const done = !!PPState.flag('fertig');
+    const record = PPState.finished();
 
-    if (resumeRun && resumeRun.round > 0) {
-      add('[ PAUSE FORTSETZEN ]', 'primary', () => begin(resumeRun));
-      add('[ NEUE PAUSE ]', 'small', () => { PPState.clearRun(); begin(null); });
-    } else {
-      add('[ PAUSE BEGINNEN ]', 'primary', () => begin(null));
+    if (done) add('[ KANTINE BETRETEN ]', 'primary', () => begin(false));
+    else if (started) add('[ PAUSE FORTSETZEN ]', 'primary', () => begin(false));
+    else add('[ PAUSE BEGINNEN ]', 'primary', () => begin(true));
+
+    if (record) {
+      add('[ ZIELDATEN ANZEIGEN ]', 'small', () => { leaveMenuForEnding(); PPResults.showZieldaten(back => backFromEnding(back)); });
+      add('[ ABSPANN ANSEHEN ]', 'small', () => { leaveMenuForEnding(); PPResults.replayEnding(back => backFromEnding(back)); });
     }
-    add('[ VERSUCHSHINWEISE ]', 'small', openBriefing);
+    if (started) add('[ NEU BEGINNEN ]', 'small', () => confirm(
+      'Alle Rätsel, gelesenen Dokumente und Notizen werden gelöscht. Erfolge'
+      + (record ? ' und die bereits freigegebenen Zieldaten' : '') + ' bleiben erhalten.',
+      () => { PPState.resetProgress(); showMenu(); announce('Fortschritt gelöscht.'); }));
     add('[ ERFOLGE ]', 'small', openAwards);
 
-    // Only if nothing else has been chosen in the meantime: opening the
-    // briefing within that first second used to have this pull focus
-    // back out of the dialog the player had just opened.
     setTimeout(() => {
-      // "Free" unless the player has already moved within the menu. Coming
-      // back from the ending, focus is still on a button that has just
-      // been hidden — that counts as free.
       const a = document.activeElement;
       const free = !a || a === document.body || !a.closest('#cafMenu');
-      const overlayOpen = !document.getElementById('briefing').classList.contains('hidden')
-                       || !document.getElementById('awards').classList.contains('hidden');
-      if (free && !overlayOpen) actions.querySelector('.caf-btn')?.focus();
+      if (free && !modal && !document.getElementById('cafMenu').classList.contains('leaving')) {
+        focusSafe(actions.querySelector('.caf-btn'));
+      }
     }, 900);
   }
 
-  /* Hear why the break is happening, then fly into the terminal.
-     Resuming an interrupted run skips the explanation — you have
-     already had it. */
+  /* The revisit screens play over the menu's room. */
+  function leaveMenuForEnding() {
+    document.getElementById('cafMenu').classList.add('leaving');
+  }
+  function backFromEnding() {
+    document.getElementById('cafMenu').classList.remove('leaving');
+    showMenu();
+  }
+
   let starting = false;
-  function begin(resumeRun) {
-    if (starting) return;            // a double-click is still one break
+  function begin(fresh) {
+    if (starting) return;
     starting = true;
-    PPAudio.resume();
-    PPAudio.hum.start();          // the room has been humming all along
-    PPMusic.start();
+    PPStory.start(fresh);
+    setTimeout(() => { starting = false; }, 1500);
+  }
 
-    const fly = () => PPCafeteria.approach(() => {
-      document.getElementById('gameShell').classList.remove('hidden');
-      PPGame.start(resumeRun);
-    });
-
-    if (resumeRun && resumeRun.round > 0) {
-      PPCafeteria.playIntro(null);
-      PPDialogue.silence();
-      PPMusic.setMuffled(false, 1.4);
-      fly();
-    } else {
-      PPCafeteria.playIntro(fly);
+  function toMenu() {
+    closeModal();
+    while (layers.length) closeLayer(layers[layers.length - 1].id);
+    if (PPTerminal.isOpen()) {
+      document.body.classList.remove('at-terminal');
     }
+    PPStory.stop();
+    PPPower.reset();
+    PPRoom.showHud(false);
+    PPAudio.hum.stop();
+    try { PPMusic.hush(false, 1.2); PPMusic.setMuffled(true, 1.6); } catch (_) {}
+    PPCafeteria.reset();
+    PPTerminal.forceClose && PPTerminal.forceClose();
+    showMenu();
   }
 
-  /* ═══ BRIEFING OVERLAY ══════════════════════════════════════════
-     States the rule up front. The game is about applying it under
-     pressure, not about discovering that it exists. ─────────────── */
-  function openBriefing() {
-    const back = document.getElementById('overlayBackdrop');
-    const pane = document.getElementById('briefing');
-    back.classList.remove('hidden');
-    pane.classList.remove('hidden');
-    focusInto(pane, 'briefClose');
+  /* ─── PAUSE MENU ────────────────────────────────────────────── */
+  function openPauseMenu() {
+    paintLabelsBtn();
+    openModal('pauseMenu', 'pmResume');
   }
-  /* Focus goes to the close button, but the panel opens at its top:
-     the button sits at the bottom, and letting focus scroll to it hid
-     the title and the first lines on a small screen. */
-  let opener = null;          // where focus goes back to on close
-  function focusInto(pane, btnId) {
-    const a = document.activeElement;
-    opener = a && a !== document.body && !a.closest('.overlay-panel') ? a : null;
-    const content = pane.querySelector('.overlay-content');
-    if (content) content.scrollTop = 0;
-    setTimeout(() => {
-      try { document.getElementById(btnId)?.focus({ preventScroll: true }); }
-      catch (_) { document.getElementById(btnId)?.focus(); }
-    }, 60);
+  function paintLabelsBtn() {
+    const on = !!PPState.setting('labels');
+    const b = document.getElementById('pmLabels');
+    b.textContent = on ? '[ BESCHRIFTUNGEN: AN ]' : '[ BESCHRIFTUNGEN: AUS ]';
+    b.setAttribute('aria-pressed', String(on));
   }
 
-  function closeOverlay() {
-    document.getElementById('overlayBackdrop').classList.add('hidden');
-    document.getElementById('briefing').classList.add('hidden');
-    document.getElementById('awards').classList.add('hidden');
-    // Back to the button that opened it, as a dialog should — focus used
-    // to fall to the page itself, and a keyboard player started over
-    // from the top of the document.
-    if (opener && opener.isConnected && opener.offsetParent !== null) {
-      try { opener.focus({ preventScroll: true }); } catch (_) { opener.focus(); }
-    }
-    opener = null;
-  }
-
-  /* ═══ ERFOLGE ══════════════════════════════════════════════════
-     Built from the same list the results screen scores against, so
-     the two can never drift apart. A locked entry still names itself
-     and what it is for — the point is to tell the player what is
-     worth trying, not to hide it behind a question mark. ────────── */
+  /* ─── ERFOLGE ───────────────────────────────────────────────── */
   function openAwards() {
     const list = document.getElementById('awardList');
     const have = PPState.awards();
-    const all  = PPResults.AWARDS;
-
+    const all = PPResults.AWARDS;
     list.innerHTML = '';
     all.forEach(a => {
       const got = have.indexOf(a.id) >= 0;
       const li = document.createElement('li');
       li.className = 'award-item' + (got ? ' got' : '');
-      li.innerHTML =
-        `<span class="aw-mark" aria-hidden="true">${got ? '✓' : '·'}</span>` +
-        `<span class="aw-body"><span class="aw-name"></span><span class="aw-desc"></span></span>`;
+      li.innerHTML = `<span class="aw-mark" aria-hidden="true">${got ? '✓' : '·'}</span>`
+        + `<span class="aw-body"><span class="aw-name"></span><span class="aw-desc"></span></span>`;
       li.querySelector('.aw-name').textContent = a.name;
-      // An unearned award shows its `hint` if it has one — that is how the
-      // secret ending stays a secret while still having a visible slot.
       li.querySelector('.aw-desc').textContent = got ? a.desc : (a.hint || a.desc);
-      // Not colour alone: the state is in the text too.
-      li.setAttribute('aria-label',
-        `${a.name}. ${got ? a.desc : (a.hint || a.desc)} ${got ? 'Erreicht.' : 'Noch offen.'}`);
+      li.setAttribute('aria-label', `${a.name}. ${got ? a.desc : (a.hint || a.desc)} ${got ? 'Erreicht.' : 'Noch offen.'}`);
       list.appendChild(li);
     });
-
-    const count = document.getElementById('awardsCount');
-    count.textContent = `${have.filter(id => all.some(a => a.id === id)).length} von ${all.length} · ${PPState.plays()} ${PPState.plays() === 1 ? 'Pause' : 'Pausen'} absolviert`;
-
-    document.getElementById('overlayBackdrop').classList.remove('hidden');
-    document.getElementById('awards').classList.remove('hidden');
-    focusInto(document.getElementById('awards'), 'awardsClose');
+    const n = have.filter(id => all.some(a => a.id === id)).length;
+    const c = PPState.completions();
+    document.getElementById('awardsCount').textContent =
+      `${n} von ${all.length} · ${c} ${c === 1 ? 'Pause' : 'Pausen'} verdient`;
+    openModal('awards', 'awardsClose');
   }
 
-  /* ═══ SOUND ═════════════════════════════════════════════════════ */
-  /* The sound switch exists in two places — on the menu and on the
-     terminal's own bar — but it is one setting, so both are painted
-     from the same state and either can flip it. */
+  /* ─── SOUND ─────────────────────────────────────────────────── */
   function paintAudioBtn() {
     const off = PPAudio.isMuted();
     document.querySelectorAll('.js-audio').forEach(b => {
@@ -176,19 +240,15 @@
     });
   }
 
-  /* Keep --screen-inset in step with the monitor. */
+  /* --screen-inset / --screen-h, for anything sized to the monitor. */
   function publishScreenInset() {
     const screen = document.getElementById('deckScreen');
     if (!screen) return;
     const apply = () => {
       const r = screen.getBoundingClientRect();
       if (!r.width) return;
-      const inset = `${Math.round(r.top)}px ${Math.round(window.innerWidth - r.right)}px `
-                  + `${Math.round(window.innerHeight - r.bottom)}px ${Math.round(r.left)}px`;
-      document.documentElement.style.setProperty('--screen-inset', inset);
-      // The status rail is sticky inside the screen, so it needs to know
-      // how tall the screen actually is — vh would be the whole window,
-      // which is a good deal more room than it has.
+      document.documentElement.style.setProperty('--screen-inset',
+        `${Math.round(r.top)}px ${Math.round(window.innerWidth - r.right)}px ${Math.round(window.innerHeight - r.bottom)}px ${Math.round(r.left)}px`);
       document.documentElement.style.setProperty('--screen-h', Math.round(r.height) + 'px');
     };
     apply();
@@ -196,18 +256,15 @@
     window.addEventListener('resize', apply);
   }
 
-  /* ═══ INIT ══════════════════════════════════════════════════════ */
+  /* ─── INIT ──────────────────────────────────────────────────── */
   function init() {
     PPState.load();
     PPDialogue.init();
-    PPGame.init();
-
+    PPHints.init();
+    PPNotebook.init();
     PPMusic.init();
     PPAudio.setMuted(!!PPState.setting('muted'));
     paintAudioBtn();
-
-    // The menu hears the track through the wall; starting the break
-    // opens the filter up.
     PPMusic.setMuffled(true, 0);
     PPMusic.start();
 
@@ -217,80 +274,72 @@
       paintAudioBtn();
     }));
 
-    document.getElementById('briefBtn').addEventListener('click', openBriefing);
-    document.getElementById('briefClose').addEventListener('click', closeOverlay);
-    document.getElementById('awardsClose').addEventListener('click', closeOverlay);
-    document.getElementById('overlayBackdrop').addEventListener('click', closeOverlay);
-    document.getElementById('endSkip').addEventListener('click', () => {
-      const st = PPGame.stateFor();
-      PPResults.skipEnding(st.stats?.poweredOff,
-                           PPResults.rankFor(Math.round(st.stability), st.stats));
+    // Room HUD
+    document.getElementById('hudNotes').addEventListener('click', () => PPNotebook.open());
+    document.getElementById('hudHint').addEventListener('click', () => PPStory.openHint(null));
+    document.getElementById('hudMenu').addEventListener('click', openPauseMenu);
+    // Sheet and close-up
+    document.getElementById('inspectClose').addEventListener('click', () => PPRoom.closeSheet());
+    document.getElementById('closeupBack').addEventListener('click', () => PPRoom.closeCloseup());
+    document.getElementById('closeupNotes').addEventListener('click', () => PPNotebook.open());
+    document.getElementById('closeupHint').addEventListener('click', () => {
+      const id = PPRoom.closeupOpen();
+      PPStory.openHint(id && !PPState.flag(id) ? id : null);
     });
+    // Pause menu
+    document.getElementById('pmResume').addEventListener('click', closeModal);
+    document.getElementById('pmLabels').addEventListener('click', () => {
+      PPState.setting('labels', !PPState.setting('labels'));
+      paintLabelsBtn();
+      PPRoom.paintHotspots();
+    });
+    document.getElementById('pmAwards').addEventListener('click', openAwards);
+    document.getElementById('pmTitle').addEventListener('click', toMenu);
+    // Awards, confirm
+    document.getElementById('awardsClose').addEventListener('click', closeModal);
+    document.getElementById('confirmNo').addEventListener('click', closeModal);
+    document.getElementById('confirmYes').addEventListener('click', () => {
+      const yes = confirmYes; confirmYes = null;
+      closeModal();
+      if (yes) yes();
+    });
+    document.getElementById('overlayBackdrop').addEventListener('click', closeModal);
+    document.getElementById('endSkip').addEventListener('click', () => PPResults.skipEnding());
 
-    // The little green lamp on the monitor's plate is a switch — live
-    // only while there is still a break to interrupt.
-    PPPower.init(() => PPGame.poweredOff(),
-                 () => !PPGame.stateFor().finished);
-
-    // The results and the ending live outside the monitor but should
-    // look like they are on it, so they are clipped to its measured
-    // rectangle. Measured rather than guessed: the housing is sized in
-    // vmin and clamps, so nothing else would stay aligned.
+    PPTerminal.init({ onBegin: () => PPStory.beginBreak(), onLeave: () => PPStory.backInRoom(), makeApi: id => PPStory.makeApi(id) });
+    PPPower.init(() => PPStory.poweredOff(), () => PPTerminal.isOpen() && !PPFinale.running());
     publishScreenInset();
 
     document.addEventListener('keydown', e => {
-      if (e.key !== 'Escape') return;
-      const open = !document.getElementById('briefing').classList.contains('hidden')
-                || !document.getElementById('awards').classList.contains('hidden');
-      if (open) closeOverlay();
+      if (e.key === 'Escape') { onEscape(); return; }
+      trapTab(e);
+      // Looking around with the arrow keys, when nothing else wants them.
+      if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && PPCafeteria.getMode() === 'explore'
+          && !modal && !layers.length) {
+        const t = e.target;
+        if (t && (t.closest('input, textarea') )) return;
+        e.preventDefault();
+        PPCafeteria.panBy((e.key === 'ArrowLeft' ? 1 : -1) * window.innerWidth * 0.35);
+      }
     });
 
-    // Browsers only allow audio after a gesture; wake the context on the
-    // first one, whatever it was.
     const wake = () => { PPAudio.resume(); PPMusic.retry(); };
     document.addEventListener('pointerdown', wake);
     document.addEventListener('keydown', wake);
 
-    PPResults.setReplayHandler(kind => {
-      PPGame.abort();
-      PPState.clearRun();
-      document.getElementById('ending').classList.add('hidden');
-      document.getElementById('endSkip').classList.add('hidden');
-      document.getElementById('feed').innerHTML = '';
-      document.getElementById('feedIdle').classList.remove('hidden');
-      PPPower.reset();                 // the monitor comes back on
-      // The rules are run state and PPGame.start() sets them; this used
-      // to hide two of the five here and leave the other three showing
-      // into the next run.
-
-      if (kind === 'again') {
-        // Straight back into the chair — no second trip across the room.
-        starting = false;
-        document.getElementById('gameShell').classList.remove('hidden');
-        PPGame.start(null);
-      } else {
-        // Back out to the cafeteria, and the menu rebuilds itself.
-        document.getElementById('gameShell').classList.add('hidden');
-        PPAudio.hum.stop();
-        PPMusic.hush(false, 1.2);
-        PPMusic.setMuffled(true, 1.6);   // back behind the wall
-        starting = false;
-        PPCafeteria.reset();
-        showMenu(null);
-      }
-    });
-
-    // A browser that keeps nothing is survivable — say so once, quietly.
-    if (!PPState.canPersist()) {
-      const n = document.getElementById('persistNote');
-      if (n) n.classList.remove('hidden');
-    }
+    if (!PPState.canPersist()) document.getElementById('persistNote')?.classList.remove('hidden');
 
     PPCafeteria.init();
+    PPRoom.buildHotspots(id => PPStory.use(id));
+    PPStory.refresh();
     PPCafeteria.startDrift();
-    showMenu(PPState.getRun());
+    showMenu();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+
+  return { announce, openLayer, closeLayer, openModal, closeModal, modalOpen, confirm, toMenu, showMenu };
 })();
+
+if (typeof window !== 'undefined') window.PPApp = PPApp;

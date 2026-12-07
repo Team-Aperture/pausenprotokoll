@@ -3,38 +3,45 @@
  * PAUSENPROTOKOLL — THE CAMERA
  * Team_Aperture
  *
- * Two movements, both driven here rather than in CSS keyframes so the
- * second can start from wherever the first happens to be:
+ * Every camera move in the canteen:
  *
- *   drift()    the slow horizontal pan across the cafeteria that
- *              plays under the main menu. Eases back and forth so it
- *              never hits a wall and snaps.
+ *   drift()      the slow pan under the main menu. Eases back and
+ *                forth so it never hits a wall and snaps.
+ *   settle()     the intro shot: stop on the terminal with both units
+ *                in frame while they explain the problem.
+ *   explore      the room holds still and belongs to the player: look
+ *                left and right with buttons, a drag, the wheel or the
+ *                arrow keys; focusing an object brings it into view.
+ *   approach()   the push-in. Measures where the terminal's screen is
+ *                right now and solves for the transform that lands it
+ *                dead centre and oversized; the crisp monitor then
+ *                cross-fades in. Measured, so it is right at any size.
+ *   retreat()    the same move backwards, out of the terminal and into
+ *                the room, wherever the player had been looking.
  *
- *   approach() the push-in. Measures where the terminal's screen
- *              actually is on the viewport right now and solves for
- *              the camera transform that lands it dead centre and
- *              oversized. Because it is measured rather than
- *              hard-coded, it stays correct at any window size.
- *
- * The game UI is never scaled. At the top of the push-in the real
- * (unscaled, crisp) monitor frame cross-fades in over the zoomed
- * scene — the swap happens at the moment both images match, so it
- * reads as one continuous move.
+ * The facility's interface is never scaled. At the top of the push-in
+ * the real, unscaled monitor fades in over the zoomed scene at the
+ * moment both images match, so it reads as one continuous move.
  * ═══════════════════════════════════════════════════════════════
  */
 
 const PPCafeteria = (() => {
   'use strict';
 
-  const DRIFT_SECONDS   = 54;    // one full sweep of the room
-  const APPROACH_MS     = 2600;
-  const BOOT_AT         = 300;   // BIOS starts this far into the approach
-  const HANDOVER_AT     = 0.80;  // fraction of the approach where the deck fades in
+  const DRIFT_SECONDS   = 54;
+  const APPROACH_MS     = 2400;
+  const RETREAT_MS      = 1300;
+  const BOOT_AT         = 300;
+  const HANDOVER_AT     = 0.80;
+  const PAN_MS          = 520;
 
   let el = {};
   let driftRaf = null, driftStart = 0, driftPaused = false;
-  let panRange = 0;
-  let settledAt = 0;      // when the intro shot will have come to rest
+  let panRange = 0, panX = 0;
+  let mode = 'menu';             // menu | intro | explore | terminal
+  let settledAt = 0;
+  let drag = null;
+  let lastDragAt = 0;
 
   function reduced() {
     try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
@@ -51,12 +58,13 @@ const PPCafeteria = (() => {
     el.boot    = document.getElementById('cafTermBoot');
     el.safe    = document.getElementById('cafTermSafe');
     el.deck    = document.getElementById('deck');
+    el.hot     = document.getElementById('cafHotspots');
     scatterMotes();
     measure();
-    window.addEventListener('resize', measure);
+    window.addEventListener('resize', () => { measure(); if (mode === 'explore' || mode === 'intro') setPan(panX, false); });
+    wirePanning();
   }
 
-  /* Dust needs to look scattered, not authored. */
   function scatterMotes() {
     const box = document.getElementById('cafMotes');
     if (!box || reduced()) return;
@@ -75,26 +83,20 @@ const PPCafeteria = (() => {
     panRange = Math.max(0, el.world.offsetWidth - window.innerWidth);
   }
 
-  /* ─── THE DRIFT ───────────────────────────────────────────────
-     A cosine sweep between the two ends of the room. It starts part
-     way along so the terminal is not the first thing you see — the
-     room introduces itself, and the thing you are about to climb
-     into arrives on its own. */
+  /* ─── THE DRIFT ─────────────────────────────────────────────── */
   function startDrift() {
-    if (driftRaf) cancelAnimationFrame(driftRaf);   // never stack two loops
+    if (driftRaf) cancelAnimationFrame(driftRaf);
     driftRaf = null;
-    if (reduced()) {                       // no motion: settle on a good framing
-      el.world.style.transform = `translateX(${-panRange * 0.52}px)`;
-      return;
-    }
+    driftPaused = false;
+    if (reduced()) { setPan(-panRange * 0.52, false); return; }
     driftStart = performance.now();
     el.world.style.transition = '';
     const loop = (t) => {
       if (!driftPaused) {
         const phase = ((t - driftStart) / 1000) / DRIFT_SECONDS;
-        // 0..1..0 with eased ends, offset so we begin mid-room
         const k = (1 - Math.cos((phase + 0.28) * Math.PI * 2)) / 2;
-        el.world.style.transform = `translateX(${-panRange * (0.12 + k * 0.76)}px)`;
+        panX = -panRange * (0.12 + k * 0.76);
+        el.world.style.transform = `translateX(${panX}px)`;
       }
       driftRaf = requestAnimationFrame(loop);
     };
@@ -107,97 +109,135 @@ const PPCafeteria = (() => {
     driftRaf = null;
   }
 
-  /* ─── THE INTRO ───────────────────────────────────────────────
-     Why any of this is happening. The facility has found a rule that
-     says a break is due; V-TGM knows what one is; R-3MI cannot get
-     past the idea that a scheduled activity must have some content.
-     It plays over the drifting room with the menu gone, so the first
-     thing the player does in this game is exactly what the game is
-     about: nothing.
+  /* ─── PANNING ───────────────────────────────────────────────── */
+  function setPan(x, animate, ms) {
+    panX = Math.max(-panRange, Math.min(0, x));
+    el.world.style.transition = animate && !reduced()
+      ? `transform ${ms || PAN_MS}ms cubic-bezier(0.45, 0, 0.25, 1), filter 1.5s ease`
+      : 'filter 1.5s ease';
+    el.world.style.transform = `translateX(${panX.toFixed(1)}px)`;
+    paintPanButtons();
+  }
+  function panBy(dx) { setPan(panX + dx, true); }
 
-     Kept to eight lines. The joke is that a break is short and the
-     facility has made it long — the intro must not make that true of
-     itself. */
-  const INTRO = [
-    { speaker: 'SYSTEM', text: 'ARBEITSZYKLUS 4471 ABGESCHLOSSEN. PAUSE VORGESEHEN.' },
-    { speaker: 'R-3MI',  text: '„Eine was?"' },
-    { speaker: 'V-TGM',  text: 'A break. Fifteen minutes of not working.', sub: 'Eine Pause. Fünfzehn Minuten nicht arbeiten.' },
-    { speaker: 'R-3MI',  text: '„Und was mache ich stattdessen?"' },
-    { speaker: 'V-TGM',  text: 'Nothing. That is the whole thing.', sub: 'Nichts. Das ist alles.' },
-    { speaker: 'R-3MI',  text: '„Gut. Dann brauche ich dafür ein Protokoll."' },
-    { speaker: 'V-TGM',  text: 'R-3MI. The protocol is the nothing.', sub: 'R-3MI. Das Protokoll IST das Nichts.' },
-  ];
+  /* Bring a point of the room (in world px) into the middle of the view. */
+  function centreOn(worldX, animate, ms) { setPan(window.innerWidth / 2 - worldX, animate, ms); }
 
-  /* ─── THE INTRO SHOT ──────────────────────────────────────────
-     While the two of them explain the break, the camera stops drifting
-     and settles on the terminal with both of them in frame — they are
-     the ones talking, and the terminal is where the camera goes next.
-     It used to keep drifting, so on a phone the speakers were often off
-     screen and the push-in had to swing in from the far side of the
-     room, with the terminal's text sliding past the edge on the way. */
+  /* Keep an element of the world fully visible, with a margin. */
+  function reveal(node, animate) {
+    if (!node) return;
+    const left = node.offsetLeft, right = left + node.offsetWidth;
+    const vw = window.innerWidth, m = Math.min(90, vw * 0.12);
+    const visL = -panX, visR = -panX + vw;
+    if (left - m < visL) setPan(-(left - m), animate !== false);
+    else if (right + m > visR) setPan(-(right + m - vw), animate !== false);
+  }
+
+  function paintPanButtons() {
+    const l = document.getElementById('panLeft'), r = document.getElementById('panRight');
+    if (!l || !r) return;
+    l.disabled = panX >= -1;
+    r.disabled = panX <= -panRange + 1;
+  }
+
+  function wirePanning() {
+    document.getElementById('panLeft').addEventListener('click', () => panBy(window.innerWidth * 0.6));
+    document.getElementById('panRight').addEventListener('click', () => panBy(-window.innerWidth * 0.6));
+
+    // Drag the room. Starting on an object is fine — a drag past the
+    // slop cancels that object's click instead of opening it.
+    el.stage.addEventListener('pointerdown', e => {
+      if (mode !== 'explore' || e.button > 0) return;
+      drag = { x: e.clientX, pan: panX, moved: false, id: e.pointerId };
+    });
+    window.addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x;
+      if (!drag.moved && Math.abs(dx) < 10) return;
+      drag.moved = true;
+      el.world.style.transition = 'filter 1.5s ease';
+      panX = Math.max(-panRange, Math.min(0, drag.pan + dx));
+      el.world.style.transform = `translateX(${panX.toFixed(1)}px)`;
+    });
+    const end = () => { if (drag && drag.moved) { lastDragAt = performance.now(); paintPanButtons(); } drag = null; };
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+
+    el.stage.addEventListener('wheel', e => {
+      if (mode !== 'explore') return;
+      const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (!d) return;
+      e.preventDefault();
+      setPan(panX - d, false);
+    }, { passive: false });
+  }
+
+  /* A click that ends a drag is not a click. */
+  function justDragged() { return performance.now() - lastDragAt < 250; }
+
+  /* ─── THE INTRO SHOT ────────────────────────────────────────── */
   const SETTLE_MS = 3200;
-  function settleOnTerminal(ms) {
-    stopDrift();
-    const r3 = document.querySelector('.caf-crew.crew-r3mi');
-    const vt = document.querySelector('.caf-crew.crew-vtgm');
+  function framingX() {
+    const r3 = document.getElementById('crewR3mi');
+    const vt = document.getElementById('crewVtgm');
     const W  = el.world.offsetWidth;
-    // Layout positions inside the room, unaffected by the drift itself.
     const from = r3 ? r3.offsetLeft : W * 0.5;
     const to   = vt ? vt.offsetLeft + vt.offsetWidth : W * 0.79;
-    const x = Math.max(-panRange, Math.min(0, window.innerWidth / 2 - (from + to) / 2));
-    el.world.style.transition = ms
-      ? `transform ${ms}ms cubic-bezier(0.45, 0, 0.25, 1), filter 1.5s ease`
-      : 'none';
-    el.world.style.transform = `translateX(${x.toFixed(1)}px)`;
+    return (from + to) / 2;
+  }
+  function settle(ms) {
+    stopDrift();
+    centreOn(framingX(), !!ms, ms);
     settledAt = performance.now() + (ms || 0);
   }
 
-  function playIntro(onDone) {
+  function playIntro(lines, onDone) {
+    mode = 'intro';
     el.menu.classList.add('leaving');
-    // The menu has gone; the room no longer needs to stay out of focus
-    // behind it. It is the scene now.
     el.stage.classList.add('intro');
-    settleOnTerminal(reduced() ? 0 : SETTLE_MS);
-    // The room opens up the moment the break is declared.
+    settle(reduced() ? 0 : SETTLE_MS);
     try { PPMusic.setMuffled(false, 2.2); } catch (_) {}
-
-    // Paced deliberately quick. The joke is that a break is short and
-    // the facility has made it long; the intro must not make that true
-    // of itself. Seven lines, about thirteen seconds.
-    if (reduced()) {                       // straight to the point
-      PPDialogue.say(INTRO.slice(0, 5), { auto: true, pace: 0.45, speed: 0, onDone });
-      return;
-    }
-    PPDialogue.say(INTRO, { auto: true, pace: 0.5, speed: 18, onDone });
+    PPDialogue.say(lines, { auto: true, pace: 0.62, speed: reduced() ? 0 : 18, onDone });
   }
 
-  /* ─── THE PUSH-IN ─────────────────────────────────────────────
-     Solve for the camera that puts the terminal screen in the middle
-     of the viewport at `fill` times its width. With transform-origin
-     at 0 0 a point p maps to s·p + t, so centring the screen is just:
-        t = viewportCentre − s · screenCentre
-     Measured live, so it is right on a phone and on an ultrawide. */
-  function approach(onArrived) {
-    const done = () => { finish(onArrived); };
+  /* ─── EXPLORE ───────────────────────────────────────────────── */
+  function enterRoom(opts) {
+    opts = opts || {};
+    stopDrift();
+    mode = 'explore';
+    el.menu.classList.add('leaving');
+    el.stage.classList.remove('gone', 'approaching');
+    el.stage.classList.add('intro', 'explore');
+    el.hot.inert = false;
+    measure();
+    if (opts.frame) settle(reduced() ? 0 : 900);
+    else setPan(panX, false);
+  }
 
-    if (reduced()) {                        // no flight: cut straight in
+  function leaveRoom() {
+    el.hot.inert = true;
+    el.stage.classList.remove('explore');
+  }
+
+  /* ─── THE PUSH-IN ───────────────────────────────────────────── */
+  function approach(onArrived) {
+    mode = 'terminal';
+    el.hot.inert = true;
+    const done = () => finish(onArrived);
+
+    if (reduced()) {
       frameBoot(el.term.getBoundingClientRect(), 1);
       showBoot();
-      setTimeout(done, 700);
+      setTimeout(done, 600);
       return;
     }
 
-    // Coming straight back into a resumed break skips the intro, so the
-    // shot may not have settled yet: finish it now, or the camera would
-    // be solved against a terminal that is still moving.
-    if (performance.now() < settledAt - 50) settleOnTerminal(0);
+    if (performance.now() < settledAt - 50) settle(0);
     stopDrift();
     el.stage.classList.add('approaching');
 
     const r  = el.term.getBoundingClientRect();
     const vw = window.innerWidth, vh = window.innerHeight;
-    // Overshoot past the bezel so the screen more than fills the frame
-    // by the time the real deck takes over.
     const s  = Math.max((vw / r.width) * 1.25, (vh / r.height) * 1.25);
     const tx = vw / 2 - s * (r.left + r.width / 2);
     const ty = vh / 2 - s * (r.top + r.height / 2);
@@ -205,7 +245,6 @@ const PPCafeteria = (() => {
     frameBoot(r, s);
 
     el.camera.style.transition = `transform ${APPROACH_MS}ms cubic-bezier(0.55, 0, 0.30, 1)`;
-    // next frame, so the transition has a start value to move from
     requestAnimationFrame(() => {
       el.camera.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
     });
@@ -214,20 +253,8 @@ const PPCafeteria = (() => {
     setTimeout(done, APPROACH_MS * HANDOVER_AT);
   }
 
-  /* ─── WHAT STAYS IN FRAME ─────────────────────────────────────
-     The camera overshoots until the little screen fills the window in
-     BOTH directions, so whatever the window's shape, some of the screen
-     ends up outside it. On a desktop that is a strip down each side; on
-     a phone held upright it is two thirds of the width — and the BIOS,
-     which started at the left edge like any terminal, was being printed
-     almost entirely off the edge of the phone.
-
-     So the roll is laid into the part of the screen that will still be
-     in frame when the camera arrives, with a little margin, and the type
-     is sized to fit it: the screen's own proportion where that fits,
-     smaller where the longest line needs it, but never under 12px once
-     the camera has arrived. `r` is measured with the camera at rest and
-     `s` is where it is going, so all of this is exact before it moves. */
+  /* Lay the BIOS into the part of the little screen that will still be
+     in frame when the camera arrives (see the 2026-12 mobile fix). */
   function frameBoot(r, s) {
     if (!el.safe || !r.width) return;
     const vw = window.innerWidth, vh = window.innerHeight;
@@ -244,8 +271,6 @@ const PPCafeteria = (() => {
       `width:${w.toFixed(2)}px;height:${h.toFixed(2)}px;font-size:${font.toFixed(3)}px`;
   }
 
-  /* The BIOS runs on the little screen while the camera is still on
-     its way, so by the time you arrive the facility is already awake. */
   function showBoot() {
     el.idle.style.transition = 'opacity .4s ease';
     el.idle.style.opacity = '0';
@@ -253,22 +278,50 @@ const PPCafeteria = (() => {
     PPBoot.run(el.safe || el.boot);
   }
 
-  /* Hand over to the real, unscaled monitor and put the room to bed. */
   function finish(onArrived) {
     el.deck.classList.add('on');
     if (onArrived) onArrived();
-    // The scene has done its job; stop it painting behind the deck.
     setTimeout(() => {
+      if (mode !== 'terminal') return;
       el.stage.classList.add('gone');
       PPBoot.stop();
     }, 900);
   }
 
-  /* Coming back to the menu after a run: rebuild the room. */
-  function reset() {
+  /* ─── THE PULL-BACK ─────────────────────────────────────────── */
+  function retreat(onBack) {
+    el.stage.classList.remove('gone');
     el.deck.classList.remove('on');
-    el.stage.classList.remove('gone', 'approaching', 'intro');
-    el.world.style.transition = 'none';
+    PPBoot.stop();
+    el.boot.classList.remove('on');
+    if (el.safe) el.safe.innerHTML = '';
+    el.idle.style.opacity = '';
+    const back = () => {
+      el.stage.classList.remove('approaching');
+      enterRoom();
+      if (onBack) onBack();
+    };
+    if (reduced()) {
+      el.camera.style.transition = 'none';
+      el.camera.style.transform = 'none';
+      back();
+      return;
+    }
+    // One frame with the stage visible again, then fly out.
+    requestAnimationFrame(() => {
+      el.camera.style.transition = `transform ${RETREAT_MS}ms cubic-bezier(0.3, 0, 0.2, 1)`;
+      el.camera.style.transform = 'translate(0px, 0px) scale(1)';
+      setTimeout(back, RETREAT_MS * 0.55);
+      setTimeout(() => { if (mode === 'explore') { el.camera.style.transition = 'none'; el.camera.style.transform = 'none'; } }, RETREAT_MS + 60);
+    });
+  }
+
+  /* Back to the main menu: rebuild the room and its drift. */
+  function reset() {
+    mode = 'menu';
+    el.deck.classList.remove('on');
+    el.stage.classList.remove('gone', 'approaching', 'intro', 'explore');
+    el.hot.inert = true;
     settledAt = 0;
     el.menu.classList.remove('leaving');
     el.camera.style.transition = 'none';
@@ -276,12 +329,14 @@ const PPCafeteria = (() => {
     el.boot.classList.remove('on');
     if (el.safe) { el.safe.innerHTML = ''; el.safe.style.cssText = ''; }
     el.idle.style.opacity = '';
-    driftPaused = false;
     measure();
     startDrift();
   }
 
-  return { init, startDrift, stopDrift, playIntro, approach, reset, INTRO };
+  function getMode() { return mode; }
+
+  return { init, startDrift, stopDrift, playIntro, enterRoom, leaveRoom, approach, retreat, reset,
+           panBy, reveal, centreOn, justDragged, getMode };
 })();
 
 if (typeof window !== 'undefined') window.PPCafeteria = PPCafeteria;
