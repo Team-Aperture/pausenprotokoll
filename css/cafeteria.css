@@ -314,7 +314,8 @@
   align-items: stretch;
   min-width: min(320px, 84vw);
   margin-top: var(--sp-sm);
-  animation: cafLogoIn 1s ease .75s both;
+  /* Fades in; never slides — the buttons are already where they will be. */
+  animation: cafFadeIn 1s ease .75s both;
 }
 
 /* The menu buttons belong to the room, not to the facility: warm brass
@@ -365,8 +366,11 @@
   top: max(var(--sp-md), env(safe-area-inset-top, 0px));
   right: max(var(--sp-md), env(safe-area-inset-right, 0px));
   z-index: 13;
-  animation: cafLogoIn 1s ease 1s both;
+  /* A fade, not the logo's slide: this is a button, and buttons in this
+     series never move under the pointer. */
+  animation: cafFadeIn 1s ease 1s both;
 }
+@keyframes cafFadeIn { from { opacity: 0; } to { opacity: 1; } }
 
 /* ═══ THE DECK — the game, seen from a chair in the cafeteria ═══
    Cross-faded in at the end of the push-in. The room continues around
@@ -681,80 +685,6 @@ body.typing[data-speaker="V-TGM"] .crew-vtgm .bot-mouth { animation: botMouth .1
 @keyframes crewJolt { 0%,100% { transform: none; } 25% { transform: translateY(-6px) rotate(-3deg); } 55% { transform: translateY(1px) rotate(1deg); } }
 @keyframes crewHop  { 0%,100% { transform: none; } 40% { transform: translateY(-8px); } 70% { transform: translateY(1px); } }
 
-/* ─── The mug ────────────────────────────────────────────────────
-   Next to R-3MI's hand. When a coffee code is missed it goes over and
-   the desk gets a puddle; somebody fetches a fresh one a few seconds
-   later. When one is saved, it wobbles and stays put. */
-.desk-mug {
-  position: absolute; right: 2px; bottom: 12px;
-  width: 38px; height: 38px;
-}
-.mug-svg {
-  position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible;
-  transform-origin: 12% 100%;
-  transition: transform .5s cubic-bezier(.55,0,.85,.35);
-  filter: drop-shadow(0 3px 4px rgba(0,0,0,.6));
-}
-.mug-body   { fill: var(--caf-cream); }
-.mug-rim    { fill: #c9b089; }
-.mug-handle { fill: none; stroke: var(--caf-cream); stroke-width: 3.5; }
-.mug-steam  { position: absolute; left: 28%; bottom: 88%; width: 10px; height: 30px; transition: opacity .3s ease; }
-.mug-steam i {
-  position: absolute; bottom: 0; left: 50%;
-  width: 3px; height: 3px; border-radius: 50%;
-  background: rgba(255,235,205,0.5); filter: blur(2px);
-  animation: cafSteam 3.8s ease-out infinite;
-}
-.mug-steam i:nth-child(2) { animation-delay: 1.3s; }
-.mug-steam i:nth-child(3) { animation-delay: 2.6s; }
-.mug-puddle {
-  position: absolute; right: 16px; bottom: -3px;
-  width: 0; height: 9px; border-radius: 50%;
-  background: radial-gradient(ellipse at 60% 50%, rgba(78,44,18,.95), rgba(52,28,10,.85) 58%, transparent 72%);
-  transition: width .9s ease .35s, opacity .6s ease;
-}
-.desk-mug.spilled .mug-svg    { transform: rotate(-96deg); }
-.desk-mug.spilled .mug-steam  { opacity: 0; }
-.desk-mug.spilled .mug-puddle { width: 74px; }
-.desk-mug.refill  .mug-svg    { animation: mugRefill .6s ease both; }
-.desk-mug.refill  .mug-puddle { width: 74px; opacity: .45; }   /* the stain stays */
-.desk-mug.saved   .mug-svg    { animation: mugWobble .7s ease; }
-@keyframes mugRefill { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
-@keyframes mugWobble {
-  0%,100% { transform: none; }
-  20% { transform: rotate(-14deg); } 45% { transform: rotate(8deg); }
-  70% { transform: rotate(-3deg); }
-}
-
-/* ─── The witness, walking past behind the monitor ─────────────────
-   Drawn in the room, not on the screen: visible wherever the window
-   leaves room either side of the monitor, hidden behind it otherwise.
-   The units go still while someone is watching. */
-.deck-witness {
-  position: absolute; left: 0; bottom: var(--desk-band);
-  width: clamp(54px, 6vw, 96px); height: min(44vh, 400px);
-  pointer-events: none;
-  opacity: 0;
-  transform: translateX(-14vw);
-}
-.deck-witness svg {
-  width: 100%; height: 100%; display: block;
-  fill: #0e0906;
-  filter: drop-shadow(0 0 7px rgba(120,180,235,0.22));
-}
-body.witness .deck-witness { animation: witnessWalk var(--witness-ms, 6s) linear forwards; }
-body.witness .deck-witness svg { animation: witnessStep .55s ease-in-out infinite; }
-@keyframes witnessWalk {
-  0%   { opacity: 0; transform: translateX(-14vw); }
-  8%   { opacity: 1; }
-  92%  { opacity: 1; }
-  100% { opacity: 0; transform: translateX(104vw); }
-}
-@keyframes witnessStep { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
-body.witness .crew-r3mi .crew-svg,
-body.witness .crew-r3mi .bot-eyes { animation: none; }
-body.witness .crew-vtgm .bot-eyes { transform: translateX(5px); }
-
 /* ─── The same two, in the cafeteria ─────────────────────────────
    Standing by the terminal while the menu drifts past, waiting for a
    break they have not yet been told how to take. */
@@ -762,9 +692,7 @@ body.witness .crew-vtgm .bot-eyes { transform: translateX(5px); }
 .caf-crew .crew-svg { filter: drop-shadow(0 0 2px var(--bot-color)) drop-shadow(0 6px 10px rgba(0,0,0,.55)); }
 
 @media (prefers-reduced-motion: reduce) {
-  .crew-svg, .crew-light, .mug-steam i { animation: none !important; }
-  .deck-witness { display: none; }
-  .mug-svg, .mug-puddle { transition: none !important; }
+  .crew-svg, .crew-light { animation: none !important; }
 }
 
 /* The strip belongs to the room, so it clears the monitor and gets a
@@ -776,19 +704,6 @@ body.witness .crew-vtgm .bot-eyes { transform: translateX(5px); }
 .overlay-backdrop { z-index: 960; }
 .overlay-panel    { z-index: 961; }
 
-/* The results and the ending sit above the room but BELOW the units,
-   so R-3MI and V-TGM keep commenting over their own verdict. The
-   clipping itself is declared in game.css, which loads later. */
-.results { z-index: 930; }
-.ending  { z-index: 940; }
-/* Monitor off: the assessment moves into the room — and lets the room
-   show through, because that is the whole point of having switched the
-   thing off. Warm, not the facility's cold black. */
-.results.in-room, .ending.in-room {
-  inset: 0;
-  background: rgba(11,7,5,0.86);
-  backdrop-filter: blur(3px);
-}
 #endSkip { z-index: 941; }
 
 .dlg-container {

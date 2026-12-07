@@ -120,9 +120,16 @@ const PPDialogue = (() => {
 
     // Tapping the line itself skips the typewriter — but never counts as
     // a game interaction, and never advances past a line unread.
+    // Tapping the line finishes the typing; tapping a finished line
+    // moves on. Impatience is allowed — every line that matters is
+    // also kept in the notebook or on screen.
     el.box.addEventListener('click', (e) => {
       if (e.target.closest('#dlgNext')) return;
-      if (typing) finishTyping();
+      if (typing) { finishTyping(); return; }
+      if (autoMode && index >= 0 && index < queue.length) {
+        if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+        advance();
+      }
     });
 
     watchSize();
@@ -151,9 +158,15 @@ const PPDialogue = (() => {
         // first frame.
         const h = el.container.offsetHeight;
         const restingTop = window.innerHeight - h;
-        const screen = document.getElementById('deckScreen');
-        const s = screen ? screen.getBoundingClientRect() : { bottom: window.innerHeight };
-        overlap = Math.max(0, Math.ceil(s.bottom - restingTop));
+        if (document.body.classList.contains('at-terminal')) {
+          const screen = document.getElementById('deckScreen');
+          const s = screen ? screen.getBoundingClientRect() : { bottom: window.innerHeight };
+          overlap = Math.max(0, Math.ceil(s.bottom - restingTop));
+        } else {
+          // In the room, a close-up or a sheet: the strip covers the
+          // bottom of the window, and whatever is open makes room.
+          overlap = h;
+        }
       }
       const was = document.documentElement.style.getPropertyValue('--dlg-h');
       document.documentElement.style.setProperty('--dlg-h', overlap + 'px');
@@ -171,29 +184,14 @@ const PPDialogue = (() => {
     try { window.addEventListener('resize', syncSpace); } catch (_) {}
   }
 
-  /* ═══ FORMS OF ADDRESS ═══════════════════════════════════════════
-     The two units are R-3MI and V-TGM, in their own universe, and that
-     is all they ever call each other. Nobody on the team gets written
-     into the script by accident — the names below slipped in once and
-     were caught by a reader, not a test. Every line that reaches the
-     strip is checked, wherever in the code it was written. */
-  const NOT_THEIR_NAMES = /\b(remi|amanda)\b/i;
-  const ADDRESS_PROBLEMS = [];
+  /* ═══ CANON ═══════════════════════════════════════════════════════
+     Every line that reaches the strip is checked against the canon
+     guard (js/canon.js): nothing from our world that this one does not
+     have, nobody called anything but R-3MI and V-TGM, nothing a family
+     would mind. Problems are logged for the test script — never shown. */
   function checkAddress(lines) {
     lines.forEach(l => {
-      const t = `${l.text || ''} ${l.sub || ''}`;
-      if (NOT_THEIR_NAMES.test(t)) {
-        ADDRESS_PROBLEMS.push(t);
-        console.error('[PAUSENPROTOKOLL] Anrede ohne Bezeichnung: "' + t + '" — nur R-3MI / V-TGM.');
-      }
-      // And nothing from our world that this one does not have — the
-      // same rule verify() applies to the event data, here applied to
-      // every line actually spoken, wherever it was written.
-      const outside = (typeof PPEvents !== 'undefined' && PPEvents.OUT_OF_UNIVERSE) || null;
-      if (outside && outside.test(t)) {
-        ADDRESS_PROBLEMS.push(t);
-        console.error('[PAUSENPROTOKOLL] Begriff aus unserer Welt: "' + t + '"');
-      }
+      try { PPCanon.check(`${l.text || ''} ${l.sub || ''}`, 'dialogue'); } catch (_) {}
     });
   }
 
@@ -245,6 +243,8 @@ const PPDialogue = (() => {
     const color = `var(${s.colorVar})`;
 
     el.box.style.setProperty('--spk-color', color);
+    // The typing is visual; a screen reader gets the whole line at once.
+    try { PPApp.announce(`${line.speaker}: ${line.text || ''}${line.sub ? ' — ' + line.sub : ''}`); } catch (_) {}
     el.speaker.textContent = line.speaker;
     el.speaker.style.color = color;
     el.sub.textContent = line.sub || '';
@@ -337,7 +337,7 @@ const PPDialogue = (() => {
   function isBusy() { return !!(el.container && el.container.classList.contains('visible')); }
 
   return { init, say, hide, silence, settle, faceSVG, crewSVG, isBusy,
-           addressProblems: () => ADDRESS_PROBLEMS.slice() };
+           addressProblems: () => { try { return PPCanon.logged().map(p => p.text); } catch (_) { return []; } } };
 })();
 
 if (typeof window !== 'undefined') window.PPDialogue = PPDialogue;

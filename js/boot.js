@@ -34,12 +34,12 @@ const PPBoot = (() => {
   const LINES = [
     { text: 'KA-II BIOS v2.4.7 // TEAM_APERTURE',          cls: 'dim',     delay: 0 },
     { text: '> Sektor 7C / Kantine: VERBUNDEN',             cls: 'success', delay: 200 },
-    { text: '> Datei: PAUSENREGELUNG_07',                   cls: '',        delay: 400 },
-    { text: '> Verfahrensanweisung: NICHT VORHANDEN',       cls: 'error',   delay: 620 },
-    { text: 'UNBEKANNTER PROZESS ERKANNT:',                 cls: 'warn',    delay: 850 },
-    { text: 'NICHTSTUN',                                    cls: 'big',     delay: 1100 },
-    { text: 'KALIBRIERUNG ERFORDERLICH.',                   cls: 'warn',    delay: 1500 },
-    { text: 'Starte PAUSENPROTOKOLL.EXE …',                 cls: 'success', delay: 1800 },
+    { text: '> Vorgang 4471: PAUSE VORGESEHEN',             cls: '',        delay: 400 },
+    { text: '> Pausenantrag: NICHT EINGEREICHT',            cls: 'error',   delay: 620 },
+    { text: 'VERFAHREN ERKANNT:',                           cls: 'warn',    delay: 850 },
+    { text: 'ERHOLUNG',                                     cls: 'big',     delay: 1100 },
+    { text: 'GENEHMIGUNGSPFLICHTIG.',                       cls: 'warn',    delay: 1500 },
+    { text: 'Lade Vordruck 7C/P-1 …',                       cls: 'success', delay: 1800 },
   ];
   /* The longest line, in characters. The camera uses it to size the type
      so that this line still fits the part of the screen left in frame. */

@@ -1,757 +1,222 @@
 /* ═══════════════════════════════════════════════════════════════
-   PAUSENPROTOKOLL — THE EXPERIMENT ITSELF
-   Status rail, the message feed, the safety rule, the final
-   calibration and the results sheet.
+   PAUSENPROTOKOLL — FACILITY SCREENS
+   The terminal's own interface (cold, KA-II grey), the modals, the
+   finale, the verdict and the ending. Room things live in room.css,
+   puzzles in puzzles.css.
    ═══════════════════════════════════════════════════════════════ */
 
-.game-shell {
+/* ═══ THE TERMINAL ══════════════════════════════════════════════ */
+.term {
   position: absolute;
   inset: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  z-index: 5;
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: calc(var(--sp-lg) + 22px) var(--sp-lg) var(--sp-lg);
-  display: grid;
-  grid-template-columns: 280px 1fr;
-  gap: var(--sp-lg);
-  align-items: start;
-  /* Rows take the height of what is in them. Left at the default, the
-     grid shares out the shell's spare height between its rows, and in
-     the one-column layouts that parked an empty band under the status
-     strip — room the messages needed, on exactly the screens that have
-     least of it. */
-  align-content: start;
-  /* The shell fills the SCREEN, not the browser window — it sits inside
-     the monitor now, and 100vh would overflow the bezel. */
-  min-height: 100%;
-  /* keep the feed clear of the dialogue strip while a line is up */
-  padding-bottom: calc(var(--sp-lg) + var(--dlg-h));
-  transition: padding-bottom var(--t-mid);
-}
-
-/* ═══ STATUS RAIL ═══════════════════════════════════════════════ */
-/* The rail is sticky inside the screen. That means its own height has a
-   hard ceiling: anything past the bottom of the screen simply cannot be
-   scrolled to, because a sticky element does not move. With four rules
-   on the board the safety card was being cut in half — and a rule the
-   player was taught but cannot read is a fairness bug, not a cosmetic
-   one. So it is capped to the measured screen height and scrolls its
-   own overflow as a last resort. */
-.rail {
-  display: flex; flex-direction: column;
-  gap: var(--sp-sm);
-  position: sticky; top: 54px;
-  max-height: calc(var(--screen-h, 100vh) - 66px);
+  padding: calc(var(--sp-xl) - 4px) var(--sp-lg) calc(var(--sp-lg) + var(--dlg-h));
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
+  z-index: 5;
 }
+.term-subbar { display: flex; gap: var(--sp-sm); margin-bottom: var(--sp-md); }
 
-/* ─── Pausenstabilität ───────────────────────────────────────── */
-.stab-value {
-  font-family: var(--font-display);
-  font-size: 46px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  color: var(--accent-r3mi);
-  transition: color var(--t-mid);
+.hub-head { margin-bottom: var(--sp-md); }
+.hub-kicker, .pa-kicker {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.24em;
+  color: var(--accent-system); text-transform: uppercase;
 }
-.stab-value .unit { font-size: 20px; color: var(--text-secondary); margin-left: 2px; }
-.stab-value.mid  { color: var(--accent-warn); }
-.stab-value.low  { color: var(--text-error); }
+.hub-title {
+  font-family: var(--font-display); font-size: clamp(24px, 5cqw, 40px); font-weight: 700;
+  letter-spacing: 0.16em; color: var(--text-primary); line-height: 1.1;
+}
+.hub-meta { display: grid; grid-template-columns: auto 1fr; gap: 3px var(--sp-md); margin-top: var(--sp-sm); }
+.hub-meta dt { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em; color: var(--text-dim); text-transform: uppercase; }
+.hub-meta dd { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; color: var(--text-primary); }
 
-/* The number reacts to what just happened to it. A readout, not a
-   control — it is allowed to move. */
-.stab-value { transform-origin: left bottom; }
-.stab-value.bump-down { animation: stabDown .46s ease; }
-.stab-value.bump-up   { animation: stabUp .5s ease; }
-@keyframes stabDown {
-  0%   { transform: none; }
-  18%  { transform: translateX(-4px); text-shadow: 0 0 18px rgba(200,68,68,.7); }
-  38%  { transform: translateX(4px); }
-  58%  { transform: translateX(-2px); }
-  100% { transform: none; text-shadow: none; }
+.hub-steps { list-style: none; display: flex; flex-direction: column; gap: var(--sp-sm); }
+.hub-step {
+  display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: var(--sp-sm) var(--sp-md);
+  padding: var(--sp-sm) var(--sp-md);
+  background: var(--bg-panel); border: 1px solid var(--bdr-mid); border-left: 3px solid var(--bdr-bright);
 }
-@keyframes stabUp {
-  0%   { transform: none; }
-  35%  { transform: translateY(-3px) scale(1.04); text-shadow: 0 0 18px rgba(46,207,98,.6); }
-  100% { transform: none; text-shadow: none; }
-}
-
-/* ─── The calm streak ────────────────────────────────────────────
-   Beside the number rather than under it, so the rail never grows a
-   line for it. It says what it is in words ("RUHESERIE", and
-   "VERLOREN" when it breaks); the glow is only emphasis. */
-.stab-row { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-sm); }
-.streak {
-  display: flex; flex-direction: column; align-items: flex-end;
-  gap: 3px;
-  line-height: 1;
-  padding-bottom: 1px;
-  font-family: var(--font-mono);
-  white-space: nowrap;
-}
-.streak-label { font-size: 9px; letter-spacing: 0.18em; color: var(--text-secondary); }
-.streak-n {
-  display: inline-block;
-  font-family: var(--font-display);
-  font-size: 26px; font-weight: 700;
-  color: var(--text-primary);
-  transform-origin: right bottom;
-  transition: color var(--t-mid), text-shadow var(--t-mid);
-}
-.streak-n::before { content: '×'; font-size: .62em; color: var(--text-secondary); margin-right: 2px; }
-.streak.hot .streak-n { color: var(--accent-warn); text-shadow: 0 0 14px rgba(200,138,40,.45); }
-.streak.up .streak-n        { animation: streakUp .32s ease; }
-.streak.milestone .streak-n { animation: streakMile .9s cubic-bezier(.2,1.3,.4,1); }
-.streak.lost .streak-label,
-.streak.lost .streak-n      { color: var(--text-error); }
-.streak.lost .streak-n      { animation: streakLost .5s ease; }
-@keyframes streakUp   { from { transform: translateY(4px); opacity: .4; } to { transform: none; opacity: 1; } }
-@keyframes streakMile {
-  0%   { transform: none; }
-  30%  { transform: scale(1.45); color: var(--accent-warn); text-shadow: 0 0 22px rgba(200,138,40,.9); }
-  100% { transform: none; }
-}
-@keyframes streakLost {
-  0%, 100% { transform: none; }
-  20% { transform: translateX(-3px); } 40% { transform: translateX(3px); }
-  60% { transform: translateX(-2px); } 80% { transform: translateX(1px); }
-}
-
-.stab-track {
-  height: 10px;
-  background: var(--bg-deep);
-  border: 1px solid var(--bdr-mid);
-  margin-top: var(--sp-sm);
-  position: relative;
-  overflow: hidden;
-}
-.stab-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 100%;
-  background: linear-gradient(90deg, rgba(46,207,98,0.45), var(--accent-r3mi));
-  transition: width var(--t-slow), background var(--t-mid);
-}
-.stab-fill.mid { background: linear-gradient(90deg, rgba(200,138,40,0.45), var(--accent-warn)); }
-.stab-fill.low { background: linear-gradient(90deg, rgba(200,68,68,0.45), var(--text-error)); }
-/* segment ticks, so the bar reads as an instrument and not a loading bar */
-.stab-track::after {
-  content: '';
-  position: absolute; inset: 0;
-  background: repeating-linear-gradient(90deg, transparent 0 19px, rgba(4,8,12,0.85) 19px 20px);
-  pointer-events: none;
-}
-
-.stab-delta {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  margin-top: var(--sp-sm);
-  min-height: 1.3em;
-  /* One line, always: "+3 % · RUHEBONUS" wrapping in a narrow panel
-     would make the status strip taller and push the messages down. */
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  color: var(--text-dim);
-  transition: color var(--t-fast);
-}
-.stab-delta.minus { color: var(--text-error); }
-.stab-delta.plus  { color: var(--accent-r3mi); }
-
-/* ─── Round + timer ──────────────────────────────────────────── */
-.rail-rows { display: grid; grid-template-columns: 1fr auto; gap: 5px var(--sp-sm); }
-.rail-rows dt { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; color: var(--text-dim); text-transform: uppercase; }
-.rail-rows dd { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; color: var(--text-primary); text-align: right; line-height: 1.35; }
-.rail-rows dd.mono-lg { font-size: 17px; }
-
-/* ─── The safety rule — permanently available once taught ────── */
-.rule-card { border-color: var(--accent-warn); }
-.rule-card .panel-label { color: var(--accent-warn); }
-.rule-main {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  line-height: 1.7;
-  color: var(--text-primary);
-}
-.rule-main .code {
-  color: var(--accent-warn);
-  border: 1px solid var(--accent-warn);
-  padding: 1px 5px;
-  white-space: nowrap;
-}
-.rule-note {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1.6;
-  color: var(--text-secondary);
-  margin-top: var(--sp-sm);
-  padding-top: var(--sp-sm);
-  border-top: 1px solid var(--bdr-dim);
-}
-
-/* The rules the facility adds as it goes. One per line with room for
-   it; two-up once there is not. */
-.rule-list {
-  list-style: none;
-  margin: 6px 0 0;
-  padding: 0;
-  display: grid;
-  gap: 4px;
-}
-.rule-list:empty { display: none; }
-.rule-extra {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  line-height: 1.35;
-  letter-spacing: 0.04em;
-  color: var(--text-secondary);
-}
-.rx-short { display: none; }
-.rule-extra b {
-  color: var(--accent-warn);
-  font-weight: 400;
-  border: 1px solid var(--accent-warn);
-  padding: 0 4px;
-  margin-right: 3px;
-  white-space: nowrap;
-}
-/* a rule that has just been added announces itself once */
-.rule-extra.fresh { animation: ruleIn 0.6s ease both; }
-@keyframes ruleIn {
-  from { opacity: 0; transform: translateX(-8px); }
-  to   { opacity: 1; transform: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rule-extra.fresh { animation: none; }
-}
-
-/* ═══ MESSAGE FEED ══════════════════════════════════════════════ */
-.feed-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--sp-sm);
-  margin-bottom: var(--sp-sm);
-  padding-bottom: var(--sp-sm);
-  border-bottom: 1px solid var(--bdr-dim);
-}
-
-.feed {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-sm);
-  /* Reserved so the column does not jump as messages come and go —
-     but not while it is empty, or the idle notice below would float
-     detached at the bottom of a reserved-but-blank block. */
-  min-height: 340px;
-}
-.feed:empty { min-height: 0; }
-
-/* The facility's own idea of a calm break: an empty column. */
-.feed-idle {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.18em;
-  color: var(--text-dim);
-  text-transform: uppercase;
-  padding: var(--sp-xl) var(--sp-md);
+.hub-step .hub-go { grid-column: 2 / -1; justify-self: start; }
+.hub-n {
+  font-family: var(--font-display); font-size: 26px; font-weight: 700; color: var(--text-dim);
   text-align: center;
-  border: 1px dashed var(--bdr-dim);
 }
+.hub-txt { display: flex; flex-direction: column; min-width: 0; }
+.hub-name { font-family: var(--font-display); font-size: 17px; font-weight: 600; letter-spacing: 0.12em; color: var(--text-primary); }
+.hub-desc { font-size: 13px; color: var(--text-secondary); line-height: 1.4; }
+.hub-state { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; white-space: nowrap; }
+.hub-step.done   { border-left-color: var(--accent-r3mi); }
+.hub-step.done .hub-state, .hub-step.done .hub-n { color: var(--accent-r3mi); }
+.hub-step.open   { border-left-color: var(--accent-system); }
+.hub-step.open .hub-state, .hub-step.open .hub-n { color: var(--accent-system); }
+.hub-step.locked { opacity: .62; }
+.hub-step.locked .hub-state { color: var(--text-dim); }
 
-/* ─── A message ──────────────────────────────────────────────── */
-.evt {
-  background: var(--bg-panel);
-  border: 1px solid var(--bdr-mid);
-  border-left: 3px solid var(--text-dim);
-  padding: var(--sp-md);
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-sm);
-  position: relative;
-  overflow: hidden;
-  animation: evtIn 0.32s cubic-bezier(0.16,1,0.3,1) both;
-}
-@keyframes evtIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
-.evt.leaving { animation: evtOut 0.28s ease forwards; }
-@keyframes evtOut { to { opacity: 0; transform: translateY(-6px); } }
+.hub-final { margin-top: var(--sp-lg); display: flex; flex-direction: column; gap: var(--sp-xs); align-items: flex-start; }
+.hub-begin { min-width: min(300px, 100%); }
+.hub-finalnote { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; color: var(--text-secondary); }
+.hub-foot { margin-top: var(--sp-lg); padding-top: var(--sp-md); border-top: 1px solid var(--bdr-dim); }
 
-.evt-top { display: flex; align-items: center; gap: var(--sp-sm); flex-wrap: wrap; }
+/* the archive of the old notification system */
+.arc-list { list-style: none; margin: var(--sp-md) 0; display: flex; flex-direction: column; }
+.arc-list li {
+  display: grid; grid-template-columns: 72px 1fr auto; gap: var(--sp-sm);
+  padding: 7px 0; border-bottom: 1px solid var(--bdr-dim);
+  font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em;
+}
+.arc-code  { color: var(--accent-system); }
+.arc-text  { color: var(--text-primary); }
+.arc-state { color: var(--text-dim); text-align: right; }
+.arc-note  { font-size: 13px; color: var(--text-secondary); line-height: 1.6; }
 
-/* The chip. Every message carries one; only an M-NN chip means "act".
-   The distinction is TEXT, never colour — a red chip and a grey chip
-   are equally likely to be irrelevant, and that is the whole game. */
-.evt-chip {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  padding: 3px 7px;
-  border: 1px solid currentColor;
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
+/* the system bar inside the monitor */
+.sys-bar { padding: var(--sp-sm) var(--sp-md); }
+.sys-bar-actions { flex-wrap: wrap; justify-content: flex-end; }
 
-.evt-head {
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: 0.09em;
-  color: var(--text-primary);
-  text-transform: uppercase;
-  line-height: 1.25;
+/* ═══ MODALS ═══════════════════════════════════════════════════ */
+/* Notebook */
+.nb-card { max-width: 640px; }
+.nb-tabs { display: flex; gap: var(--sp-xs); flex-wrap: wrap; margin-top: var(--sp-sm); }
+.nb-tab.on { color: #fff; }
+.nb-tab.on::before { border-color: var(--accent-system); background: var(--accent-system-lo); }
+.nb-h {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.24em; color: var(--text-dim);
+  margin: var(--sp-md) 0 var(--sp-xs); font-weight: 400;
 }
+.nb-h:first-child { margin-top: 0; }
+.nb-goals, .nb-notes, .nb-steps { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.nb-goals li { font-size: 15px; color: var(--text-primary); padding-left: 14px; position: relative; line-height: 1.45; }
+.nb-goals li::before { content: '›'; position: absolute; left: 0; color: var(--accent-system); }
+.nb-steps li { display: flex; gap: var(--sp-sm); font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; color: var(--text-secondary); }
+.nb-steps li.done { color: var(--text-primary); }
+.nb-mark { width: 1em; text-align: center; color: var(--text-dim); }
+.nb-steps li.done .nb-mark { color: var(--accent-r3mi); }
+.nb-notes li { font-size: 14px; line-height: 1.5; color: var(--text-primary); padding: 6px 0 6px 14px; border-bottom: 1px solid var(--bdr-dim); position: relative; }
+.nb-notes li::before { content: '·'; position: absolute; left: 2px; color: var(--accent-warn); }
+.nb-empty { font-size: 14px; color: var(--text-secondary); }
+.nb-docs { display: flex; flex-direction: column; gap: var(--sp-xs); }
+.nb-docbtn {
+  width: 100%; text-align: left; position: relative; isolation: isolate;
+  display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; min-height: 44px;
+  background: none; border: 0; color: var(--text-primary); cursor: pointer; font: inherit;
+}
+.nb-docbtn::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 1px solid var(--bdr-mid); background: var(--bg-surface); transition: border-color var(--t-fast); }
+.nb-docbtn:hover::before, .nb-docbtn:focus-visible::before { border-color: var(--accent-system); }
+.nb-docbtn:focus-visible { outline: none; }
+.nb-docbtn:focus-visible::before { box-shadow: 0 0 0 2px var(--accent-system); }
+.nb-doctitle { font-family: var(--font-display); font-size: 15px; font-weight: 600; letter-spacing: 0.08em; }
+.nb-dockind { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em; color: var(--text-secondary); }
+.nb-doc.open .nb-docbtn::before { border-color: var(--accent-warn); }
+.nb-docbody { margin: 0 0 var(--sp-sm); }
 
-.evt-body {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1.6;
-  letter-spacing: 0.05em;
-  color: var(--text-secondary);
-}
+/* Hints */
+.hint-line { display: grid; grid-template-columns: 54px 1fr; gap: var(--sp-sm); padding: var(--sp-sm) 0; border-bottom: 1px solid var(--bdr-dim); }
+.hint-face .bot-face { width: 50px; height: 56px; }
+.hint-spk { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.2em; }
+.hint-text { font-size: 15px; line-height: 1.5; color: var(--text-primary); }
+.hint-sub { font-family: var(--font-mono); font-size: 11px; line-height: 1.5; color: var(--text-secondary); font-style: italic; margin-top: 3px; }
+.hint-small { font-size: 13px; color: var(--text-secondary); margin-top: var(--sp-sm); }
+.hint-goal { display: flex; flex-direction: column; gap: 4px; }
+.hint-goal span { font-size: 15px; color: var(--text-primary); }
+.hint-actions { display: flex; flex-wrap: wrap; gap: var(--sp-sm); flex-shrink: 0; }
 
-/* ─── A CARD HAS A CEILING ───────────────────────────────────────
-   Everywhere, not only on a phone. Message text is drawn from pools,
-   so an unlucky pair of long ones could make the pile taller than the
-   screen — and the engine has to be able to predict a card's height in
-   order to decide how many of them fit. Two lines each is plenty; the
-   letter that decides what to do lives on the chip, which is never
-   clamped, so nothing load-bearing can be hidden this way. */
-.feed .evt .evt-head {
-  display: -webkit-box; -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical; overflow: hidden;
-}
-.feed .evt .evt-body {
-  display: -webkit-box; -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical; overflow: hidden;
-}
+/* Pause menu */
+.pm-card { max-width: 380px; }
+.pm-list { display: flex; flex-direction: column; gap: var(--sp-sm); margin: var(--sp-md) 0; }
+.pm-list .ka-btn { width: 100%; }
+.pm-note { text-align: center; }
 
-/* The lifetime bar: how long this message stays. Present on every
-   message that has a button, so it is never itself a tell. */
-.evt-life {
-  position: absolute;
-  left: 0; bottom: 0;
-  height: 2px;
-  width: 100%;
-  background: var(--text-dim);
-  transform-origin: left center;
-  opacity: .55;
-}
-
-/* ── Presentation tiers. Chosen by the Anlage for effect, and
-      deliberately uncorrelated with whether anything must be done. ── */
-.evt.tone-quiet { border-left-color: var(--bdr-bright); opacity: .92; }
-.evt.tone-quiet .evt-head { font-size: 14px; color: var(--text-secondary); }
-
-.evt.tone-info  { border-left-color: var(--accent-system); }
-.evt.tone-info .evt-chip { color: var(--accent-system); }
-
-.evt.tone-warn  { border-left-color: var(--accent-warn); }
-.evt.tone-warn .evt-chip { color: var(--accent-warn); }
-.evt.tone-warn .evt-head { color: #d9ae6a; }
-
-.evt.tone-crit {
-  border-left-color: var(--text-error);
-  border-color: rgba(200,68,68,0.45);
-  background: linear-gradient(180deg, rgba(200,68,68,0.07), transparent 60%), var(--bg-panel);
-}
-.evt.tone-crit .evt-chip { color: var(--text-error); }
-.evt.tone-crit .evt-head { font-size: 21px; color: #e07a72; letter-spacing: 0.13em; }
-.evt.tone-crit .evt-glow { animation: evtCrit 1.05s ease-in-out infinite; }
-@keyframes evtCrit { 0%,100% { box-shadow: inset 0 0 0 0 rgba(200,68,68,0); } 50% { box-shadow: inset 0 0 26px 0 rgba(200,68,68,0.16); } }
-.evt-glow { position: absolute; inset: 0; pointer-events: none; }
-
-/* R-3MI leaning over your shoulder */
-.evt.tone-r3mi { border-left-color: var(--accent-r3mi); }
-.evt.tone-r3mi .evt-chip { color: var(--accent-r3mi); }
-.evt.tone-r3mi .evt-head { font-family: var(--font-body); font-weight: 400; text-transform: none; letter-spacing: 0.01em; font-size: 15px; color: var(--accent-r3mi); }
-
-/* ─── The button on a message ────────────────────────────────
-   Same stable-hitbox construction as .ka-btn: the hit target is
-   fixed, only the inner surface reacts to a press. Full width and
-   48px tall so a thumb can hit it without aiming. ─────────────── */
-.evt-action {
-  position: relative;
-  isolation: isolate;
-  align-self: flex-start;
-  min-width: min(260px, 100%);
-  min-height: 48px;
-  padding: 13px var(--sp-md);
-  background: none;
-  border: 0;
-  color: var(--text-primary);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  cursor: pointer;
-  user-select: none;
-  touch-action: manipulation;
-  transition: color var(--t-fast);
-}
-.evt-action::before {
-  content: '';
-  position: absolute; inset: 0; z-index: -1;
-  border: 1px solid var(--bdr-bright);
-  background: var(--bg-surface);
-  transition: transform 0.12s ease, border-color var(--t-fast),
-              background var(--t-fast), box-shadow var(--t-fast);
-}
-.evt-action:hover { color: #fff; }
-.evt-action:hover::before { border-color: var(--accent-system); background: var(--bg-raised); }
-.evt-action:focus-visible { outline: none; color: #fff; }
-.evt-action:focus-visible::before { border-color: var(--accent-system); box-shadow: 0 0 0 2px var(--accent-system); }
-.evt-action:active::before,
-.evt-action.hit::before { transform: scale(0.98); background: var(--accent-system-lo); border-color: var(--accent-system); }
-.evt-action:disabled { pointer-events: none; opacity: .45; }
-
-/* A button that begs to be pressed. Bait, and nothing more:
-   the pulse lives on the inner layer, so the hit target never moves. */
-.evt-action.bait::before { animation: baitPulse 1.15s ease-in-out infinite; }
-@keyframes baitPulse {
-  0%,100% { border-color: var(--bdr-bright); background: var(--bg-surface); }
-  50%     { border-color: var(--accent-warn); background: var(--accent-warn-lo); }
-}
-
-/* A running animation outranks a normal declaration in the cascade, so
-   while the pulse is going it wins over :focus-visible and :active and
-   the keyboard focus ring silently disappears — on precisely the buttons
-   the game most wants a player to look at before deciding. Focus and
-   press therefore stop the pulse outright rather than compete with it. */
-.evt-action.bait:focus-visible::before,
-.evt-action.bait:active::before { animation: none; }
-
-/* ─── Resolution note left behind on a message ───────────────── */
-.evt-verdict {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  padding-top: var(--sp-sm);
-  border-top: 1px solid var(--bdr-dim);
-}
-.evt-verdict.ok   { color: var(--accent-r3mi); }
-.evt-verdict.bad  { color: var(--text-error); }
-.evt-verdict.neut { color: var(--text-secondary); }
-
-/* ─── A RESOLVED MESSAGE COLLAPSES ───────────────────────────────
-   It has already done its job; the only part still worth reading is
-   the verdict. Collapsing it everywhere (not only on a phone) keeps
-   the pile short enough that a card the player can still act on is
-   never pushed down the screen by one they no longer can. */
-.evt.resolved {
-  opacity: .62;
-  padding-top: 7px; padding-bottom: 9px;
-  gap: 3px;
-}
-.evt.resolved .evt-life,
-.evt.resolved .evt-body,
-.evt.resolved .evt-action,
-.evt.resolved .evt-holdhint { display: none; }
-.evt.resolved .evt-head {
-  font-size: 13px;
-  display: -webkit-box; -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical; overflow: hidden;
-}
-.evt.resolved.tone-crit .evt-head { font-size: 13px; letter-spacing: 0.06em; }
-.evt.resolved .evt-verdict { padding-top: 5px; }
-
-/* ═══ THE GLASS REACTS ══════════════════════════════════════════
-   A wash of colour at the edges of the screen when a call lands. Its
-   own layer — never .deck-screen, whose transform holds every fixed
-   layer inside the monitor, and never anything with a button in it.
-   One short fade per event, low intensity: emphasis, not a strobe. */
-.screen-fx {
-  position: absolute; inset: 0;
-  z-index: 800;
-  pointer-events: none;
-  opacity: 0;
-}
-.screen-fx.fx-bad {
-  box-shadow: inset 0 0 0 2px rgba(200,68,68,.55), inset 0 0 120px rgba(200,68,68,.26);
-  background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(200,68,68,.045) 3px 4px);
-  animation: fxFade .62s ease-out forwards;
-}
-/* a single tear of interference running down the glass */
-.screen-fx.fx-bad::after {
-  content: '';
-  position: absolute; left: 0; right: 0; top: 0; height: 14%;
-  background: linear-gradient(180deg, transparent, rgba(200,68,68,.10) 40%, rgba(255,255,255,.04) 50%, transparent);
-  animation: fxTear .5s steps(5) forwards;
-}
-.screen-fx.fx-good {
-  box-shadow: inset 0 0 0 2px rgba(46,207,98,.45), inset 0 0 110px rgba(46,207,98,.18);
-  animation: fxFade .7s ease-out forwards;
-}
-.screen-fx.fx-calm {
-  box-shadow: inset 0 0 0 1px rgba(200,138,40,.5), inset 0 0 140px rgba(200,138,40,.20);
-  animation: fxFade 1.2s ease-out forwards;
-}
-.screen-fx.fx-calm::after {
-  content: '';
-  position: absolute; top: 0; bottom: 0; width: 30%; left: -30%;
-  background: linear-gradient(90deg, transparent, rgba(255,200,120,.08), transparent);
-  animation: fxSweep 1.1s ease-out forwards;
-}
-@keyframes fxFade  { from { opacity: 1; } to { opacity: 0; } }
-@keyframes fxTear  { from { transform: translateY(-20%); } to { transform: translateY(640%); } }
-@keyframes fxSweep { to { transform: translateX(440%); } }
-
-/* ═══ THE WITNESS ════════════════════════════════════════════════
-   Someone not in on it is in the cafeteria. Said in WORDS, in the one
-   place every layout keeps on screen — the system bar — with a thin
-   bar draining under it while they are here. The warm edge on the
-   glass is emphasis only. No button changes in any way: a control
-   that disabled itself would be doing the player's waiting for them. */
-.witness-alert {
-  display: none;
-  align-items: center; gap: 9px;
-  color: var(--accent-warn);
-  letter-spacing: 0.14em;
-  white-space: nowrap;
-  min-width: 0; overflow: hidden;
-}
-.witness-alert .rx-short { color: inherit; }
-body.witness .sys-bar-title { display: none; }
-body.witness .witness-alert { display: inline-flex; }
-/* an eye that keeps looking round the room */
-.witness-eye {
-  position: relative; flex: 0 0 auto;
-  width: 16px; height: 9px;
-  border: 1.5px solid currentColor;
-  border-radius: 50%;
-}
-.witness-eye::after {
-  content: ''; position: absolute; top: 50%; left: 50%;
-  width: 4px; height: 4px; margin: -2px 0 0 -2px;
-  border-radius: 50%; background: currentColor;
-  animation: witnessLook 2.4s ease-in-out infinite;
-}
-@keyframes witnessLook { 0%,100% { transform: translateX(-3px); } 50% { transform: translateX(3px); } }
-.witness-drain {
-  position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
-  background: var(--accent-warn);
-  transform-origin: left center;
-  transform: scaleX(0);
-  pointer-events: none;
-}
-.witness-drain.run { animation: witnessDrain var(--witness-ms, 6s) linear forwards; }
-@keyframes witnessDrain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
-.witness-veil {
-  position: absolute; inset: 0;
-  z-index: 790;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity .5s ease;
-  box-shadow: inset 0 0 0 2px rgba(200,138,40,0.45), inset 0 0 100px rgba(200,138,40,0.15);
-}
-body.witness .witness-veil { opacity: 1; }
-@media (prefers-reduced-motion: reduce) {
-  /* With motion off the bar stays full while they are here, rather than
-     snapping straight to empty. */
-  .witness-drain.run { animation: none !important; transform: scaleX(1); }
-}
-
-/* ═══ ROUND TITLE ═══════════════════════════════════════════════
-   A band across the middle of the screen at the start of a round.
-   pointer-events: none — it lies over the feed for under two seconds
-   and never stands between the player and a button. */
-.round-card {
-  position: absolute; inset: 0;
-  z-index: 700;
-  pointer-events: none;
-  display: flex; align-items: center; justify-content: center;
-}
-.round-card.hidden { display: none; }
-.rc-band {
-  position: relative;
-  width: 100%;
-  padding: clamp(12px, 4cqh, 34px) var(--sp-md);
-  text-align: center;
-  background: linear-gradient(90deg, transparent, rgba(9,15,21,.94) 16%, rgba(9,15,21,.94) 84%, transparent);
-  border-top: 1px solid var(--bdr-mid);
-  border-bottom: 1px solid var(--bdr-mid);
-  display: flex; flex-direction: column; align-items: center; gap: 6px;
-  overflow: hidden;
-}
-/* the scan line crossing the band as it opens */
-.rc-band::after {
-  content: '';
-  position: absolute; top: 0; bottom: 0; left: -20%; width: 20%;
-  background: linear-gradient(90deg, transparent, rgba(58,143,212,.16), transparent);
-}
-.rc-num  { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.42em; color: var(--accent-system); }
-.rc-name {
-  font-family: var(--font-display);
-  font-size: clamp(24px, 5.6cqw, 54px);
-  font-weight: 700; letter-spacing: 0.16em; line-height: 1.05;
-  color: var(--text-primary);
-  text-shadow: 0 0 24px rgba(58,143,212,.25);
-}
-.rc-tag  { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.24em; color: var(--accent-warn); }
-.rc-tag:empty { display: none; }
-
-.round-card.showing .rc-band        { animation: rcIn .5s cubic-bezier(.16,1,.3,1) both; }
-.round-card.showing .rc-band::after { animation: rcScan 1.1s ease-out .15s both; }
-.round-card.showing .rc-name        { animation: rcName .7s ease .08s both; }
-.round-card.leaving .rc-band        { animation: rcOut .42s ease forwards; }
-@keyframes rcIn   { from { clip-path: inset(50% 0 50% 0); opacity: 0; } to { clip-path: inset(0 0 0 0); opacity: 1; } }
-@keyframes rcOut  { from { clip-path: inset(0 0 0 0); opacity: 1; } to { clip-path: inset(50% 0 50% 0); opacity: 0; } }
-@keyframes rcName { from { letter-spacing: 0.5em; opacity: 0; } to { letter-spacing: 0.16em; opacity: 1; } }
-@keyframes rcScan { to { transform: translateX(700%); } }
-
-/* ═══ FINAL CALIBRATION — the ten seconds ═══════════════════════ */
-.final-stage {
+/* ═══ ENDLICH RUHE — the ten seconds, over the room ═══════════════ */
+.finale {
   position: fixed; inset: 0;
-  z-index: 420;
-  background: var(--screen-bg, var(--bg-deep));
+  z-index: 900;
   display: flex; flex-direction: column;
   align-items: center; justify-content: center;
-  gap: var(--sp-lg);
-  padding: var(--sp-lg);
+  gap: var(--sp-md);
+  padding: var(--sp-lg) var(--sp-md) calc(var(--sp-lg) + var(--dlg-h));
   text-align: center;
+  background: radial-gradient(ellipse 60% 55% at 50% 45%, rgba(11,7,5,0.55), rgba(11,7,5,0.82) 70%);
   opacity: 0;
   animation: titleIn 1.4s ease forwards;
 }
-.final-label { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.3em; color: var(--text-dim); text-transform: uppercase; }
+.finale:focus { outline: none; }
+.final-label { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.3em; color: var(--caf-dim); text-transform: uppercase; }
 .final-task {
   font-family: var(--font-display);
-  font-size: clamp(34px, 9vw, 72px);
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  color: var(--text-primary);
+  font-size: clamp(30px, 8vw, 64px);
+  font-weight: 700; letter-spacing: 0.2em;
+  color: var(--caf-cream);
 }
 .final-clock {
   font-family: var(--font-mono);
-  font-size: clamp(52px, 15vw, 108px);
-  letter-spacing: 0.06em;
-  color: var(--accent-system);
-  line-height: 1;
-  text-shadow: 0 0 34px rgba(58,143,212,0.32);
+  font-size: clamp(48px, 14vw, 100px);
+  letter-spacing: 0.06em; line-height: 1;
+  color: var(--caf-lamp);
+  text-shadow: 0 0 34px rgba(255,190,110,0.32);
 }
 .final-clock.resetting { color: var(--text-error); text-shadow: 0 0 34px rgba(200,68,68,0.4); }
-
-/* the ring that quietly drains */
-.final-ring { width: min(240px, 62vw); height: 3px; background: var(--bg-surface); border: 1px solid var(--bdr-mid); position: relative; overflow: hidden; }
-.final-ring i { position: absolute; inset: 0 auto 0 0; background: var(--accent-system); width: 100%; }
-
-.final-slot { min-height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-sm); }
-
-/* The temptation. Nothing about it moves the hit target. */
+.final-ring { width: min(240px, 62vw); height: 3px; background: rgba(0,0,0,.4); border: 1px solid rgba(255,201,122,.25); position: relative; overflow: hidden; }
+.final-ring i { position: absolute; inset: 0 auto 0 0; background: var(--caf-lamp); width: 100%; transform-origin: left center; }
+.final-slot { min-height: 88px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-sm); }
+/* The temptation. Fixed width: the label escalates while the player is
+   staring at it, and a button that resized under the pointer would be
+   the same class of bug as KA-II's Schleusenring. */
 .final-bait {
-  position: relative;
-  isolation: isolate;
-  /* A FIXED width, not a min-width. The label escalates while the
-     player is staring at it ("[ FORTFAHREN ]" → "[ WIRKLICH NICHT
-     DRÜCKEN ]"), and a button that resized itself under the pointer
-     would be the same class of bug as the KA-II Schleusenring. Both
-     labels fit on one line inside this width down to 360px. */
-  width: min(340px, 88vw);
-  min-height: 52px;
+  position: relative; isolation: isolate;
+  width: min(340px, 88vw); min-height: 52px;
   padding: 15px var(--sp-lg);
-  background: none;
-  border: 0;
-  color: var(--text-primary);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  cursor: pointer;
-  user-select: none;
-  touch-action: manipulation;
+  background: none; border: 0;
+  color: var(--caf-cream);
+  font-family: var(--font-mono); font-size: 13px; letter-spacing: 0.2em;
+  text-transform: uppercase; cursor: pointer; user-select: none; touch-action: manipulation;
   animation: baitIn 0.5s ease both;
 }
 @keyframes baitIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes baitPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(200,138,40,0); } 50% { box-shadow: 0 0 22px 2px rgba(200,138,40,0.45); } }
 .final-bait::before {
-  content: '';
-  position: absolute; inset: 0; z-index: -1;
-  border: 1px solid var(--bdr-bright);
-  background: var(--bg-surface);
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  border: 1px solid var(--caf-wood-3); background: rgba(40,26,16,.88);
   transition: transform 0.12s ease, border-color var(--t-fast), background var(--t-fast), box-shadow var(--t-fast);
 }
-.final-bait:hover::before { border-color: var(--accent-warn); background: var(--accent-warn-lo); }
+.final-bait:hover::before { border-color: var(--accent-warn); background: rgba(90,58,30,.9); }
 .final-bait:focus-visible { outline: none; }
-.final-bait:focus-visible::before { border-color: var(--accent-warn); box-shadow: 0 0 0 2px var(--accent-warn); }
-.final-bait:active::before { transform: scale(0.98); background: var(--accent-warn-lo); }
+.final-bait:focus-visible::before { border-color: var(--caf-lamp); box-shadow: 0 0 0 2px var(--caf-lamp); }
+.final-bait:active::before { transform: scale(0.98); }
 .final-bait.urgent::before { animation: baitPulse 0.72s ease-in-out infinite; }
-/* Same reason as .evt-action.bait above: the pulse must not eat the
-   focus ring on the one button of the finale. */
-.final-bait.urgent:focus-visible::before,
-.final-bait.urgent:active::before { animation: none; }
+.final-bait.urgent:focus-visible::before, .final-bait.urgent:active::before { animation: none; }
+.final-hint { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; color: var(--caf-muted); }
+.final-reset-note { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.14em; color: #e08a7a; min-height: 1.4em; max-width: 34em; }
 
-.final-hint { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; color: var(--text-dim); }
-.final-reset-note { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.16em; color: var(--text-error); min-height: 1.4em; }
-
-/* ═══ RESULTS ═══════════════════════════════════════════════════ */
+/* ═══ PAUSENBESCHEID ════════════════════════════════════════════ */
 .results {
-  /* Clipped to the monitor's measured rectangle so the verdict still
-     appears ON the screen, even though the element lives outside it.
-     Set here rather than in cafeteria.css: game.css loads later, and an
-     `inset: 0` here would quietly win the cascade and un-clip it. */
-  position: fixed; inset: var(--screen-inset, 0);
-  z-index: 430;
-  background: var(--screen-bg, var(--bg-deep));
-  overflow-y: auto;
-  padding: var(--sp-lg) var(--sp-md);
+  position: fixed; inset: 0;
+  z-index: 930;
+  background: rgba(6,10,14,0.94);
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: var(--sp-lg) var(--sp-md) calc(var(--sp-lg) + var(--dlg-h));
   display: flex; align-items: flex-start; justify-content: center;
   opacity: 0;
   animation: titleIn 1s ease forwards;
 }
 .res-card { max-width: 520px; width: 100%; margin: auto; display: flex; flex-direction: column; gap: var(--sp-md); text-align: center; }
 .res-col  { display: flex; flex-direction: column; gap: var(--sp-md); }
-
-/* On a monitor with room for it the sheet opens out into two columns —
-   the figures on the left, the verdict and what it earned on the right —
-   so the whole assessment and its [ WEITER ] fit on the screen at once
-   instead of one of them being scrolled out of view. */
-@media (min-width: 1100px) and (min-height: 700px) {
-  .res-card {
-    max-width: 980px;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: var(--sp-lg);
-    row-gap: var(--sp-md);
-    align-items: start;
-  }
-  .res-col-a { text-align: center; }
+@media (min-width: 960px) and (min-height: 640px) {
+  .res-card { max-width: 980px; display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--sp-lg); row-gap: var(--sp-md); align-items: start; }
   .res-card .res-actions { grid-column: 1 / -1; max-width: 520px; width: 100%; justify-self: center; }
 }
 .res-head { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.28em; color: var(--text-dim); text-transform: uppercase; }
-.res-title {
-  font-family: var(--font-display);
-  font-size: clamp(22px, 5vw, 34px);
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  color: var(--text-primary);
-}
-.res-stab { font-family: var(--font-display); font-size: 62px; font-weight: 700; line-height: 1; color: var(--accent-r3mi); }
-.res-stab.mid { color: var(--accent-warn); }
-.res-stab.low { color: var(--text-error); }
-.res-stab .unit { font-size: 24px; color: var(--text-secondary); }
-
+.res-title { font-family: var(--font-display); font-size: clamp(22px, 5vw, 34px); font-weight: 700; letter-spacing: 0.16em; color: var(--text-primary); }
 .res-stats { display: grid; grid-template-columns: 1fr auto; gap: 7px var(--sp-md); text-align: left; margin: var(--sp-sm) 0; }
 .res-stats dt { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.13em; color: var(--text-secondary); text-transform: uppercase; }
 .res-stats dd { font-family: var(--font-mono); font-size: 13px; color: var(--text-primary); text-align: right; }
-
 .res-rank { border: 1px solid var(--bdr-mid); padding: var(--sp-md); background: var(--bg-panel); position: relative; }
 .res-rank::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--rank-color, var(--accent-system)); }
 .res-rank-letter {
   display: inline-block;
-  font-family: var(--font-display);
-  font-size: 70px; font-weight: 700; line-height: 1;
+  font-family: var(--font-display); font-size: 70px; font-weight: 700; line-height: 1;
   color: var(--rank-color, var(--accent-system));
   text-shadow: 0 0 26px var(--rank-color, var(--accent-system));
-  /* stamped onto the sheet, so it sits in a stamp's frame, slightly askew */
-  padding: 2px 16px 0;
-  margin-top: 4px;
-  border: 3px solid var(--rank-color, var(--accent-system));
-  border-radius: 6px;
+  padding: 2px 16px 0; margin-top: 4px;
+  border: 3px solid var(--rank-color, var(--accent-system)); border-radius: 6px;
   box-shadow: 0 0 20px -6px var(--rank-color, var(--accent-system)), inset 0 0 14px -6px var(--rank-color, var(--accent-system));
   transform: rotate(-5deg);
 }
@@ -762,176 +227,83 @@ body.witness .witness-veil { opacity: 1; }
   55%  { opacity: 1; transform: scale(.9) rotate(-4deg); }
   100% { opacity: 1; transform: scale(1) rotate(-5deg); }
 }
-/* the sheet takes the hit */
 .res-rank:has(.stamped)::after {
-  content: '';
-  position: absolute; inset: 0;
+  content: ''; position: absolute; inset: 0;
   border: 1px solid var(--rank-color, var(--accent-system));
-  pointer-events: none;
-  animation: rankRing .7s ease-out .2s both;
+  pointer-events: none; animation: rankRing .7s ease-out .2s both;
 }
 @keyframes rankRing { from { opacity: .8; } to { opacity: 0; } }
 .res-rank-name { font-family: var(--font-display); font-size: 19px; font-weight: 600; letter-spacing: 0.14em; color: var(--text-primary); margin-top: var(--sp-xs); }
 .res-rank-note { font-family: var(--font-mono); font-size: 11px; line-height: 1.6; color: var(--text-secondary); margin-top: var(--sp-sm); }
-
 .res-awards { display: flex; flex-direction: column; gap: var(--sp-xs); text-align: left; }
-.res-award { display: flex; gap: var(--sp-sm); align-items: baseline; border-bottom: 1px solid var(--bdr-dim); padding-bottom: var(--sp-xs); }
+.res-award { display: flex; flex-wrap: wrap; gap: 2px var(--sp-sm); align-items: baseline; border-bottom: 1px solid var(--bdr-dim); padding-bottom: var(--sp-xs); }
 .res-award-name { font-family: var(--font-display); font-size: 14px; font-weight: 600; letter-spacing: 0.07em; color: var(--accent-warn); }
 .res-award-desc { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); }
-
 .res-actions { display: flex; flex-direction: column; gap: var(--sp-sm); align-items: stretch; margin-top: var(--sp-sm); }
 
 /* ═══ ENDING ════════════════════════════════════════════════════ */
 .ending {
-  position: fixed; inset: var(--screen-inset, 0);
-  z-index: 440;
-  background: var(--screen-bg, var(--bg-deep));
-  display: flex; flex-direction: column;
-  align-items: center;
+  position: fixed; inset: 0;
+  z-index: 940;
+  background: var(--bg-deep);
+  display: flex; flex-direction: column; align-items: center;
   gap: var(--sp-md);
-  padding: var(--sp-lg);
+  padding: var(--sp-lg) var(--sp-md) calc(var(--sp-lg) + var(--dlg-h));
   text-align: center;
-  /* It scrolls. Centred with justify-content alone, a credits block
-     taller than the screen — every landscape phone — lost its title off
-     the top and its buttons off the bottom, with no way to reach either.
-     The auto margins below centre it whenever it does fit. */
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow-y: auto; overscroll-behavior: contain;
 }
-.ending > #endingLines { margin: auto 0; }
-/* The coordinates break between their two halves and nowhere else: a
-   value wrapped in the middle is a value someone copies down
-   wrongly. */
+.ending-lines { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: var(--sp-md); width: 100%; }
+/* Monitor off: the verdict happens in the room, which shows through. */
+.ending.secret { background: rgba(11,7,5,0.88); backdrop-filter: blur(3px); }
+.secret-rank { width: min(460px, 100%); }
 .ec-part { white-space: nowrap; }
 .end-line {
-  font-family: var(--font-mono);
-  font-size: clamp(12px, 2.4vw, 15px);
-  letter-spacing: 0.18em;
-  color: var(--text-primary);
-  text-transform: uppercase;
-  opacity: 0;
-  transition: opacity 0.7s ease;
+  font-family: var(--font-mono); font-size: clamp(12px, 2.4vw, 15px);
+  letter-spacing: 0.18em; color: var(--text-primary); text-transform: uppercase;
+  opacity: 0; transition: opacity 0.7s ease;
 }
 .end-line.visible { opacity: 1; }
 .end-line.dim { color: var(--text-dim); }
-.end-line.big {
-  font-family: var(--font-display);
-  font-size: clamp(26px, 7vw, 52px);
-  font-weight: 700;
-  letter-spacing: 0.16em;
-}
+.end-line.big { font-family: var(--font-display); font-size: clamp(26px, 7vw, 52px); font-weight: 700; letter-spacing: 0.16em; }
 .end-line.thanks { font-family: var(--font-body); text-transform: none; letter-spacing: 0.04em; font-size: 16px; color: var(--text-secondary); font-style: italic; }
-.end-clock { font-family: var(--font-mono); font-size: clamp(28px, 8vw, 48px); letter-spacing: 0.08em; color: var(--accent-warn); }
-
-/* ─── ZIELDATEN ──────────────────────────────────────────────────
-   The reward, at the end of the ending. Same convention as the rest
-   of the series: readable, copyable, and a placeholder in the repo
-   that is obviously not a real position. */
+.end-clock { font-family: var(--font-mono); font-size: clamp(28px, 8vw, 48px); letter-spacing: 0.08em; color: var(--accent-warn); opacity: 0; transition: opacity .7s ease; }
+.end-clock.visible { opacity: 1; }
 .end-coords {
   display: flex; flex-direction: column; align-items: center; gap: 6px;
-  margin-top: var(--sp-md);
-  padding: var(--sp-md) var(--sp-lg);
-  border: 1px solid var(--accent-warn);
-  background: rgba(200,138,40,0.06);
+  margin-top: var(--sp-md); padding: var(--sp-md) var(--sp-lg);
+  border: 1px solid var(--accent-warn); background: rgba(200,138,40,0.06);
 }
-.ec-label {
-  font-family: var(--font-mono); font-size: 10px;
-  letter-spacing: 0.26em; color: var(--accent-warn); text-transform: uppercase;
-}
+.ec-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.26em; color: var(--accent-warn); text-transform: uppercase; }
 .ec-value {
   position: relative; isolation: isolate;
   background: none; border: 0; padding: 6px 10px;
-  font-family: var(--font-mono);
-  font-size: clamp(15px, 3.4vw, 22px);
+  font-family: var(--font-mono); font-size: clamp(15px, 3.4vw, 22px);
   letter-spacing: 0.08em; color: var(--text-primary);
   cursor: pointer; touch-action: manipulation;
   text-shadow: 0 0 18px rgba(255,190,110,0.3);
 }
-.ec-value::before {
-  content: ''; position: absolute; inset: 0; z-index: -1;
-  border: 1px solid transparent;
-  transition: border-color var(--t-fast), background var(--t-fast), box-shadow var(--t-fast);
-}
+.ec-value::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 1px solid transparent; transition: border-color var(--t-fast), background var(--t-fast), box-shadow var(--t-fast); }
 .ec-value:hover::before { border-color: var(--accent-warn); background: rgba(200,138,40,0.10); }
 .ec-value:focus-visible { outline: none; }
 .ec-value:focus-visible::before { border-color: var(--accent-warn); box-shadow: 0 0 0 2px var(--accent-warn); }
-.ec-hint {
-  font-family: var(--font-mono); font-size: 9px;
-  letter-spacing: 0.18em; color: var(--text-dim); text-transform: uppercase;
-  min-height: 1.2em;
-}
-
-/* The way out of the ending, with the protocol excerpt. The
-   buttons stretch to the row, so a label that changes ("KOPIERT") never
-   changes the size of what is under the pointer. */
+.ec-hint { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.18em; color: var(--text-dim); text-transform: uppercase; min-height: 1.2em; }
 .end-actions { margin-top: var(--sp-lg); width: min(340px, 100%); }
 .end-excerpt-hint { text-align: center; margin-top: 2px; }
 .end-excerpt {
-  width: 100%; margin-top: var(--sp-xs);
-  padding: var(--sp-sm);
+  width: 100%; margin-top: var(--sp-xs); padding: var(--sp-sm);
   background: var(--bg-panel); color: var(--text-primary);
   border: 1px solid var(--bdr-bright);
-  font-family: var(--font-mono); font-size: 11px; line-height: 1.5;
-  resize: none;
+  font-family: var(--font-mono); font-size: 11px; line-height: 1.5; resize: none;
 }
 .end-excerpt:focus-visible { outline: 2px solid var(--accent-system); outline-offset: 1px; }
-
-/* the other ending: switched off, and told why that costs the coordinates */
 .end-coords.ec-denied { border-color: var(--text-error); background: rgba(200,68,68,0.06); }
 .ec-denied .ec-label { color: var(--text-error); }
-.ec-denied-text {
-  font-family: var(--font-mono); font-size: 11px; line-height: 1.8;
-  letter-spacing: 0.12em; color: var(--text-secondary); text-transform: uppercase;
+.ec-denied-text { font-family: var(--font-mono); font-size: 11px; line-height: 1.8; letter-spacing: 0.12em; color: var(--text-secondary); text-transform: uppercase; }
+#endSkip { position: fixed; z-index: 941; top: var(--sp-md); right: var(--sp-md); bottom: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .finale, .results { animation: none; opacity: 1; }
+  .final-bait, .final-bait.urgent::before { animation: none; }
+  .res-rank-letter.stamped, .res-rank:has(.stamped)::after { animation: none; }
+  .end-line, .end-clock { transition: none; }
 }
-
-/* ─── HOLD TO CONFIRM ────────────────────────────────────────────
-   A maintenance code that wants sustained contact. The fill grows
-   inside the button; the button itself does not move, same rule as
-   everywhere else in this game. */
-/* A hold has to own the gesture. With `manipulation` the browser is
-   still entitled to treat a moving finger as a scroll, which cancels
-   the press mid-way; and a long press on Android otherwise raises the
-   text-selection callout on top of the button being held. */
-.evt-action.needs-hold {
-  touch-action: none;
-  -webkit-touch-callout: none;
-}
-.evt-action.needs-hold::after {
-  content: '';
-  position: absolute;
-  left: 0; top: 0; bottom: 0;
-  width: var(--hold, 0%);
-  background: rgba(46,207,98,0.22);
-  border-right: 1px solid var(--accent-r3mi);
-  pointer-events: none;
-  transition: opacity var(--t-fast);
-}
-.evt-action.needs-hold:not(.holding)::after { opacity: 0; }
-.evt-action.needs-hold.holding::before { border-color: var(--accent-r3mi); }
-
-.evt-holdhint {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  color: var(--accent-warn);
-  min-height: 1.1em;
-  text-transform: uppercase;
-}
-
-/* ─── A CODE THAT HAS BEEN WITHDRAWN ─────────────────────────────
-   Struck through rather than removed: the player has to SEE that the
-   thing they were about to deal with is no longer their problem. */
-.evt.revoked { opacity: .72; }
-.evt.revoked .evt-head { text-decoration: line-through; text-decoration-thickness: 1px; }
-.evt.revoked .evt-chip { color: var(--text-dim); }
-.evt.revoked .evt-action { color: var(--text-dim); }
-.evt.revoked .evt-action::before { border-style: dashed; }
-
-/* the revocation notice itself */
-.evt.tone-revoke { border-left-color: var(--text-dim); }
-.evt.tone-revoke .evt-chip { color: var(--text-dim); }
-.evt.tone-revoke .evt-head { color: var(--text-secondary); font-size: 14px; }
-
-/* No styling for an already-handled code on purpose: it draws its
-   presentation at random like every other message, so the E in its
-   code is the only thing that gives it away. */

@@ -1,511 +1,257 @@
 /**
  * ═══════════════════════════════════════════════════════════════
- * PAUSENPROTOKOLL — RESULTS, RANK, ENDING
+ * PAUSENPROTOKOLL — BESCHEID, ENDING, ZIELDATEN
  * Team_Aperture
  *
- * The assessment is meant to be funny, not punishing. Even a run
- * that pressed everything gets a full ending and an award for it —
- * playing badly is supposed to be one of the more entertaining ways
- * to play. Nothing here says "failed".
+ * The facility's verdict on a break, delivered with a stamp.
+ *
+ * The rank is about the last ten seconds and nothing else. Hints,
+ * rejected forms and wrong brews never cost anything here — asking for
+ * help is not something this game punishes. What the facility does
+ * grade is whether the player could keep their hands off that button,
+ * and the bottom grade still carries R-3MI's name.
+ *
+ * Normal completion ALWAYS releases the Zieldaten. The secret ending
+ * (monitor switched off) never does, and does not need to: it is a
+ * joke with its own rank, not a shortcut, and the protocol stays open
+ * behind it.
  * ═══════════════════════════════════════════════════════════════
  */
 
 const PPResults = (() => {
   'use strict';
 
-  /* ─── RANKS ───────────────────────────────────────────────────
-     Ordered best to worst; the first whose test passes is awarded. */
+  /* ─── RANKS ─────────────────────────────────────────────────── */
   const RANKS = [
-    {
-      id: 'OFF', letter: 'S', name: 'BITTE NICHT STÖREN',
-      color: 'var(--accent-warn)',
+    { id: 'S', letter: 'S', name: 'BITTE NICHT STÖREN', color: 'var(--accent-warn)',
       note: 'DAS TESTSUBJEKT HAT DAS TERMINAL AUSGESCHALTET. DIE ANLAGE VERBUCHT DIES ALS ABBRUCH. '
           + 'SIE RÄUMT GLEICHZEITIG EIN, DASS WÄHREND EINER PAUSE NIEMAND ERREICHBAR SEIN MUSS. '
-          + 'BEIDE FESTSTELLUNGEN BLEIBEN IM PROTOKOLL STEHEN.',
-      test: (s, st) => !!st.poweredOff,
-    },
-    {
-      id: 'Aplus', letter: 'A+', name: 'PROFESSIONELLER NICHTSTUER',
-      color: 'var(--accent-r3mi)',
-      note: 'KEINE UNNÖTIGE TÄTIGKEIT. KEINE VERSÄUMTE WARTUNG. DIE ANLAGE HAT NICHTS ZU BEANSTANDEN UND WEISS DAMIT NICHTS ANZUFANGEN.',
-      test: (s, st) => s >= 95 && st.missed === 0 && st.unnecessary === 0 && !(st.observed > 0),
-    },
-    {
-      id: 'A', letter: 'A', name: 'VOLLSTÄNDIG ERHOLT',
-      color: 'var(--accent-r3mi)',
-      note: 'ALLE EINGRIFFE BEARBEITET. GELEGENTLICHE ÜBERMOTIVATION IM RAHMEN.',
-      test: (s, st) => s >= 85 && st.missed === 0,
-    },
-    {
-      id: 'B', letter: 'B', name: 'LEICHT ARBEITSSÜCHTIG',
-      color: 'var(--accent-system)',
-      note: 'MEHRERE UNNÖTIGE EINGRIFFE. DIE PAUSE WURDE ÜBERWIEGEND ÜBERSTANDEN.',
-      test: (s) => s >= 70,
-    },
-    {
-      id: 'C', letter: 'C', name: 'PAUSE NICHT VERSTANDEN',
-      color: 'var(--accent-warn)',
+          + 'BEIDE FESTSTELLUNGEN BLEIBEN IM PROTOKOLL STEHEN.' },
+    { id: 'A', letter: 'A', name: 'VORSCHRIFTSMÄSSIG ENTSPANNT', color: 'var(--accent-r3mi)',
+      note: 'ZEHN SEKUNDEN NICHTSTUN BEIM ERSTEN VERSUCH. DIE ANLAGE HAT NICHTS ZU BEANSTANDEN UND WEISS DAMIT NICHTS ANZUFANGEN.',
+      test: r => r.resets === 0 },
+    { id: 'B', letter: 'B', name: 'AUSREICHEND ERHOLT', color: 'var(--accent-system)',
+      note: 'DER KNOPF WURDE BEMERKT. ER WURDE AUCH GEDRÜCKT. DIE PAUSE GILT DENNOCH ALS GENOMMEN.',
+      test: r => r.resets <= 2 },
+    { id: 'C', letter: 'C', name: 'PAUSE NICHT GANZ VERSTANDEN', color: 'var(--accent-warn)',
       note: 'ERHEBLICHE AKTIVITÄT WÄHREND EINES AUSDRÜCKLICH TÄTIGKEITSFREIEN ZEITRAUMS.',
-      test: (s) => s >= 45,
-    },
-    {
-      id: 'D', letter: 'D', name: 'R-3MI',
-      color: 'var(--accent-r3mi)',
+      test: r => r.resets <= 4 },
+    { id: 'D', letter: 'D', name: 'R-3MI', color: 'var(--accent-r3mi)',
       note: 'DIE ANLAGE HAT FÜR DIESE BEWERTUNGSSTUFE EIGENS EINEN NAMEN VERGEBEN.',
-      test: () => true,
-    },
+      test: () => true },
   ];
-
-  /* ─── AWARDS ──────────────────────────────────────────────────
-     A handful, deliberately. This is a spin-off, not an achievement
-     list. */
-  const AWARDS = [
-    { id: 'prof',   name: 'PROFESSIONELLER NICHTSTUER', desc: 'RANG A+ ERREICHT.',
-      test: (s, st, rank) => rank.id === 'Aplus' },
-    // These two are about parts of the protocol you have to actually
-    // reach. Switching the monitor off half way is its own reward and
-    // does not quietly collect the others on the way past.
-    { id: 'kaffee', name: 'KAFFEE IST HEILIG',          desc: 'KEIN GETRÄNK VERLOREN.',
-      test: (s, st) => !st.poweredOff && st.coffeeLost === 0 },
-    { id: 'selbst', name: 'SELBSTBEHERRSCHUNG',         desc: 'ABSCHLUSSKALIBRIERUNG OHNE ZURÜCKSETZUNG.',
-      test: (s, st) => !st.poweredOff && st.finalResets === 0 },
-    { id: 'mitarb', name: 'MITARBEITER DES MONATS',     desc: 'NAHEZU JEDE UNNÖTIGE MASSNAHME ERGRIFFEN. PAUSENBEWERTUNG: KATASTROPHAL.',
-      test: (s, st) => st.fakesOffered > 0 && st.unnecessary >= Math.max(6, Math.ceil(st.fakesOffered * 0.7)) },
-    // A perfect run makes 45 calls; this asks for more than half of them
-    // without a single slip in between.
-    { id: 'ruhe',   name: 'UNERSCHÜTTERLICH',           desc: 'RUHESERIE VON 25 ODER MEHR.',
-      test: (s, st) => !st.poweredOff && (st.bestStreak || 0) >= 25 },
-    { id: 'zeuge',  name: 'UNAUFFÄLLIG',                desc: 'KEIN EINGRIFF VOR ZEUGEN.',
-      test: (s, st) => !st.poweredOff && !(st.observed > 0) },
-    { id: 'drang',  name: 'D-RANG',                     desc: 'DIE PRESTIGETRÄCHTIGE R-3MI-BEWERTUNG.',
-      test: (s, st, rank) => rank.id === 'D' },
-    // `hint` is what the list shows before it has been earned. This one
-    // keeps its method to itself: it is a secret ending, and an
-    // achievement list that spells out how to reach it is a walkthrough.
-    { id: 'aus',    name: 'BITTE NICHT STÖREN',
-      desc: 'DIE EINZIG WIRKLICH RICHTIGE ANTWORT AUF EINE PAUSE.',
-      hint: 'BEDINGUNG NICHT DOKUMENTIERT.',
-      test: (s, st) => !!st.poweredOff },
-  ];
-
-  let onReplay = null;
-  let lastRun = null;          // what the excerpt is written from
-
-  function rankFor(stability, stats) {
-    return RANKS.find(r => r.test(stability, stats)) || RANKS[RANKS.length - 1];
+  function rankFor(record) {
+    return RANKS.slice(1).find(r => r.test(record)) || RANKS[RANKS.length - 1];
   }
 
-  function show(run) {
-    const stability = Math.round(run.stability);
-    const stats = run.stats;
-    const rank = rankFor(stability, stats);
-    const earned = AWARDS.filter(a => a.test(stability, stats, rank));
-    lastRun = { stability, stats, rank };
+  /* ─── AWARDS ────────────────────────────────────────────────────
+     Granted where they happen (story.js). None is needed for anything,
+     none needs a second playthrough. `hint` is what a locked entry
+     shows instead of its description. */
+  const AWARDS = [
+    { id: 'antrag1', name: 'FORMULARFLÜSTERER',              desc: 'PAUSENANTRAG BEIM ERSTEN EINREICHEN GENEHMIGT.' },
+    { id: 'kaffee9', name: 'KOFFEINKALIBRIERUNG',            desc: 'KAFFEE IN DER KLEINSTMÖGLICHEN ZAHL VON ARBEITSSCHRITTEN GEBRÜHT.' },
+    { id: 'lieblings', name: 'V-TGMS LIEBLINGSPERSON',       desc: 'V-TGMS KAFFEE GEBRÜHT, BEVOR R-3MI SEINEN TEE HATTE.' },
+    { id: 'tee',     name: 'TEE STATT DRAMA',                desc: 'R-3MI EINEN TEE GEKOCHT. OHNE ANTRAG.' },
+    { id: 'plan1',   name: 'MEISTER DER PAUSENPLANUNG',      desc: 'DIENSTPLAN BEIM ERSTEN EINREICHEN GENEHMIGT.' },
+    { id: 'pixel',   name: 'PIXELGENAU',                     desc: 'RUHEANZEIGE REPARIERT, OHNE EINE FALSCHE LAMPE EINZUSCHALTEN.' },
+    { id: 'neugier', name: 'AKTENKUNDIG',                    desc: 'JEDEN GEGENSTAND UND JEDES DOKUMENT DER KANTINE UNTERSUCHT. AUCH DAS ARCHIV.' },
+    { id: 'fertig',  name: 'ERHOLUNG MUSS MAN SICH VERDIENEN', desc: 'PAUSENPROTOKOLL ABGESCHLOSSEN.' },
+    { id: 'selbst',  name: 'SELBSTBEHERRSCHUNG',             desc: 'ABSCHLUSSKALIBRIERUNG OHNE ZURÜCKSETZUNG.' },
+    { id: 'ohnehilfe', name: 'ÜBERQUALIFIZIERT FÜR EINE PAUSE', desc: 'PROTOKOLL OHNE EINEN EINZIGEN HINWEIS ABGESCHLOSSEN.' },
+    { id: 'drang',   name: 'D-RANG',                         desc: 'DIE PRESTIGETRÄCHTIGE R-3MI-BEWERTUNG.',
+      hint: 'IM FINALE ERREICHBAR. MIT WENIG SELBSTBEHERRSCHUNG.' },
+    { id: 'aus',     name: 'BITTE NICHT STÖREN',             desc: 'DIE EINZIG WIRKLICH RICHTIGE ANTWORT AUF EINE PAUSE.',
+      hint: 'BEDINGUNG NICHT DOKUMENTIERT.' },
+  ];
 
-    PPState.clearRun();
-    PPState.countPlay();
-    earned.forEach(a => PPState.grant(a.id));
+  /* ═══ ZIELDATEN ══════════════════════════════════════════════════
+     The reward for finishing: a visible block, tap to copy, and a
+     placeholder in the repository that is obviously not a real position.
+     May be plain text or a "PP1:" code from werkzeuge/zieldaten.html;
+     it is decoded only at the moment it is shown.
 
+     ▼▼▼  ECHTE ZIELDATEN HIER EINTRAGEN  ▼▼▼                          */
+  const ZIELDATEN = 'N 00° 00.000 · E 000° 00.000';
+  /* ▲▲▲  ECHTE ZIELDATEN HIER EINTRAGEN  ▲▲▲                          */
+
+  let lastRecord = null;
+  let onFinished = null;
+  let onSecretBack = null;
+  let beats = [];
+  const beat = (fn, ms) => beats.push(setTimeout(fn, ms));
+  function stopEnding() { beats.forEach(clearTimeout); beats = []; stopCountdown(); }
+
+  function reduced() {
+    try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; }
+  }
+
+  function fmtTime(ms) {
+    const m = Math.max(1, Math.round((ms || 0) / 60000));
+    return m === 1 ? '1 MINUTE' : `${m} MINUTEN`;
+  }
+
+  /* ─── THE BESCHEID ──────────────────────────────────────────── */
+  function show(record, opts) {
+    lastRecord = record;
+    onFinished = (opts && opts.onDone) || null;
+    const rank = rankFor(record);
+    const have = PPState.awards().filter(id => AWARDS.some(a => a.id === id));
     const view = document.getElementById('results');
     const card = document.getElementById('resCard');
-    // With the monitor off there is no screen to be on any more.
-    view.classList.toggle('in-room', !!stats.poweredOff);
-    document.getElementById('ending').classList.toggle('in-room', !!stats.poweredOff);
-    const tier = stability >= 70 ? '' : stability >= 40 ? 'mid' : 'low';
-
-    const fastest = stats.fastest
-      ? `${(stats.fastest / 1000).toFixed(1).replace('.', ',')} S` : '—';
-
-    // Numbers are written into the page as their FINAL values and only
-    // then animated up from zero (see presentVerdict), so a screen reader
-    // or a player with motion switched off gets the real figure at once.
+    view.classList.remove('secret');
     card.innerHTML = `
       <div class="res-col res-col-a">
-        <div class="res-head">PAUSENPROTOKOLL ABGESCHLOSSEN</div>
-        <h2 class="res-title">AUSWERTUNG</h2>
-
-        <div>
-          <div class="res-head">PAUSENSTABILITÄT</div>
-          <div class="res-stab ${tier}"><span data-count="${stability}">${stability}</span><span class="unit">%</span></div>
-        </div>
-
+        <div class="res-head">PAUSENPROTOKOLL ABGESCHLOSSEN · VORGANG 4471</div>
+        <h2 class="res-title">PAUSENBESCHEID</h2>
         <dl class="res-stats">
-          <dt>Unnötige Eingriffe</dt><dd data-count="${stats.unnecessary}">${stats.unnecessary}</dd>
-          <dt>Korrekte Interventionen</dt><dd data-count="${stats.correct}">${stats.correct}</dd>
-          <dt>Verpasste Interventionen</dt><dd data-count="${stats.missed}">${stats.missed}</dd>
-          <dt>Kaffeeverluste</dt><dd data-count="${stats.coffeeLost}">${stats.coffeeLost}</dd>
-          <dt>Längste Ruheserie</dt><dd data-count="${stats.bestStreak || 0}">${stats.bestStreak || 0}</dd>
-          <dt>Schnellste Reaktion</dt><dd>${fastest}</dd>
-          <dt>Eingriffe vor Zeugen</dt><dd data-count="${stats.observed || 0}">${stats.observed || 0}</dd>
-          <dt>Zurücksetzungen im Finale</dt><dd data-count="${stats.finalResets}">${stats.finalResets}</dd>
+          <dt>Dauer der Vorbereitung</dt><dd>${fmtTime(record.playMs)}</dd>
+          <dt>Genehmigte Pausendauer</dt><dd>15 MINUTEN</dd>
+          <dt>Antrag eingereicht</dt><dd>${record.antragSubmits}×</dd>
+          <dt>Arbeitsschritte Kaffeemaschine</dt><dd>${record.kaffeeSteps}</dd>
+          <dt>Dienstplan eingereicht</dt><dd>${record.planSubmits}×</dd>
+          <dt>Hinweise angefordert</dt><dd>${record.hints}</dd>
+          <dt>Entdeckungen</dt><dd>${record.discoveries.found} / ${record.discoveries.total}</dd>
+          <dt>Zurücksetzungen im Finale</dt><dd>${record.resets}</dd>
         </dl>
       </div>
-
       <div class="res-col res-col-b">
         <div class="res-rank" style="--rank-color:${rank.color}">
           <div class="res-head">BEWERTUNG</div>
-          <div class="res-rank-letter" id="resRankLetter">${rank.letter}</div>
+          <div class="res-rank-letter pre-stamp" id="resRankLetter">${rank.letter}</div>
           <div class="res-rank-name">${rank.name}</div>
           <p class="res-rank-note">${rank.note}</p>
         </div>
-
-        ${earned.length ? `
         <div>
-          <div class="res-head">SONDERAUSZEICHNUNGEN</div>
-          <div class="res-awards">
-            ${earned.map(a => `
-              <div class="res-award">
-                <span class="res-award-name">${a.name}</span>
-                <span class="res-award-desc">${a.desc}</span>
-              </div>`).join('')}
-          </div>
-        </div>` : ''}
+          <div class="res-head">ERFOLGE · ${have.length} VON ${AWARDS.length}</div>
+          <div class="res-awards">${AWARDS.filter(a => have.indexOf(a.id) >= 0).map(a =>
+            `<div class="res-award"><span class="res-award-name">${a.name}</span><span class="res-award-desc">${a.desc}</span></div>`).join('')}</div>
+        </div>
       </div>
-
       <div class="res-actions">
         <button class="ka-btn primary" id="resContinue" type="button">[ WEITER ]</button>
-      </div>
-    `;
-
+      </div>`;
     view.classList.remove('hidden');
-    // Back in for the verdict, but through the wall again — the same
-    // treatment the menu gets, because both are moments to read rather
-    // than moments to be in.
-    PPMusic.hush(false, 2.0);
-    PPMusic.setMuffled(true, 1.8);
+    try { PPMusic.hush(false, 2.0); PPMusic.setMuffled(true, 1.8); } catch (_) {}
     document.getElementById('resContinue').addEventListener('click', () => {
-      // A stamp still due would otherwise land in the middle of the ending.
-      verdictTimers.forEach(clearTimeout);
-      verdictTimers = [];
+      stopEnding();
       view.classList.add('hidden');
-      ending(stats, rank);
+      ending(record, rank);
     });
-
-    // Move focus to the results so a keyboard player is not left behind
-    // on a button that no longer exists.
-    // Focus goes to [ WEITER ], but the sheet is held on the verdict: left
-    // to scroll to the button, a phone showed the bottom of the sheet and
-    // the rank was stamped somewhere above, out of sight.
     setTimeout(() => {
       const btn = document.getElementById('resContinue');
-      try { btn?.focus({ preventScroll: true }); } catch (_) { btn?.focus(); }
+      try { btn.focus({ preventScroll: true }); } catch (_) {}
       view.scrollTop = 0;
-      const verdict = card.querySelector('.res-rank');
-      if (verdict && view.scrollHeight > view.clientHeight + 4) {
-        const v = verdict.getBoundingClientRect(), r = view.getBoundingClientRect();
-        view.scrollTop = Math.max(0, v.top - r.top - (r.height - v.height) / 2);
-      }
     }, 60);
-
-    presentVerdict(card);
-
-    // The two lines the D rank exists for.
+    stamp(card);
     const lines = [];
-    if (rank.id === 'D') {
-      lines.push({ speaker: 'R-3MI', text: '„HEY.“' });
-      lines.push({ speaker: 'V-TGM', text: 'Accurate.', sub: 'Zutreffend.' });
-    } else if (rank.id === 'Aplus') {
-      lines.push({ speaker: 'V-TGM', text: 'You did nothing. Perfectly.', sub: 'Du hast nichts getan. Perfekt.' });
-      lines.push({ speaker: 'R-3MI', text: '„Ich möchte betonen, dass ich daran beteiligt war.“' });
-    } else if (stats.missed > 0 && stats.unnecessary > 0) {
-      lines.push({ speaker: 'R-3MI', text: '„Wir haben das Falsche gedrückt und das Richtige nicht.“' });
-      lines.push({ speaker: 'V-TGM', text: 'Symmetrical, at least.', sub: 'Immerhin symmetrisch.' });
-    }
-    if (earned.some(a => a.id === 'mitarb')) {
-      lines.push({ speaker: 'SYSTEM', text: 'SONDERAUSZEICHNUNG: MITARBEITER DES MONATS.' });
-      lines.push({ speaker: 'V-TGM', text: 'That is not a compliment.', sub: 'Das ist kein Kompliment.' });
-      lines.push({ speaker: 'R-3MI', text: '„Ich nehme sie trotzdem.“' });
-    }
-    if (earned.some(a => a.id === 'ruhe') && rank.id !== 'Aplus') {
-      lines.push({ speaker: 'R-3MI', text: '„Ich war die ganze Zeit sehr erschütterlich. Innen drin.“' });
-      lines.push({ speaker: 'V-TGM', text: 'Nobody could tell.', sub: 'Man hat es nicht gemerkt.' });
-    }
-    if (lines.length) verdictTimers.push(setTimeout(() => PPDialogue.say(lines, { auto: true }), 1200));
+    if (rank.id === 'D') lines.push({ speaker: 'R-3MI', text: '„HEY."' }, { speaker: 'V-TGM', text: 'Accurate.', sub: 'Zutreffend.' });
+    else if (rank.id === 'A') lines.push({ speaker: 'V-TGM', text: 'Ten seconds of nothing. Perfectly done.', sub: 'Zehn Sekunden nichts. Perfekt erledigt.' }, { speaker: 'R-3MI', text: '„Ich möchte betonen, dass ich daran beteiligt war."' });
+    if (lines.length) beat(() => PPDialogue.say(lines, { auto: true }), 1300);
   }
 
-  /* ═══ THE VERDICT, DELIVERED ════════════════════════════════════
-     The figures count up, then the rank letter is stamped onto the
-     sheet. Nothing here is a control: the only button on the sheet
-     ([ WEITER ]) is in place and usable from the first frame, and the
-     animation never touches it. */
-  let verdictTimers = [];
-  function presentVerdict(card) {
-    verdictTimers.forEach(clearTimeout);
-    verdictTimers = [];
+  function stamp(card) {
     const letter = card.querySelector('.res-rank-letter');
-    const still = (() => {
-      try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
-      catch (_) { return false; }
-    })();
-    if (still) { PPAudio.award(); return; }
-
-    // The count runs in an aria-hidden copy; the real figure sits beside
-    // it, visually hidden, so a screen reader never hears the numbers
-    // on their way up. Once the count lands, the plain value is put
-    // back and the scaffolding goes.
-    const nums = [...card.querySelectorAll('[data-count]')];
-    const COUNT_MS = 700;
-    nums.forEach((n, k) => {
-      const target = Number(n.dataset.count) || 0;
-      n.innerHTML = `<span class="visually-hidden">${target}</span><span aria-hidden="true">0</span>`;
-      const shown = n.lastChild;
-      const begin = 250 + k * 110;
-      verdictTimers.push(setTimeout(() => {
-        const t0 = performance.now();
-        const step = () => {
-          if (!n.isConnected) return;
-          const p = Math.min(1, (performance.now() - t0) / COUNT_MS);
-          const eased = 1 - Math.pow(1 - p, 3);
-          shown.textContent = String(Math.round(target * eased));
-          if (p < 1) requestAnimationFrame(step);
-          else n.textContent = String(target);
-        };
-        requestAnimationFrame(step);
-      }, begin));
-    });
-
-    if (letter) {
-      letter.classList.add('pre-stamp');
-      const at = 250 + nums.length * 110 + COUNT_MS + 150;
-      verdictTimers.push(setTimeout(() => {
-        letter.classList.remove('pre-stamp');
-        letter.classList.add('stamped');
-        try { PPAudio.stamp(); } catch (_) {}
-      }, at));
-      verdictTimers.push(setTimeout(() => { try { PPAudio.award(); } catch (_) {} }, at + 380));
-    } else {
-      PPAudio.award();
-    }
+    if (!letter) return;
+    if (reduced()) { letter.classList.remove('pre-stamp'); try { PPAudio.award(); } catch (_) {} return; }
+    beat(() => {
+      letter.classList.remove('pre-stamp');
+      letter.classList.add('stamped');
+      try { PPAudio.stamp(); } catch (_) {}
+    }, 900);
+    beat(() => { try { PPAudio.award(); } catch (_) {} }, 1300);
   }
 
-  /* ═══ ENDING ════════════════════════════════════════════════════
-     The ending is a chain of timed beats, and every one of them is
-     tracked. They used to be fire-and-forget, so [ ÜBERSPRINGEN ] showed
-     the final screen and then the beats still due wiped it and played on
-     regardless — skip to copy the coordinates, and a few seconds later
-     they vanished into the six-hour countdown. */
-  let beats = [];
-  function beat(fn, ms) { beats.push(setTimeout(fn, ms)); }
-  function stopEnding() { beats.forEach(clearTimeout); beats = []; }
+  /* ─── THE ENDING ────────────────────────────────────────────── */
+  function lineEl(text, cls) {
+    const d = document.createElement('div');
+    d.className = 'end-line ' + (cls || '');
+    d.textContent = text;
+    return d;
+  }
+  function addLine(box, text, cls) {
+    const d = lineEl(text, cls);
+    box.appendChild(d);
+    requestAnimationFrame(() => d.classList.add('visible'));
+    try { PPAudio.tick(); } catch (_) {}
+    return d;
+  }
 
-  function ending(stats, rank) {
+  function ending(record, rank) {
     stopEnding();
-    // Switching the monitor off is a real ending, not a shortcut to the
-    // real one: the protocol genuinely never finished, so there are no
-    // Zieldaten. The Anlage says so itself, without malice.
-    if (stats.poweredOff) return endingPoweredOff();
-    return endingNormal(stats, rank);
-  }
-
-  function endingPoweredOff() {
     PPDialogue.silence();
+    try { PPMusic.setMuffled(false, 2.4); } catch (_) {}
     const view = document.getElementById('ending');
-    const box  = document.getElementById('endingLines');
-    view.classList.remove('hidden');
+    const box = document.getElementById('endingLines');
+    view.classList.remove('hidden', 'secret');
     box.innerHTML = '';
-
-    const line = (text, cls, delay) => beat(() => {
-      const d = document.createElement('div');
-      d.className = 'end-line ' + (cls || '');
-      d.textContent = text;
-      box.appendChild(d);
-      requestAnimationFrame(() => d.classList.add('visible'));
-      try { PPAudio.tick(); } catch (_) {}
-    }, delay);
-
-    line('NEBENSYSTEM 7C // KEIN SIGNAL',            'dim',  600);
-    line('PAUSENPROTOKOLL: ABGEBROCHEN.',            '',     2400);
-    line('PAUSE: ABGESCHLOSSEN.',                    '',     4200);
-
-    beat(() => {
-      PPDialogue.say([
-        { speaker: 'R-3MI', text: '„Du hast ihn ausgeschaltet.“' },
-        { speaker: 'V-TGM', text: 'I did.', sub: 'Habe ich.' },
-        { speaker: 'R-3MI', text: '„Das durfte man?“' },
-        { speaker: 'V-TGM', text: 'It is a break, R-3MI. Nobody has to reach us.', sub: 'Es ist eine Pause, R-3MI. Niemand muss uns erreichen.' },
-        // A pause, not a quotation. R-3MI has stopped talking.
-        { speaker: 'R-3MI', text: '…' },
-        { speaker: 'R-3MI', text: '„Ich sitze einfach mal hier.“' },
-        { speaker: 'V-TGM', text: 'There you go.', sub: 'Na also.' },
-      ], { auto: true });
-    }, 6000);
-
-    beat(() => {
-      box.innerHTML = '';
-      const a = document.createElement('div');
-      a.className = 'end-line dim';
-      a.textContent = 'DIE KALIBRIERUNGSANLAGE';
-      const b = document.createElement('div');
-      b.className = 'end-line big';
-      b.textContent = 'PAUSENPROTOKOLL';
-      const c = document.createElement('div');
-      c.className = 'end-line thanks';
-      c.textContent = 'Danke fürs Nichtstun. Wirklich diesmal.';
-      [a, b, c].forEach((n, k) => {
-        box.appendChild(n);
-        beat(() => n.classList.add('visible'), 200 + k * 700);
-      });
-    }, 22000);
-
-    // The joke, and the honest reason.
-    beat(() => {
-      const w = document.createElement('div');
-      w.className = 'end-line end-coords ec-denied';
-      w.innerHTML = '<div class="ec-label">ZIELDATEN NICHT FREIGEGEBEN</div>'
-                  + '<div class="ec-denied-text">DAS PROTOKOLL WURDE NICHT ABGESCHLOSSEN.<br>'
-                  + 'WER DIE ANLAGE ABSCHALTET, BEKOMMT KEINE KOORDINATEN.<br>'
-                  + 'DIE ANLAGE HÄLT DAS FÜR FAIR.</div>';
-      box.appendChild(w);
-      requestAnimationFrame(() => w.classList.add('visible'));
-      try { PPAudio.wrong(); } catch (_) {}
-    }, 25200);
-
-    beat(() => {
-      box.appendChild(actionRow());
-      document.getElementById('endAgain').focus();
-    }, 27500);
-
     document.getElementById('endSkip').classList.remove('hidden');
-  }
 
-  function endingNormal(stats, rank) {
-    PPMusic.setMuffled(false, 2.4);
-    PPDialogue.silence();
-    const view = document.getElementById('ending');
-    const box  = document.getElementById('endingLines');
-    view.classList.remove('hidden');
-    box.innerHTML = '';
+    beat(() => addLine(box, 'PAUSENPROTOKOLL ERFOLGREICH ABGESCHLOSSEN.'), 600);
+    beat(() => addLine(box, 'SIE DÜRFEN NUN EINE PAUSE EINLEGEN.'), 2000);
+    beat(() => PPDialogue.say([
+      { speaker: 'R-3MI', text: '„Wie lange haben wir dafür gebraucht?"' },
+      { speaker: 'V-TGM', text: 'Longer than the actual break.', sub: 'Länger als die eigentliche Pause.' },
+      { speaker: 'R-3MI', text: record.teaMadeByPlayer ? '„…Wenigstens ist mein Tee noch warm."' : '„…Wer hat mir eigentlich den Tee hingestellt?"' },
+      { speaker: 'V-TGM', text: 'And my coffee is perfect.', sub: 'Und mein Kaffee ist perfekt.' },
+    ], { auto: true }), 3600);
 
-    const cue = (text, cls) => ({ text, cls: cls || '' });
-
-    const script = [
-      cue('PAUSENPROTOKOLL ERFOLGREICH.'),
-      cue('MENSCHLICHE REGENERATION: VERSTANDEN.'),
-      cue('PRODUKTIVITÄTSSTEIGERUNG: 3.1 %', 'dim'),
-    ];
-
-    let i = 0;
-    const push = (b, delay) => beat(() => {
-      const d = document.createElement('div');
-      d.className = `end-line ${b.cls}`;
-      d.textContent = b.text;
-      box.appendChild(d);
-      requestAnimationFrame(() => d.classList.add('visible'));
-      PPAudio.tick();
-    }, delay);
-
-    script.forEach((b, n) => push(b, 700 + n * 1500));
-
-    beat(() => {
-      PPDialogue.say([
-        { speaker: 'R-3MI', text: '„Dafür haben wir das alles gemacht?“' },
-        { speaker: 'V-TGM', text: 'Three point one percent.', sub: 'Drei Komma eins Prozent.' },
-        { speaker: 'R-3MI', text: '„Ich brauche jetzt erstmal eine Pause.“' },
-      ], { auto: true });
-    }, 5600);
-
-    // The facility answers that with a number — and then, because it is
-    // a facility, it starts counting it down in front of you. A frozen
-    // clock reads as a graphic; a running one reads as a sentence.
+    // The facility answers relaxation with a number, and starts counting.
     beat(() => {
       box.innerHTML = '';
-      const label = document.createElement('div');
-      label.className = 'end-line';
-      label.textContent = 'NÄCHSTE GENEHMIGTE PAUSE IN:';
+      addLine(box, 'NÄCHSTE GENEHMIGTE PAUSE IN:');
       const clock = document.createElement('div');
       clock.className = 'end-clock';
-      box.appendChild(label);
       box.appendChild(clock);
-      requestAnimationFrame(() => { label.classList.add('visible'); clock.classList.add('visible'); });
-      PPAudio.klonk();
+      requestAnimationFrame(() => clock.classList.add('visible'));
+      try { PPAudio.klonk(); } catch (_) {}
       startCountdown(clock);
-    }, 15000);
+    }, 17500);
+    beat(() => PPDialogue.say([
+      { speaker: 'R-3MI', text: '„SECHS STUNDEN?!"' },
+      { speaker: 'V-TGM', text: 'Then we should start on the form now.', sub: 'Dann sollten wir jetzt mit dem Antrag anfangen.' },
+    ], { auto: true }), 19300);
 
-    beat(() => {
-      PPDialogue.say([
-        { speaker: 'R-3MI', text: '„SECHS STUNDEN?!“' },
-        { speaker: 'V-TGM', text: 'Back to work.', sub: 'Zurück an die Arbeit.' },
-      ], { auto: true });
-    }, 16800);
-
-    // Title card, the coordinates, then the last joke.
-    beat(() => {
-      PPDialogue.silence();
-      box.innerHTML = '';
-      const a = document.createElement('div');
-      a.className = 'end-line dim';
-      a.textContent = 'DIE KALIBRIERUNGSANLAGE';
-      const b = document.createElement('div');
-      b.className = 'end-line big';
-      b.textContent = 'PAUSENPROTOKOLL';
-      const c = document.createElement('div');
-      c.className = 'end-line thanks';
-      c.textContent = 'Danke fürs Nichtstun.';
-      const d = coordBlock(rank);
-      [a, b, c, d].forEach((n, k) => {
-        box.appendChild(n);
-        beat(() => n.classList.add('visible'), 200 + k * 700);
-      });
-    }, 22500);
-
-    beat(() => {
-      const d = document.createElement('div');
-      d.className = 'end-line';
-      d.style.marginTop = 'var(--sp-lg)';
-      d.textContent = 'PAUSENZEIT ÜBERSCHRITTEN. BITTE ARBEIT WIEDER AUFNEHMEN.';
-      box.appendChild(d);
-      requestAnimationFrame(() => d.classList.add('visible'));
-      PPAudio.alarm();
-    }, 27500);
-
-    // And the way back, once the joke has landed.
-    beat(() => {
-      box.appendChild(actionRow());
-      document.getElementById('endAgain').focus();
-    }, 30000);
-
-    // Skipping ahead is always allowed; the credits are not a test.
-    const skip = document.getElementById('endSkip');
-    skip.classList.remove('hidden');
+    beat(() => finalScreen(box, false), 26500);
   }
 
-  /* ═══ ZIELDATEN ═════════════════════════════════════════════════
-     The reward for finishing, following the same convention as the
-     rest of the series: a visible block, tap to copy, and a
-     placeholder in the repository that is obviously not a real
-     position so nobody drives anywhere on it.
+  function finalScreen(box, instant) {
+    PPDialogue.silence();
+    stopCountdown();
+    box.innerHTML = '';
+    const nodes = [
+      lineEl('DIE KALIBRIERUNGSANLAGE', 'dim'),
+      lineEl('PAUSENPROTOKOLL', 'big'),
+      lineEl('Erholung muss man sich verdienen. Danke fürs Mitmachen.', 'thanks'),
+      coordBlock(),
+      lineEl('Ein Zusatzprotokoll von Team_Aperture', 'dim credit'),
+    ];
+    nodes.forEach((n, k) => {
+      box.appendChild(n);
+      if (instant) n.classList.add('visible');
+      else beat(() => n.classList.add('visible'), 200 + k * 650);
+    });
+    const finish = () => { box.appendChild(actionRow()); document.getElementById('endBack').focus({ preventScroll: true }); };
+    if (instant) finish(); else beat(finish, 3200);
+  }
 
-     ▼▼▼  ECHTE CACHE-KOORDINATEN HIER EINTRAGEN  ▼▼▼               */
-  const ZIELDATEN = 'N 00° 00.000 · E 000° 00.000';
-  /* ▲▲▲  ECHTE CACHE-KOORDINATEN HIER EINTRAGEN  ▲▲▲               */
+  function skipEnding() {
+    stopEnding();
+    const box = document.getElementById('endingLines');
+    if (document.getElementById('ending').classList.contains('secret')) { secretFinal(box, true); return; }
+    finalScreen(box, true);
+  }
 
-  /* Ranks that count as having passed. Below B the break was not
-     survived in any meaningful sense, and the Anlage does not hand out
-     Zieldaten for a protocol it considers failed. */
-  const PASSING = ['Aplus', 'A', 'B'];
-
-  function coordBlock(rank) {
+  /* ─── ZIELDATEN ─────────────────────────────────────────────── */
+  function coordBlock() {
     const wrap = document.createElement('div');
     wrap.className = 'end-line end-coords';
-
-    if (rank && PASSING.indexOf(rank.id) < 0) {
-      wrap.classList.add('ec-denied');
-      wrap.innerHTML = '<div class="ec-label">ZIELDATEN NICHT FREIGEGEBEN</div>'
-        + '<div class="ec-denied-text">BEWERTUNG UNTERHALB DER FREIGABESCHWELLE (RANG B).<br>'
-        + 'DIE PAUSE GILT ALS NICHT BESTANDEN.<br>'
-        + 'EINE WIEDERHOLUNG IST JEDERZEIT MÖGLICH.</div>';
-      return wrap;
-    }
-
     const label = document.createElement('div');
     label.className = 'ec-label';
     label.textContent = 'ZIELDATEN FREIGEGEBEN';
-
     const val = document.createElement('button');
     val.type = 'button';
     val.className = 'ec-value';
-    // Decoded here, at the moment they are earned, and not a moment
-    // before: until now they existed only in their encoded form.
     const coords = PPZieldaten.decode(ZIELDATEN);
     const halves = coords.split(' · ');
     if (halves.length === 2) {
@@ -516,27 +262,18 @@ const PPResults = (() => {
         val.appendChild(part);
         if (!i) val.appendChild(document.createTextNode(' · '));
       });
-    } else {
-      val.textContent = coords;
-    }
+    } else val.textContent = coords;
     val.setAttribute('aria-label', 'Zieldaten ' + coords + '. Zum Kopieren antippen.');
-
     const hint = document.createElement('div');
     hint.className = 'ec-hint';
     hint.textContent = 'ZUM KOPIEREN ANTIPPEN';
-
     val.addEventListener('click', () => {
       const done = () => {
         hint.textContent = 'KOPIERT.';
         try { PPAudio.good(); } catch (_) {}
         setTimeout(() => { hint.textContent = 'ZUM KOPIEREN ANTIPPEN'; }, 2200);
       };
-      // Clipboard access can be refused outright; falling back to a
-      // selection means the player can still copy it by hand.
-      try {
-        navigator.clipboard.writeText(coords).then(done).catch(select);
-      } catch (_) { select(); }
-      function select() {
+      const select = () => {
         try {
           const r = document.createRange();
           r.selectNodeContents(val);
@@ -544,33 +281,36 @@ const PPResults = (() => {
           sel.removeAllRanges(); sel.addRange(r);
           hint.textContent = 'MARKIERT — BITTE SELBST KOPIEREN.';
         } catch (_) {}
-      }
+      };
+      try { navigator.clipboard.writeText(coords).then(done).catch(select); } catch (_) { select(); }
     });
-
-    wrap.appendChild(label);
-    wrap.appendChild(val);
-    wrap.appendChild(hint);
+    wrap.appendChild(label); wrap.appendChild(val); wrap.appendChild(hint);
     return wrap;
   }
 
-  /* ═══ THE WAY OUT — and an excerpt to pass on ═══════════════════
-     One row, built in one place, for all three ways the ending can
-     finish (played through, switched off, skipped). Besides going again
-     or back to the menu it offers an excerpt of the protocol to pass
-     on — the result, in the facility's own voice, without the Zieldaten. */
+  function deniedBlock() {
+    const w = document.createElement('div');
+    w.className = 'end-line end-coords ec-denied';
+    w.innerHTML = '<div class="ec-label">ZIELDATEN NICHT FREIGEGEBEN</div>'
+      + '<div class="ec-denied-text">DAS PROTOKOLL WURDE NICHT ABGESCHLOSSEN.<br>'
+      + 'WER DIE ANLAGE ABSCHALTET, BEKOMMT KEINE ZIELDATEN.<br>'
+      + 'DIE ANLAGE HÄLT DAS FÜR FAIR. DER FORTSCHRITT BLEIBT ERHALTEN.</div>';
+    return w;
+  }
+
+  /* ─── THE WAY OUT ───────────────────────────────────────────── */
   function actionRow() {
-    // Once the way out is on screen there is nothing left to skip.
     document.getElementById('endSkip').classList.add('hidden');
     const row = document.createElement('div');
     row.className = 'res-actions end-actions';
     row.innerHTML = `
-      <button class="ka-btn go" id="endAgain" type="button">[ NOCHMAL PAUSE MACHEN ]</button>
+      <button class="ka-btn go" id="endBack" type="button">[ ZURÜCK IN DIE KANTINE ]</button>
       <button class="ka-btn small" id="endExcerpt" type="button"
               aria-label="Protokollauszug kopieren. Enthält keine Zieldaten.">[ AUSZUG KOPIEREN ]</button>
       <button class="ka-btn small" id="endMenu" type="button">[ HAUPTMENÜ ]</button>
       <div class="ec-hint end-excerpt-hint">PROTOKOLLAUSZUG ZUM WEITERGEBEN. OHNE ZIELDATEN.</div>`;
-    row.querySelector('#endAgain').addEventListener('click', () => onReplay && onReplay('again'));
-    row.querySelector('#endMenu').addEventListener('click', () => onReplay && onReplay('menu'));
+    row.querySelector('#endBack').addEventListener('click', () => close('room'));
+    row.querySelector('#endMenu').addEventListener('click', () => close('menu'));
     const copyBtn = row.querySelector('#endExcerpt');
     const hint = row.querySelector('.end-excerpt-hint');
     copyBtn.addEventListener('click', () => {
@@ -581,62 +321,145 @@ const PPResults = (() => {
         try { PPAudio.good(); } catch (_) {}
         setTimeout(() => { copyBtn.textContent = '[ AUSZUG KOPIEREN ]'; }, 2200);
       };
-      // Clipboard access can be refused; then the text is shown,
-      // selected, for copying by hand.
       const byHand = () => {
-        let box = row.querySelector('.end-excerpt');
-        if (!box) {
-          box = document.createElement('textarea');
-          box.className = 'end-excerpt';
-          box.readOnly = true;
-          box.rows = 7;
-          box.setAttribute('aria-label', 'Protokollauszug');
-          row.appendChild(box);
+        let ta = row.querySelector('.end-excerpt');
+        if (!ta) {
+          ta = document.createElement('textarea');
+          ta.className = 'end-excerpt'; ta.readOnly = true; ta.rows = 8;
+          ta.setAttribute('aria-label', 'Protokollauszug');
+          row.appendChild(ta);
         }
-        box.value = text;
-        box.focus(); box.select();
+        ta.value = text; ta.focus(); ta.select();
         hint.textContent = 'MARKIERT — BITTE SELBST KOPIEREN.';
       };
-      try { navigator.clipboard.writeText(text).then(done).catch(byHand); }
-      catch (_) { byHand(); }
+      try { navigator.clipboard.writeText(text).then(done).catch(byHand); } catch (_) { byHand(); }
     });
     return row;
   }
 
-  /* The excerpt never contains the coordinates, and a switched-off run
-     does not say how it was switched off: these get passed around, and a
-     secret ending explained in every second one is not a secret. */
-  function excerptText() {
-    const run = lastRun || { stability: 0, stats: {}, rank: RANKS[RANKS.length - 1] };
-    const { stability, stats: st, rank } = run;
-    const out = [rank.id === 'OFF' ? 'Pausenprotokoll — Kantine, Sektor 7C.'
-                                   : 'Pausenprotokoll absolviert — Kantine, Sektor 7C.'];
-    if (rank.id === 'OFF') {
-      out.push('Bewertung: S. Zum Verfahren äußert sich die Anlage nicht.');
-    } else {
-      out.push(`Bewertung: ${rank.letter} · ${rank.name}`);
-      out.push(`Pausenstabilität: ${stability} %`);
-      out.push(`Unnötige Eingriffe: ${st.unnecessary || 0} · Verpasste Codes: ${st.missed || 0} · Eingriffe vor Zeugen: ${st.observed || 0}`);
-      out.push(`Längste Ruheserie: ${st.bestStreak || 0}`);
-      out.push(PASSING.indexOf(rank.id) >= 0
-        ? 'Zieldaten: freigegeben.'
-        : 'Zieldaten: nicht freigegeben. Wiederholung jederzeit möglich.');
-    }
-    out.push('Die Anlage bedankt sich für die Pause. Die nächste ist in sechs Stunden genehmigt.');
-    out.push('Ende des Auszugs.');
-    return out.join('\n');
+  function close(where) {
+    stopEnding();
+    PPDialogue.silence();
+    document.getElementById('ending').classList.add('hidden');
+    document.getElementById('results').classList.add('hidden');
+    document.getElementById('endSkip').classList.add('hidden');
+    const cb = onFinished; onFinished = null;
+    if (where === 'menu') { PPApp.toMenu(); return; }
+    if (cb) cb(where);
   }
 
-  /* Six hours, counting. Stops itself when the element leaves the page,
-     so a replay never leaves a stray timer running. */
+  /* No coordinates, ever — these get passed around. */
+  function excerptText(rec) {
+    const r = rec || lastRecord || (PPState.finished() || null);
+    if (!r) return 'Pausenprotokoll — Kantine, Sektor 7C.\nEnde des Auszugs.';
+    const rank = rankFor(r);
+    return [
+      'Pausenprotokoll abgeschlossen — Kantine, Sektor 7C.',
+      `Bewertung: ${rank.letter} · ${rank.name}`,
+      `Vorbereitung: ${fmtTime(r.playMs).toLowerCase()} für eine Pause von 15 Minuten.`,
+      `Antrag: ${r.antragSubmits}× eingereicht · Kaffee: ${r.kaffeeSteps} Arbeitsschritte · Dienstplan: ${r.planSubmits}× eingereicht`,
+      `Hinweise: ${r.hints} · Zurücksetzungen im Finale: ${r.resets}`,
+      'Zieldaten: freigegeben.',
+      'Erholung muss man sich verdienen.',
+      'Ende des Auszugs.',
+    ].join('\n');
+  }
+
+  /* ─── REVISITING ────────────────────────────────────────────── */
+  function replayEnding(onDone) {
+    const rec = PPState.finished();
+    if (!rec) return;
+    lastRecord = rec;
+    onFinished = onDone || null;
+    ending(rec, rankFor(rec));
+  }
+  function showZieldaten(onDone) {
+    const rec = PPState.finished();
+    if (!rec) return;
+    lastRecord = rec;
+    onFinished = onDone || null;
+    stopEnding();
+    const view = document.getElementById('ending');
+    view.classList.remove('hidden', 'secret');
+    finalScreen(document.getElementById('endingLines'), true);
+  }
+
+  /* ─── THE SECRET ENDING ─────────────────────────────────────────
+     The monitor is off. The verdict happens in the room, which is the
+     only place with the lights still on. */
+  function showSecret(flags, onBack) {
+    onSecretBack = onBack;
+    stopEnding();
+    const r = RANKS[0];
+    const view = document.getElementById('ending');
+    const box = document.getElementById('endingLines');
+    view.classList.remove('hidden');
+    view.classList.add('secret');
+    box.innerHTML = '';
+    document.getElementById('endSkip').classList.remove('hidden');
+    try { PPMusic.setMuffled(true, 1.6); } catch (_) {}
+
+    beat(() => addLine(box, 'NEBENSYSTEM 7C // KEIN SIGNAL', 'dim'), 500);
+    beat(() => addLine(box, 'PAUSENPROTOKOLL: UNTERBROCHEN.'), 1900);
+    beat(() => addLine(box, 'PAUSE: ANGETRETEN.'), 3300);
+    const lines = [
+      { speaker: 'R-3MI', text: '„Du hast ihn ausgeschaltet."' },
+      { speaker: 'V-TGM', text: 'I did.', sub: 'Habe ich.' },
+      { speaker: 'R-3MI', text: '„Das durfte man?"' },
+      { speaker: 'V-TGM', text: 'It is a break, R-3MI. Nobody has to reach us.', sub: 'Es ist eine Pause, R-3MI. Niemand muss uns erreichen.' },
+      { speaker: 'R-3MI', text: '…' },
+      { speaker: 'R-3MI', text: '„Ich sitze einfach mal hier."' },
+    ];
+    if (flags && !flags.kaffee) lines.push(
+      { speaker: 'V-TGM', text: 'Although. I still have no coffee.', sub: 'Allerdings. Ich habe immer noch keinen Kaffee.' },
+      { speaker: 'R-3MI', text: '„…Ich schalte ihn wieder ein."' });
+    else lines.push({ speaker: 'V-TGM', text: 'There you go.', sub: 'Na also.' });
+    beat(() => PPDialogue.say(lines, { auto: true, pace: 0.85 }), 4800);
+    beat(() => secretFinal(box, false), 4800 + lines.length * 2600 + 600);
+    void r;
+  }
+
+  function secretFinal(box, instant) {
+    PPDialogue.silence();
+    box.innerHTML = '';
+    const r = RANKS[0];
+    const rank = document.createElement('div');
+    rank.className = 'end-line res-rank secret-rank';
+    rank.style.setProperty('--rank-color', r.color);
+    rank.innerHTML = `<div class="res-head">BEWERTUNG</div><div class="res-rank-letter stamped">${r.letter}</div>
+      <div class="res-rank-name">${r.name}</div><p class="res-rank-note">${r.note}</p>`;
+    const nodes = [rank, deniedBlock()];
+    nodes.forEach((n, k) => {
+      box.appendChild(n);
+      if (instant) n.classList.add('visible'); else beat(() => n.classList.add('visible'), 200 + k * 700);
+    });
+    const finish = () => {
+      document.getElementById('endSkip').classList.add('hidden');
+      const row = document.createElement('div');
+      row.className = 'res-actions end-actions';
+      row.innerHTML = '<button class="ka-btn go" id="secretBack" type="button">[ MONITOR WIEDER EINSCHALTEN ]</button>';
+      row.querySelector('#secretBack').addEventListener('click', () => {
+        stopEnding();
+        PPDialogue.silence();
+        document.getElementById('ending').classList.add('hidden');
+        document.getElementById('ending').classList.remove('secret');
+        const cb = onSecretBack; onSecretBack = null;
+        if (cb) cb();
+      });
+      box.appendChild(row);
+      row.querySelector('#secretBack').focus({ preventScroll: true });
+    };
+    if (instant) finish(); else beat(finish, 1800);
+    if (!instant) { try { PPAudio.stamp(); } catch (_) {} }
+  }
+
+  /* Six hours, counting. */
   let countdownTimer = null;
   function startCountdown(el) {
     stopCountdown();
-    let left = 6 * 3600 - 1;                 // 05:59:59
+    let left = 6 * 3600 - 1;
     const paint = () => {
-      const h = Math.floor(left / 3600);
-      const m = Math.floor((left % 3600) / 60);
-      const s = left % 60;
+      const h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60), s = left % 60;
       el.textContent = [h, m, s].map(n => String(n).padStart(2, '0')).join(':');
     };
     paint();
@@ -646,46 +469,10 @@ const PPResults = (() => {
       paint();
     }, 1000);
   }
-  function stopCountdown() {
-    if (countdownTimer) clearInterval(countdownTimer);
-    countdownTimer = null;
-  }
+  function stopCountdown() { if (countdownTimer) clearInterval(countdownTimer); countdownTimer = null; }
 
-  function setReplayHandler(fn) {
-    onReplay = (kind) => { stopEnding(); stopCountdown(); fn(kind); };
-  }
-
-  /* Jump straight to the buttons at the end of the ending. */
-  function skipEnding(poweredOff, rank) {
-    stopEnding();
-    const box = document.getElementById('endingLines');
-    box.innerHTML = '';
-    stopCountdown();
-    PPDialogue.silence();
-    const a = document.createElement('div');
-    a.className = 'end-line dim visible';
-    a.textContent = 'DIE KALIBRIERUNGSANLAGE';
-    const b = document.createElement('div');
-    b.className = 'end-line big visible';
-    b.textContent = 'PAUSENPROTOKOLL';
-    const c = document.createElement('div');
-    c.className = 'end-line thanks visible';
-    c.textContent = poweredOff ? 'Danke fürs Nichtstun. Wirklich diesmal.' : 'Danke fürs Nichtstun.';
-    let co;
-    if (poweredOff) {
-      co = document.createElement('div');
-      co.className = 'end-line end-coords ec-denied visible';
-      co.innerHTML = '<div class="ec-label">ZIELDATEN NICHT FREIGEGEBEN</div>'
-                   + '<div class="ec-denied-text">WER DIE ANLAGE ABSCHALTET, BEKOMMT KEINE KOORDINATEN.</div>';
-    } else {
-      co = coordBlock(rank);
-      co.classList.add('visible');
-    }
-    [a, b, c, co, actionRow()].forEach(n => box.appendChild(n));
-    document.getElementById('endAgain').focus();
-  }
-
-  return { show, rankFor, setReplayHandler, skipEnding, coordBlock, excerptText, RANKS, AWARDS };
+  return { show, showSecret, skipEnding, replayEnding, showZieldaten, excerptText, coordBlock,
+           rankFor, RANKS, AWARDS, stopEnding };
 })();
 
 if (typeof window !== 'undefined') window.PPResults = PPResults;

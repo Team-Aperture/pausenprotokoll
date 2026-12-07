@@ -1,0 +1,259 @@
+/* ═══════════════════════════════════════════════════════════════
+   PAUSENPROTOKOLL — THE ROOM, PLAYABLE
+   Team_Aperture
+
+   Hotspots, the strip at the top, the paper sheet for documents, the
+   close-up frame for puzzles, and the small changes the room goes
+   through as the protocol gets done. Warm palette throughout — this
+   is the canteen, not the facility.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* extra drawing classes for the new props */
+.cp-cork   { fill: #6b4a2c; }
+.cp-glass  { fill: rgba(190,220,235,0.18); stroke: rgba(220,235,245,0.35); stroke-width: 1; }
+.cp-water  { fill: rgba(110,170,210,0.55); }
+.cp-screen { fill: #2a1e12; }
+.cp-vent rect { fill: #3a332c; }
+
+.caf-scenery { position: absolute; inset: 0; }
+.caf-hotspots { position: absolute; inset: 0; pointer-events: none; }
+.caf-hotspots:not([inert]) { pointer-events: auto; }
+/* While exploring, the room is in focus and holds still. */
+.caf-stage.explore .caf-world { filter: none; }
+.caf-stage.explore { cursor: grab; }
+.caf-stage.explore:active { cursor: grabbing; }
+
+/* ═══ HOTSPOTS ══════════════════════════════════════════════════
+   The button is a fixed, invisible hit area over the drawing. Only its
+   inner layers react: the ring, the label and the dot. */
+.hotspot {
+  position: absolute;
+  background: none; border: 0; padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  isolation: isolate;
+  min-width: 44px; min-height: 44px;
+}
+.hotspot:focus { outline: none; }
+.hs-ring {
+  position: absolute; inset: 0;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  transition: border-color var(--t-fast), box-shadow var(--t-fast), background var(--t-fast);
+  pointer-events: none;
+}
+.hotspot:hover .hs-ring,
+.hotspot:focus-visible .hs-ring {
+  border-color: var(--caf-lamp);
+  background: rgba(255,201,122,0.07);
+  box-shadow: 0 0 0 2px rgba(11,7,5,0.6), 0 0 22px rgba(255,190,110,0.28);
+}
+.hotspot:focus-visible .hs-ring { border-style: solid; box-shadow: 0 0 0 3px rgba(11,7,5,0.8), 0 0 0 5px var(--caf-lamp); }
+.hs-label {
+  position: absolute; left: 50%; bottom: calc(100% + 6px);
+  translate: -50% 0;
+  white-space: nowrap;
+  padding: 4px 9px;
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: #fff3dc; background: rgba(23,16,11,0.92);
+  border: 1px solid var(--caf-wood-3);
+  opacity: 0; transition: opacity var(--t-fast);
+  pointer-events: none;
+}
+.hotspot:hover .hs-label, .hotspot:focus-visible .hs-label,
+body.show-labels .hs-label { opacity: 1; }
+/* labels that would leave the room at the top go below instead */
+.hotspot[data-id="brett"] .hs-label, .hotspot[data-id="dienstplan"] .hs-label,
+.hotspot[data-id="anzeige"] .hs-label, .hotspot[data-id="schrank"] .hs-label { bottom: auto; top: calc(100% + 6px); }
+.hotspot[data-id="tuer"] .hs-label { left: auto; right: 0; translate: 0 0; }
+.hotspot[data-id="schrank"] .hs-label { left: 0; translate: 0 0; }
+/* "not looked at yet" — a soft lamp-coloured dot, plus a symbol so it
+   does not rely on colour */
+.hs-dot {
+  position: absolute; top: 6px; right: 6px;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--caf-lamp);
+  box-shadow: 0 0 0 2px rgba(11,7,5,0.7), 0 0 12px rgba(255,190,110,0.8);
+  opacity: 0; transition: opacity var(--t-mid);
+  pointer-events: none;
+}
+.hs-dot::after { content: '!'; position: absolute; inset: 0; font: 700 10px/14px var(--font-mono); color: #2a1a0c; text-align: center; }
+.hotspot.fresh .hs-dot { opacity: 1; animation: hsPulse 2.4s ease-in-out infinite; }
+@keyframes hsPulse { 0%,100% { box-shadow: 0 0 0 2px rgba(11,7,5,0.7), 0 0 6px rgba(255,190,110,0.5); } 50% { box-shadow: 0 0 0 2px rgba(11,7,5,0.7), 0 0 16px rgba(255,190,110,1); } }
+/* a solved object gets a small check */
+.hotspot.done .hs-dot { opacity: 1; animation: none; background: var(--accent-r3mi); box-shadow: 0 0 0 2px rgba(11,7,5,0.7); }
+.hotspot.done .hs-dot::after { content: '✓'; color: #04140a; }
+.hotspot.done.fresh .hs-dot { background: var(--accent-r3mi); }
+/* during the break nothing in the room asks for attention */
+body.finale-on .caf-hotspots { pointer-events: none; }
+/* once they sit down, the places to talk to them sit down too */
+body.break-on .hotspot[data-id="r3mi"] { left: 36.3% !important; top: 46% !important; }
+body.break-on .hotspot[data-id="vtgm"] { left: 48.2% !important; top: 47% !important; }
+body.finale-on .hotspot .hs-dot { opacity: 0; }
+
+/* ═══ THE UNITS ═════════════════════════════════════════════════ */
+.caf-crew { transition: left 1.6s cubic-bezier(.45,0,.25,1), top 1.6s cubic-bezier(.45,0,.25,1); }
+.crew-cup {
+  position: absolute; bottom: 30%; width: 22%; height: 15%;
+  opacity: 0; transition: opacity .6s ease;
+}
+.crew-r3mi .crew-cup { right: -10%; }
+.crew-vtgm .crew-cup { left: -8%; }
+.crew-cup i {
+  position: absolute; inset: 0; border-radius: 2px 2px 5px 5px;
+}
+.crew-cup.tea i    { background: #4a6b38; box-shadow: inset 0 3px 0 rgba(160,110,60,0.9); }
+.crew-cup.coffee i { background: #17100b; border: 2px solid #8a2f22; box-shadow: inset 0 3px 0 #4a2a14; }
+.caf-crew.has-cup .crew-cup { opacity: 1; }
+.crew-steam { position: absolute; left: 20%; bottom: 100%; width: 60%; height: 160%; }
+.crew-steam b {
+  position: absolute; bottom: 0; width: 3px; height: 70%; border-radius: 3px;
+  background: linear-gradient(to top, rgba(255,240,220,0.5), transparent);
+  animation: crewSteam 3.2s ease-in-out infinite;
+}
+.crew-steam b:nth-child(1) { left: 20%; }
+.crew-steam b:nth-child(2) { left: 60%; animation-delay: 1.5s; }
+@keyframes crewSteam { 0% { transform: translateY(4px) scaleY(.6); opacity: 0; } 30% { opacity: .9; } 100% { transform: translateY(-14px) scaleY(1.1); opacity: 0; } }
+.caf-crew[data-mood="yay"] .crew-svg  { animation: crewHop .55s ease; }
+.caf-crew[data-mood="alert"] .bot-eye { animation: none; transform: scale(1.25); }
+
+/* The break: both of them at Tisch 2. */
+body.break-on #crewR3mi { left: 36.6% !important; top: 47% !important; }
+body.break-on #crewVtgm { left: 48.6% !important; top: 48% !important; }
+body.break-on .crew-r3mi .crew-svg, body.break-on .crew-r3mi .bot-eyes { animation: none; }
+
+/* the coffee machine's status lamp: red while locked, green once calibrated */
+.km-status-lamp { fill: #8a2f22; }
+body.kaffee-done .km-status-lamp { fill: #2ecf62; filter: drop-shadow(0 0 3px rgba(46,207,98,0.9)); }
+
+/* kettle steam only once there is tea */
+.kettle-steam { opacity: 0; transition: opacity .8s ease; }
+.kettle-steam.on { opacity: 1; }
+
+/* the status display beside the door */
+.caf-anzeige svg { width: 100%; height: 100%; display: block; }
+.ra-case  { fill: #15100c; stroke: #5a4a38; stroke-width: 2; }
+.ra-plate { fill: #4a3d30; }
+.ra-mini circle.ra-off { fill: #2b221a; }
+.ra-mini.noise circle.ra-on { fill: #8a6a3a; }
+.ra-mini.lit circle.ra-on { fill: var(--caf-lamp); filter: drop-shadow(0 0 2px rgba(255,190,110,0.9)); }
+
+/* the finale: the room dims and gets warmer */
+body.finale-on .caf-world::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 30% 40% at 46% 62%, rgba(255,180,90,0.10), rgba(11,7,5,0.35) 70%);
+}
+
+/* ═══ HUD ═══════════════════════════════════════════════════════ */
+.room-hud { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
+.hud-bar {
+  position: absolute; top: 0; left: 0; right: 0;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-sm);
+  padding: max(10px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 10px max(12px, env(safe-area-inset-left, 0px));
+  background: linear-gradient(180deg, rgba(11,7,5,0.88), rgba(11,7,5,0.55) 70%, transparent);
+  pointer-events: none;
+}
+.hud-goal {
+  pointer-events: auto;
+  display: flex; gap: var(--sp-sm); align-items: baseline;
+  max-width: 62ch;
+  padding: 6px 12px;
+  background: rgba(23,16,11,0.82); border: 1px solid var(--caf-wood-2);
+}
+.hud-goal-k { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.22em; color: var(--caf-lamp); flex-shrink: 0; }
+.hud-goal-t { display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 1.35; color: var(--caf-text); }
+.hud-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; pointer-events: auto; }
+.hud-pan {
+  position: absolute; top: 50%; margin-top: -32px;
+  width: 44px; height: 64px;
+  background: none; border: 0; padding: 0; cursor: pointer; isolation: isolate;
+  pointer-events: auto; color: var(--caf-cream); font-size: 18px;
+}
+.hud-pan::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: rgba(23,16,11,0.72); border: 1px solid var(--caf-wood-2);
+  transition: border-color var(--t-fast), background var(--t-fast);
+}
+.hud-pan-l { left: max(6px, env(safe-area-inset-left, 0px)); }
+.hud-pan-r { right: max(6px, env(safe-area-inset-right, 0px)); }
+.hud-pan:hover::before, .hud-pan:focus-visible::before { border-color: var(--caf-lamp); background: rgba(60,39,24,0.9); }
+.hud-pan:focus-visible { outline: none; }
+.hud-pan:focus-visible::before { box-shadow: 0 0 0 2px var(--caf-lamp); }
+.hud-pan:disabled { visibility: hidden; }
+.hud-toast {
+  position: absolute; left: 50%; bottom: calc(var(--dlg-h) + 18px);
+  translate: -50% 0;
+  max-width: min(560px, calc(100% - 32px));
+  padding: 9px 14px;
+  font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; line-height: 1.45; text-align: center;
+  color: #fff3dc; background: rgba(23,16,11,0.94); border: 1px solid var(--caf-lamp);
+  opacity: 0; transition: opacity .3s ease, bottom .3s ease;
+}
+.hud-toast.on { opacity: 1; }
+
+/* ═══ THE SHEET — a document or object up close ═════════════════ */
+.sheet-wrap, .closeup {
+  position: fixed; inset: 0; z-index: 920;
+  display: flex; align-items: center; justify-content: center;
+  padding: max(12px, env(safe-area-inset-top, 0px)) 12px calc(12px + var(--dlg-h));
+  background: rgba(11,7,5,0.66);
+  backdrop-filter: blur(2px);
+}
+.sheet {
+  position: relative;
+  width: min(640px, 100%); max-height: 100%;
+  display: flex; flex-direction: column;
+  background: linear-gradient(180deg, #2a1d13, #1d140d);
+  border: 1px solid var(--caf-wood-3);
+  box-shadow: 0 24px 60px rgba(0,0,0,0.7);
+}
+.sheet-head, .closeup-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-sm);
+  padding: var(--sp-md); border-bottom: 1px solid var(--caf-wood-2); flex-shrink: 0;
+}
+.sheet-kind { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.2em; color: var(--caf-dim); text-transform: uppercase; }
+.sheet-title { font-family: var(--font-display); font-size: clamp(18px, 3.4vw, 24px); font-weight: 700; letter-spacing: 0.12em; color: var(--caf-cream); line-height: 1.15; }
+.sheet-body { padding: var(--sp-md); overflow-y: auto; overscroll-behavior: contain; flex: 1 1 auto; min-height: 0; }
+.sheet-text { font-size: 15px; line-height: 1.6; color: var(--caf-text); margin-bottom: var(--sp-md); }
+.sheet-text em { display: block; margin-top: var(--sp-sm); font-style: normal; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.06em; color: var(--caf-lamp); }
+.sheet-list { margin: var(--sp-sm) 0 0 1.1em; display: flex; flex-direction: column; gap: 6px; }
+.sheet-doctabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: var(--sp-sm); }
+.sheet-doctab.on { color: #fff3dc; }
+.sheet-doctab.on::before { border-color: var(--caf-lamp); background: rgba(120,82,48,0.65); }
+.sheet-actions { display: flex; flex-wrap: wrap; gap: var(--sp-sm); padding: var(--sp-sm) var(--sp-md) var(--sp-md); border-top: 1px solid var(--caf-wood-2); flex-shrink: 0; }
+
+/* Paper. Readable before atmospheric. */
+.doc-paper {
+  background: #e9dfc6; color: #2a1e12;
+  padding: var(--sp-md) clamp(14px, 3vw, 24px);
+  box-shadow: inset 0 0 40px rgba(120,90,50,0.18), 0 6px 18px rgba(0,0,0,0.45);
+  font-size: 15px; line-height: 1.6;
+}
+.doc-kind { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.16em; color: #6b5536; text-transform: uppercase; }
+.doc-title { font-family: var(--font-display); font-size: 19px; font-weight: 700; letter-spacing: 0.1em; margin: 2px 0 var(--sp-sm); color: #1d140b; }
+.doc-para { margin-bottom: var(--sp-sm); }
+.doc-sec { font-weight: 600; }
+.doc-list { margin: 0 0 var(--sp-sm) 1.1em; display: flex; flex-direction: column; gap: 4px; }
+.doc-term { font-weight: 600; letter-spacing: 0.04em; text-decoration: underline; text-decoration-color: rgba(138,47,34,0.55); text-underline-offset: 3px; }
+.doc-filed { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; color: #6b5536; text-transform: uppercase; margin-top: var(--sp-sm); }
+/* the same paper inside the facility's notebook */
+.nb-docbody.doc-paper { font-size: 14px; }
+
+/* ═══ CLOSE-UP — a puzzle on a physical object ═════════════════ */
+.closeup-card {
+  position: relative;
+  width: min(1040px, 100%); max-height: 100%;
+  display: flex; flex-direction: column;
+  background: linear-gradient(180deg, #241912, #17100b);
+  border: 1px solid var(--caf-wood-3);
+  box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+}
+.closeup-title { font-family: var(--font-display); font-size: clamp(16px, 3vw, 22px); font-weight: 700; letter-spacing: 0.12em; color: var(--caf-cream); line-height: 1.2; }
+.closeup-btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.closeup-body { padding: var(--sp-md); overflow-y: auto; overscroll-behavior: contain; flex: 1 1 auto; min-height: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hotspot.fresh .hs-dot, .crew-steam b { animation: none; }
+  .caf-crew { transition: none; }
+  .hud-toast { transition: none; }
+}

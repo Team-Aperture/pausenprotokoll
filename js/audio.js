@@ -79,23 +79,6 @@ const PPAudio = (() => {
   /* ── UI ─────────────────────────────────────────────────────── */
   function click() { tone({ freq: 660, type: 'square', dur: 0.025, vol: 0.10 }); }
 
-  /* A message arriving. Flat, single, unremarkable — the sound the
-     facility makes about a thousand things a day. */
-  function notify() { tone({ freq: 880, type: 'sine', dur: 0.07, vol: 0.11 }); }
-
-  /* A loud message arriving. Louder, not more important. */
-  function alarm() {
-    tone({ freq: 620, type: 'sawtooth', dur: 0.11, vol: 0.13 });
-    tone({ freq: 620, type: 'sawtooth', dur: 0.11, vol: 0.13, delay: 0.17 });
-  }
-
-  /* A maintenance code arriving. A rising two-tone the ear can learn —
-     but the M-code is written on the card, so the ear never has to. */
-  function maintenance() {
-    tone({ freq: 392, type: 'triangle', dur: 0.10, vol: 0.15 });
-    tone({ freq: 587, type: 'triangle', dur: 0.16, vol: 0.15, delay: 0.12 });
-  }
-
   /* ── Outcomes ───────────────────────────────────────────────── */
   function good()  { [523, 784].forEach((f, i) => tone({ freq: f, type: 'triangle', dur: 0.16, vol: 0.15, delay: i * 0.09 })); }
   function wrong() { tone({ freq: 200, type: 'sawtooth', dur: 0.2, vol: 0.14, glideTo: 96 }); }
@@ -106,23 +89,6 @@ const PPAudio = (() => {
     tone({ freq: 150, type: 'square',   dur: 0.09, vol: 0.22, glideTo: 58 });
     tone({ freq: 78,  type: 'sine',     dur: 0.22, vol: 0.20, glideTo: 44, delay: 0.02 });
     tone({ freq: 1900, type: 'triangle', dur: 0.03, vol: 0.05 });   // the metallic edge of it
-  }
-
-  /* A cup meeting the floor. */
-  function spill() {
-    tone({ freq: 900, type: 'triangle', dur: 0.05, vol: 0.14 });
-    tone({ freq: 420, type: 'sawtooth', dur: 0.30, vol: 0.16, glideTo: 90, delay: 0.03 });
-    [1300, 1750, 1100].forEach((f, i) => tone({ freq: f, type: 'square', dur: 0.04, vol: 0.05, delay: 0.09 + i * 0.055 }));
-  }
-
-  /* Someone at the cafeteria door, and later the door again. Two soft
-     notes falling as they come in, rising as they go: noticeable, and
-     nothing like the alarm or the KLONK, because nothing has happened
-     to the room yet. */
-  function witness(arriving) {
-    const [a, b] = arriving ? [392, 294] : [294, 392];
-    tone({ freq: a, type: 'triangle', dur: 0.14, vol: 0.10 });
-    tone({ freq: b, type: 'triangle', dur: 0.20, vol: 0.10, delay: 0.16 });
   }
 
   /* A rubber stamp on paper: a dull, short thump with no ring. Kept
@@ -136,6 +102,49 @@ const PPAudio = (() => {
   /* A single soft tick. Used by the final calibration, once a second,
      and by nothing else — so silence is audible when it stops. */
   function tick() { tone({ freq: 1180, type: 'sine', dur: 0.022, vol: 0.045 }); }
+
+  /* ── 2.0: the canteen's own sounds ────────────────────────────
+     Filtered noise for anything liquid; short tones for paper, keys
+     and switches. All quiet, all optional — every one of them has a
+     visible counterpart on screen. */
+  function noise(o) {
+    if (muted) return;
+    const c = ensure(); if (!c) return;
+    const { dur = 0.4, vol = 0.08, freq = 900, q = 0.8, sweepTo = null, delay = 0, type = 'bandpass' } = o || {};
+    try {
+      const len = Math.max(1, Math.floor(c.sampleRate * dur));
+      const buf = c.createBuffer(1, len, c.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const src = c.createBufferSource(); src.buffer = buf;
+      const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+      const g = c.createGain();
+      const t0 = c.currentTime + delay;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(vol, t0 + Math.min(0.06, dur * 0.2));
+      g.gain.setValueAtTime(vol, t0 + dur * 0.7);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t0 + dur);
+      src.connect(f).connect(g).connect(master);
+      src.start(t0); src.stop(t0 + dur + 0.02);
+    } catch (_) {}
+  }
+  function pour(len)  { noise({ dur: 0.35 + (len || 0.4), vol: 0.07, freq: 700, sweepTo: 1300, q: 1.2 }); }
+  function drain()    { noise({ dur: 0.55, vol: 0.06, freq: 1100, sweepTo: 380, q: 1.0 }); }
+  function brew() {
+    noise({ dur: 1.5, vol: 0.06, freq: 520, sweepTo: 900, q: 0.7 });
+    [0, 0.35, 0.7, 1.05].forEach(d => tone({ freq: 210 + Math.random() * 40, type: 'sine', dur: 0.08, vol: 0.05, delay: 0.2 + d }));
+  }
+  function kettle() {
+    noise({ dur: 1.4, vol: 0.05, freq: 1800, sweepTo: 3600, q: 2.5, type: 'bandpass' });
+    tone({ freq: 2100, type: 'sine', dur: 0.12, vol: 0.04, delay: 1.35 });
+  }
+  function paper()  { noise({ dur: 0.18, vol: 0.05, freq: 3200, q: 0.6, type: 'highpass' }); }
+  function key()    { tone({ freq: 1500 + Math.random() * 200, type: 'square', dur: 0.015, vol: 0.04 }); }
+  function deny()   { tone({ freq: 240, type: 'square', dur: 0.08, vol: 0.08 }); tone({ freq: 180, type: 'square', dur: 0.10, vol: 0.08, delay: 0.09 }); }
+  function cup()    { tone({ freq: 1250, type: 'triangle', dur: 0.06, vol: 0.09 }); tone({ freq: 1650, type: 'sine', dur: 0.09, vol: 0.05, delay: 0.03 }); }
+  function slide()  { noise({ dur: 0.09, vol: 0.05, freq: 1400, q: 1.5 }); }
+  function lamp(v)  { if (v === 1) tone({ freq: 880, type: 'sine', dur: 0.03, vol: 0.05 }); else if (v === 2) tone({ freq: 520, type: 'sine', dur: 0.025, vol: 0.04 }); else tone({ freq: 400, type: 'sine', dur: 0.02, vol: 0.03 }); }
 
   /* ═══ FACILITY HUM ══════════════════════════════════════════
      Two slightly detuned low oscillators through a lowpass. Quiet
@@ -208,8 +217,8 @@ const PPAudio = (() => {
   return {
     ensureCtx: ensure,
     resume, tone, blip, click,
-    notify, alarm, maintenance,
-    good, wrong, award, klonk, spill, stamp, tick, witness,
+    good, wrong, award, klonk, stamp, tick,
+    pour, drain, brew, kettle, paper, key, deny, cup, slide, lamp,
     hum, setMuted, isMuted, toggleMute,
   };
 })();

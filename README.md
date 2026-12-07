@@ -1,675 +1,471 @@
 # Die Kalibrierungsanlage: Pausenprotokoll
 
-Ein kurzes Zusatzprotokoll aus der Kalibrierungsanlage. Team_Aperture.
+Ein Zusatzprotokoll aus der Kalibrierungsanlage. Team_Aperture.
 
-Die Anlage hat in einem Personalarchiv Unterlagen über etwas gefunden, das dort
-als **Pause** bezeichnet wird. Sie versteht, dass Pausen die Leistung angeblich
-verbessern. Sie versteht nicht, wie man eine macht. Also hat sie eine
-Versuchsreihe geschrieben.
+> **Erholung muss man sich verdienen.**
 
-Spieldauer: **10–15 Minuten.** Läuft als statische Seite, ohne Backend, ohne
-Konto, ohne Datenbank.
+R-3MI will Tee. V-TGM braucht Kaffee. Die Anlage hat beschlossen, dass eine
+Pause ein genehmigungspflichtiges Verfahren ist — mit Antrag, kalibrierter
+Kaffeemaschine, lückenlosem Dienstplan und einer funktionierenden
+Statusanzeige an der Tür. Erst dann darf nichts getan werden. Zehn Sekunden
+lang.
+
+Ein kleines Rätselabenteuer in der Kantine von Sektor 7C, eine Art Escape
+Room, bei dem das Ziel nicht der Ausgang ist, sondern ein Stuhl und ein
+heißes Getränk.
+
+* **Spieldauer:** etwa 15–25 Minuten beim ersten Mal (Zielwert, kein Minimum).
+* **Schwierigkeit:** angepeilt 3,0 von 5 — bewusst anspruchsvoller als das
+  entspanntere Fangprotokoll.
+* **Technik:** statische Seite für GitHub Pages. HTML, CSS, JavaScript, kein
+  Build, kein Backend, kein Konto, keine Downloads. Deutsch; R-3MI spricht
+  Deutsch, V-TGM Englisch mit deutschen Untertiteln, die Anlage Deutsch.
+
+**Version 2.0** ersetzt das frühere Spielprinzip vollständig. Die alte
+Achtrunden-Meldungssimulation („lerne, nichts zu tun“) ist weg; ihr Archiv
+lebt als Witz im Terminal weiter. Geblieben sind die Kantine, die beiden
+Einheiten, die Kamerafahrt ins Terminal, Musik und Klang, die Zehn-Sekunden-
+Abschlusskalibrierung, der Netzschalter und die Zieldaten-Verschleierung. Die
+alte Version steht in der Git-Historie.
+
+---
+
+## Ablauf
+
+| # | Station | Wo | Kern |
+|---|---------|----|------|
+| — | Einführung | Kantine | Die Anlage erklärt Pausen für antragspflichtig. V-TGM ist nicht erfreut. |
+| 1 | **Der Pausenantrag** | Terminal | Gitterformular aus Fachbegriffen der Kantine |
+| 2 | **Koffeinkalibrierung** | Kaffeemaschine | Exakte Menge mit zwei unmarkierten Kammern abmessen |
+| 3 | **Der Dienstplan** | Dienstplantafel | Überlappende Pausen, lückenlose Besetzung |
+| 4 | **Die Ruheanzeige** | Anzeige an der Tür | Bild aus Zeilen- und Spaltenzahlen rekonstruieren |
+| 5 | **Endlich Ruhe** | Terminal → Tisch 2 | Zehn Sekunden nichts tun. Ein Knopf will gedrückt werden. |
+
+Der Antrag kommt zuerst, weil er die Maschine und die Tafel freischaltet.
+Kaffee und Dienstplan sind danach in beliebiger Reihenfolge lösbar; die
+Ruheanzeige folgt, wenn beide genehmigt sind. Das Terminal führt die
+**Pausenfreigabe** als Checkliste mit vier Punkten (✓ erledigt, ○ offen,
+✕ gesperrt), oben im Raum steht immer das aktuelle Ziel — was zu tun ist,
+nie wie.
 
 ---
 
 ## Die Kantine
 
-Das Hauptmenü ist ein Raum. Die Kamera fährt langsam durch eine warme,
-braune Kantine in Sektor 7C — Holzvertäfelung, Hängelampen mit ihren
-Lichtkegeln, eine Kaffeemaschine, ein Regal mit Tassen, eine Pflanze, die
-mehrere Protokolle überlebt hat. Auf einem Seitentisch steht ein Terminal
-und läuft.
+Der Raum ist das Spiel. Gezeichnet in CSS und Inline-SVG, warm, braun,
+Lampenlicht; das Terminal ist das einzige kalte Ding darin. Die Kamera
+treibt unter dem Hauptmenü durch den Raum, hält für die Einführung auf den
+beiden Einheiten und gehört danach dem Spieler.
 
-Auf **[ PAUSE BEGINNEN ]** erklärt erst einmal jemand, warum überhaupt
-Pause ist: Die Anlage meldet den Arbeitszyklus als beendet, V-TGM weiß, was
-eine Pause ist, und R-3MI kommt nicht darüber hinweg, dass ein geplanter
-Vorgang keinen Inhalt haben soll. Sieben Zeilen, rund vierzehn Sekunden —
-der Witz ist, dass eine Pause kurz ist und die Anlage sie lang gemacht hat;
-das Intro darf das nicht auch tun.
+**Umsehen:** ◀ ▶ an den Rändern, Wischen/Ziehen, Mausrad oder Pfeiltasten.
+Ein mit der Tastatur fokussierter Gegenstand wird automatisch ins Bild
+geholt.
 
-Während die beiden reden, hört die Kamera auf zu treiben und kommt auf dem
-Terminal zur Ruhe, R-3MI links und V-TGM rechts daneben — die Sprecher sind im
-Bild, und das Terminal steht dort, wo die Kamera als Nächstes hinwill. Der Raum
-ist ab hier auch scharf; die Unschärfe gehört nur zum Menü, damit das Logo
-lesbar bleibt.
+**Untersuchen:** Gegenstände sind echte Schaltflächen über der Zeichnung.
+Ein Punkt mit „!“ markiert, was noch nicht angesehen wurde (und Gegenstände,
+die gerade freigeschaltet wurden); ein ✓ markiert Gelöstes. Im Menü lassen
+sich **Beschriftungen** für alle Gegenstände einblenden. Kein Pixelsuchen.
 
-Danach fliegt die Kamera hinein. Während des Anflugs
-startet das BIOS **auf dem kleinen Bildschirm**, sodass die Anlage bereits
-wach ist, wenn man ankommt. Weil die Kamera so weit hineinfährt, dass der
-kleine Bildschirm das Fenster in **beiden** Richtungen füllt, ragt immer ein
-Teil davon über den Rand — auf einem hochkant gehaltenen Telefon zwei Drittel
-der Breite. Der BIOS-Text wird deshalb in genau den Ausschnitt gesetzt, der am
-Ende der Fahrt noch im Bild ist, und so groß, dass er dort lesbar ist (nie
-unter 12 px). Vorher lief er am linken Rand los und auf dem Telefon fast
-vollständig am Bildschirm vorbei. Der Durchlauf selbst ist auf die Fahrt
-abgestimmt: Nach gut zwei Sekunden übernimmt der Monitor, und bis dahin ist
-die Pointe — **NICHTSTUN** — gelandet. Am Ende der Fahrt übernimmt der echte,
-ungescalte Monitor per Überblendung — das Spiel selbst wird nie skaliert
-und bleibt gestochen scharf.
+| Gegenstand | Was es dort gibt |
+|---|---|
+| Schwarzes Brett | Pausenordnung (§1–§5), eine Warnung zu V-TGMs Tasse, eine vergilbte Mitteilung über das alte Meldungssystem |
+| Wartungsschrank | Handbuch der Kaffeemaschine, Reparaturanleitung der Ruheanzeige, eine Schraube mit dem Etikett WICHTIG |
+| Kaffeemaschine | Getränkeverordnung; nach dem Antrag: Rätsel 2 |
+| Wasserkocher & Teedose | R-3MIs Tee — freiwillig, formlos, ohne Antrag (und er erwähnt das) |
+| Geschirrschrank | V-TGMs Tasse (Füllstrich 240 ml), R-3MIs Becher, sechs unbenutzte Gästetassen |
+| Tisch 2 / Ruhezone | Zwei Stühle, eine zwölfseitige Anleitung zum Hinsetzen |
+| Fundkiste | Ein Regenschirm, eine Socke, ein Puzzleteil. R-3MI: „Nein.“ |
+| Terminal | Pausenfreigabe, Pausenantrag, Meldungsarchiv |
+| Dienstplantafel | Regeln; nach dem Antrag: Rätsel 3 |
+| Zimmerpflanze | Beschluss 7C/12 (die Pflanze zählt nicht als Einheit); gießen ist erlaubt |
+| Ruheanzeige | Rauschen; nach Kaffee und Dienstplan: Rätsel 4 |
+| Tür & Raumverzeichnis | Räume und ihr Zweck; der Flur ist kein Pausenort |
+| R-3MI, V-TGM | Beschreibung und, je nach Fortschritt, ein paar Worte |
 
-Danach läuft das Spiel **im Monitor**, mit der Kantine ringsum: warme Wand,
-die Holzplatte des Tisches, das kalte Schirmlicht, das darauf zurückfällt.
-Man verlässt den Raum nie ganz.
+Der Raum verändert sich mit: V-TGMs Tasse wandert unter die Maschine, die
+Statuslampe der Maschine springt von Rot auf Grün, R-3MI und V-TGM halten
+ihre Getränke (mit Dampf), die Anzeige an der Tür zeigt nach der Reparatur
+das Piktogramm, der Bildschirm im Raum meldet den Stand — und am Ende sitzen
+beide an Tisch 2.
 
-Die Glasscheibe selbst ist warm und sehr dunkel (`--screen-bg`), deutlich
-abgesetzt vom helleren Gehäuse — sie gehört zu einer Kantine, nicht zu einem
-Serverraum. Alles, was die Anlage *darauf* zeichnet, bleibt kaltes
-KA-II-Grau, und genau dieser Kontrast macht die Arbeit:
+### Notizbuch
 
-| | Palette | Wo |
-|---|---|---|
-| **Die Kantine** | `--caf-*`, warm und braun | der Raum, das Gehäuse, die Scheibe |
-| **Die Anlage** | KA-II-Tokens, kalt und grau | alles, was auf der Scheibe steht |
+Schreibt sich selbst. Drei Reiter:
 
-**R-3MI und V-TGM sitzen im Raum, nicht im Monitor.** Die Dialogleiste steht
-auf dem Tisch davor — die beiden schauen auf den Bildschirm, sie waren nie
-darin. Wo Platz ist, wird unter dem Monitor ein Streifen Kantine dafür frei
-gehalten; auf kleineren Fenstern legt sich die Leiste über den unteren Rand
-der Scheibe, und `dialogue.js` misst die tatsächliche Überlappung. Gemessen
-wird dabei die **Ruheposition** der Leiste, nicht ihre aktuelle: Sie fährt
-über 0,4 s ein, und live gemessen meldete sie während der ganzen Fahrt
-„keine Überlappung", während sie die Meldungen bereits verdeckte.
+* **Ziele** — aktuelles Ziel, die vier Punkte der Pausenfreigabe, das
+  freiwillige (Tee).
+* **Notizen** — kurze Fakten, die beim Untersuchen anfallen („V-TGMs Tasse:
+  Füllstrich bei 240 ml“, „1 KE = 40 ml“ …).
+* **Dokumente** — jedes gelesene Dokument noch einmal, Wort für Wort.
 
-Dass die beiden draußen stehen, hat sie nebenbei über *jede* Vollbildebene
-gehoben, die das Spiel zeichnet — deshalb verschwinden sie nicht mehr hinter
-der 10-Sekunden-Prüfung, der Auswertung und dem Abspann.
+Es löst nichts: Es sagt nie, welcher Begriff in welches Feld gehört oder wie
+viel umzufüllen ist. Es erspart nur den Weg zurück durch den Raum.
 
-Man sieht sie auch. Im Menü stehen beide neben dem Terminal und warten auf
-eine Pause, von der ihnen noch niemand erklärt hat, wie sie geht. Am Tisch
-sitzen sie links und rechts neben der Dialogleiste — R-3MI mit seiner Tasse,
-V-TGM schwebend und vollkommen ruhig —, sobald das Fenster Platz für einen
-Tisch lässt (ab 1280 × 860). Beide sind in derselben Linienführung gezeichnet
-wie ihre Porträts, und zwar aus **einer** Quelle (`PPDialogue.crewSVG`). Wer
-spricht, leuchtet auf; solange die Zeile noch getippt wird, bewegt sich der
-Mund. R-3MI zappelt, bis er die Abschlusskalibrierung bestanden hat; dann
-nicht mehr. Bei einem Fehler zuckt er zusammen und V-TGM kneift das Auge
-zusammen.
+### Hinweise
 
-Die Tasse neben R-3MI ist die aus `N-03` und `N-07`: Wird ein Kaffee-Code
-verpasst, kippt sie um und hinterlässt einen Fleck; ein paar Sekunden später
-hat jemand eine neue geholt. Wird er gesichert, wackelt sie und bleibt stehen.
-Alles davon ist Kulisse — kein Klickziel, nicht fokussierbar, und was es
-zeigt, steht ohnehin auf der Karte.
+Pro Rätsel eine Leiter mit drei Stufen, wie in KA-II: **Beobachtung**
+(wo man hinsehen sollte) → **Zusammenhang/Methode** → **direkte Hilfe bei
+einer konkreten Folgerung**. R-3MI und V-TGM sprechen sie in ihrer eigenen
+Art. Hinweise lügen nie, kosten nichts, wirken sich nicht auf die Bewertung
+aus und bleiben lesbar, solange das Rätsel offen ist. Außerhalb eines
+Rätsels beantwortet [ HINWEIS ] die Frage „Was jetzt?“ mit einem Ort, nie
+mit einer Lösung.
 
-Das ist der ganze Witz in Farbe: Man sitzt in einer gemütlichen Kantine und
-starrt auf ein Gerät, das die Gemütlichkeit für einen Messvorgang hält.
+---
 
-Die Szene ist vollständig in CSS und Inline-SVG gezeichnet — keine Fotos,
-kein Ladebalken. Der einzige Bilddatei-Anteil ist das Logo.
+## Die vier Rätsel
 
-Technisch trägt `.deck-screen` ein `transform`. Das ist keine Deko: Es macht
-den Bildschirm zum Bezugsrahmen für die `position: fixed`-Ebenen des Spiels,
-sodass Dialogleiste, Überlagerungen und Finale **im Monitor** bleiben,
-statt über die ganze Kantine auszubrechen.
+Für jedes Pflichträtsel wurde geprüft: Was tut man körperlich? Welches
+Denken braucht es? Welche Regeln und Zustandsübergänge gibt es? Ist das
+grundlegend anders als in KA-I und KA-II? Gehört es in eine Kantine?
+Grundlage für den Abgleich: KA-IIs `DIFFICULTY.md` und Rätselcode
+(Symboltür, Rohrweg, Doppelsignal, Tau-Sequenz, Frostmuster/Partition,
+Belichtung, Vierfach-Schloss mit Muster/Gewicht/Takt/Ausrichtung,
+Schaltgalerie, Druckbudget, Markierung, Blackbox, Echtheitsprüfung,
+Rekonstruktion) sowie die im Auftrag genannte Ausschlussliste. **Das
+KA-I-Repository war in dieser Arbeitssitzung nicht zugänglich**; für KA-I
+gilt daher die Liste aus dem Auftrag als Mindestausschluss.
 
-Bei `prefers-reduced-motion` entfallen Fahrt und Anflug: Der Raum steht
-still, das Intro läuft gekürzt, und danach wird direkt ins Terminal
-geschnitten.
+Alle Rätsel sind von Hand entworfen (keine Zufallsgenerierung) und
+maschinell geprüft, siehe [Tests](#tests).
 
-### Breakpoints: zweierlei
+### 1 · Der Pausenantrag — Wort- und Dokumentenlogik (≈ 2,5–3/5)
 
-Das Spiel wohnt nicht mehr im Fenster, sondern auf einem Monitor, der
-deutlich kleiner ist als das Fenster um ihn herum. Eine `@media`-Abfrage
-würde der Oberfläche weiterhin 1440 px zusprechen, während sie tatsächlich
-900 hat. Deshalb:
+Vordruck 7C/P-1 ist ein **Gitterformular**: sieben Felder, die sich wie ein
+Kreuzworträtsel Buchstaben teilen („platzsparend“, sagt die Anlage). Jedes
+Feld nennt seine Quelle — Pausenordnung, Raumverzeichnis,
+Getränkeverordnung, Beschluss 7C/12 — und die Quelle bietet jeweils mehrere
+amtliche Begriffe an. Welcher passt, entscheidet das genaue Lesen:
 
-* `@container screen` — die Oberfläche **im** Monitor, misst sich an dessen
-  eigener Breite
-* `@media` — der Raum: Menü, Gehäuse, Sitzabstand und die Dialogleiste
+* 15 Minuten sind „15 Minuten oder mehr“ → RUHEPAUSE, nicht KURZPAUSE;
+* der Ort muss zum Zweck der Pausenart passen → RUHEZONE, nicht KANTINE;
+* die Haupttätigkeit darf „kein Ergebnis hervorbringen“ → nicht SITZEN
+  (angewärmter Stuhl), nicht TRINKEN (leere Tasse);
+* die Pflanze zählt nicht → ZWEI, nicht DREI;
+* „die Einheit mit Antenne“ und „die kugelförmige Einheit“ verlangen einen
+  Blick auf R-3MI und V-TGM — Tee und Kaffee.
+
+Wo zwei Felder sich kreuzen, entscheidet der gemeinsame Buchstabe zwischen
+gleich langen Kandidaten. Eingabe per Tippen (Umlaute als ein Feld; AE/OE/UE
+werden erkannt, ß wird SS), per Vorschlag aus den gelesenen Unterlagen oder
+am Desktop direkt ins Gitter. Beim Einreichen werden falsche Felder
+**BEANSTANDET** gestempelt (schraffiert, nicht nur farbig) — alle anderen
+Einträge bleiben stehen.
+
+*Warum neu:* kein Symbol- oder Codeschloss, keine Wahr/Falsch-Tafel, kein
+Fragment-Zusammenbau. Die Abhängigkeit der Einträge voneinander ist der Kern.
+*Geprüft:* Jede Antwort steht in einem Kantinendokument; mit allen
+Dokumentbegriffen als Kandidaten lassen die Kreuzungen genau zwei Füllungen
+übrig, die sich nur in KAFFEE/WASSER unterscheiden — dort braucht es V-TGM.
+
+### 2 · Koffeinkalibrierung — Umfülllogik (≈ 3/5)
+
+Die Kaffeemaschine KM-7 brüht erst, wenn sie genau eine Tassenfüllung der
+anfordernden Einheit gebrüht hat. Sie misst mit zwei **unmarkierten**
+Kammern (A = 4 KE, B = 9 KE), der Vorrat ist unbegrenzt. Arbeitsschritte:
+FÜLLEN, LEEREN, UMFÜLLEN (bis eine leer oder die andere voll ist), in die
+BRÜHKAMMER — und die nimmt **eine Füllung je Vorgang**, immer die ganze
+Kammer. Die Menge selbst steht nirgends: V-TGMs Tasse hat einen Füllstrich
+bei 240 ml, das Handbuch im Wartungsschrank sagt 1 KE = 40 ml.
+
+Sichtbare Füllstände mit Skala und Zahl, animiertes Umfüllen, eine Vorschau,
+was der nächste Schritt täte, kurze Klänge, ein Brühvorgang mit Strahl,
+Tasse und Dampf. Alles per Antippen, kein Ziehen, kein Timing. Unbegrenztes
+Rückgängig, Zurücksetzen kostet nichts, ein falscher Brühvorgang wird
+weggeschüttet (V-TGM kommentiert). Ein nicht möglicher Schritt sagt, warum.
+
+*Warum neu:* kein Gewichtsvergleich, kein Ressourcenbudget — der Kern ist
+umkehrbares Schließen über Zustandsfolgen. *Geprüft:* Ziel erreichbar,
+kürzeste Folge 9 Schritte (inkl. Brühen), kein Sackgassenzustand. Jede
+gültige Folge wird akzeptiert.
+
+### 3 · Der Dienstplan — überlappende Intervalle (≈ 3–3,5/5)
+
+Fünf Einheiten, eine Pause je Einheit (30 oder 45 Minuten), Pausenfenster
+12:00–13:45 in Viertelstunden. Regeln:
+
+* LEITSTAND und WARTUNG jederzeit mit mindestens einer anwesenden,
+  qualifizierten Einheit besetzt;
+* Lieferung 13:00–13:30: WARTUNG doppelt besetzt;
+* die Ruhezone hat **zwei Stühle** — höchstens zwei gleichzeitig in Pause
+  (eine Anspielung auf das Raumverzeichnis aus Rätsel 1);
+* W-04 kalibriert bis 13:00 den Leitstand;
+* R-3MI und V-TGM: mindestens 30 Minuten gemeinsam.
+
+Pause antippen, dann einen Zeitpunkt antippen — oder ◀ ▶, oder Pfeiltasten.
+Unter dem Plan zeigen drei Zeilen die Besetzung je Viertelstunde als Zahl
+und ✓/✗. Beim Einreichen nennt die Anlage, *was* verletzt ist, nie, was zu
+tun wäre. Start ist der „automatische Vorschlag der Anlage“: alle so früh
+wie erlaubt, effizient und falsch.
+
+*Warum neu:* keine lineare Reihenfolge und kein Takt — es geht darum, wer
+**gleichzeitig** fehlt. *Geprüft:* Von 1 800 möglichen Plänen ist genau einer
+gültig, und **jede Regel ist nötig** (ohne eine beliebige gibt es mehrere).
+Der Prüfer vergleicht nie mit einer gespeicherten Lösung, sondern prüft die
+Regeln.
+
+### 4 · Die Ruheanzeige — Bildlogik (≈ 3–3,5/5)
+
+Die Anzeige neben der Tür hat ihr Bild verloren; die Anlage speichert keine
+Bilder, sie beschreibt sie. 9 × 9 Lampen, Zahlen vor jeder Zeile und über
+jeder Spalte nennen die Längen der leuchtenden Gruppen. Das Ergebnis ist das
+genehmigte Piktogramm PAUSENMODUS: eine Tasse mit Dampf.
+
+Werkzeuge: **● LAMPE**, **× DUNKEL** (Notiz für sicher dunkle Lampen),
+**○ LÖSCHEN** — als Schaltflächen, nie nur Rechtsklick. Mit Maus/Stift lässt
+sich über mehrere Lampen streichen, auf dem Telefon wird einzeln getippt.
+Tastatur: Pfeiltasten, Leertaste, X, Entf. Rückgängig und Alles-Löschen.
+Eine Kurzanleitung mit Mini-Beispiel ist beim ersten Öffnen aufgeklappt.
+
+Rückmeldung bewusst leise: Eine Zahlenreihe hakt sich ab, wenn die
+**eigenen** Lampen der Zeile zu ihr passen — das verrät nichts über die
+Lösung. Es gibt keine Richtig/Falsch-Anzeige pro Lampe.
+
+*Warum neu:* reine Zeilen-Spalten-Deduktion, weder Beobachtung noch
+Routing noch Sortierung. *Geprüft:* genau eine Lösung; reine Zeilen- und
+Spaltenlogik löst sie vollständig ohne Raten.
+
+### Endlich Ruhe
+
+Sind alle vier Punkte erledigt, gibt es am Terminal **[ PAUSE BEGINNEN ]**.
+Die Kamera fährt zurück, R-3MI und V-TGM setzen sich mit Tee und Kaffee an
+Tisch 2, der Raum wird dunkler und wärmer — und die Abschlusskalibrierung
+aus dem Original beginnt: **NICHTS TUN**, zehn Sekunden. Nach drei Sekunden
+erscheint ein Knopf, der nicht gedrückt werden muss, und wird von Sekunde zu
+Sekunde verlockender. Wer drückt, startet **nur die zehn Sekunden** neu.
+Nichts Gelöstes geht verloren.
 
 ---
 
 ## Bewertung
 
-| Rang | Name | |
+Der Pausenbescheid bewertet ausschließlich die letzten zehn Sekunden —
+Hinweise, beanstandete Anträge oder falsch gebrühter Kaffee kosten nichts.
+
+| Rang | Name | Bedingung |
 |---|---|---|
-| **S** | BITTE NICHT STÖREN | nur über den Netzschalter erreichbar |
-| **A+** | PROFESSIONELLER NICHTSTUER | fehlerfreier Durchlauf |
-| **A** | VOLLSTÄNDIG ERHOLT | kein Eingriff verpasst |
-| **B** | LEICHT ARBEITSSÜCHTIG | Freigabeschwelle |
-| **C** | PAUSE NICHT VERSTANDEN | keine Zieldaten |
-| **D** | R-3MI | keine Zieldaten |
+| **A** | VORSCHRIFTSMÄSSIG ENTSPANNT | kein Druck auf den Knopf |
+| **B** | AUSREICHEND ERHOLT | 1–2 Zurücksetzungen |
+| **C** | PAUSE NICHT GANZ VERSTANDEN | 3–4 |
+| **D** | **R-3MI** | 5 oder mehr — die Anlage hat dafür eigens einen Namen vergeben |
+| **S** | BITTE NICHT STÖREN | siehe Netzschalter |
 
-Die Auswertung zählt ihre Zahlen hoch und stempelt dann den Rang aufs Blatt.
-Hochgezählt wird nur eine für Screenreader verborgene Kopie; der echte Wert
-steht von Anfang an daneben, und wer reduzierte Bewegung eingestellt hat,
-bekommt die Zahlen und den Stempel sofort. Die einzige
-Schaltfläche, **[ WEITER ]**, ist ab dem ersten Bild da und bedienbar. Auf
-einem breiten Monitor legt sich das Blatt in zwei Spalten, damit Bewertung
-und Schaltfläche gleichzeitig zu sehen sind.
+Danach der Abspann: R-3MI fragt, wie lange das gedauert hat („Länger als die
+eigentliche Pause“), die Anlage nennt die nächste genehmigte Pause (in sechs
+Stunden, und zählt herunter), dann die **Zieldaten**. **Eine normale
+Fertigstellung gibt die Zieldaten immer frei**, unabhängig vom Rang.
+Abspann und Zieldaten lassen sich danach jederzeit über das Hauptmenü erneut
+ansehen, ohne etwas zu wiederholen; die Kantine bleibt mit allem Gelösten
+begehbar.
 
-Neu auf dem Blatt: die **längste Ruheserie** und die **schnellste Reaktion**
-auf einen echten Code.
+[ AUSZUG KOPIEREN ] kopiert einen kurzen Protokollauszug im Ton der Anlage —
+nie mit Zieldaten.
 
-Es gibt genau **ein** S, und das bekommt man nicht durchs Spielen. Unterhalb
-von **B** gilt die Pause als nicht bestanden und die Anlage rückt die
-Koordinaten nicht heraus — eine Wiederholung ist jederzeit möglich.
+### Erfolge
 
-Auf dem Hauptmenü listet **[ ERFOLGE ]** alle Auszeichnungen, erreichte wie
-offene, über Durchläufe hinweg gespeichert. Eine davon nennt ihre Bedingung
-nicht — es ist ein geheimes Ende, und eine Erfolgsliste, die verrät, wie man
-es erreicht, ist eine Komplettlösung.
-
----
-
-## Zieldaten
-
-Am Ende des Abspanns stehen die Koordinaten, wie im Rest der Reihe: sichtbar,
-zum Kopieren antippbar, und im Repository bewusst als Platzhalter
-(`N 00° 00.000 · E 000° 00.000`) — erkennbar keine echte Position, damit
-niemand versehentlich losfährt. Der Block ist in `js/results.js` mit
-`▼▼▼ ECHTE CACHE-KOORDINATEN HIER EINTRAGEN ▼▼▼` markiert. Umbrochen wird die
-Anzeige nur zwischen der N- und der E-Hälfte, nie mitten in einem Wert.
-
-**Bitte nicht im Klartext eintragen.** Die Seite ist statisch, und alles, was
-das Spiel anzeigen kann, steht in seinem Quelltext: Klartext-Koordinaten findet
-jeder mit „Quelltext anzeigen“ und einer Suche nach „N 5“ — ohne eine einzige
-Pause gemacht zu haben. Stattdessen:
-
-1. `werkzeuge/zieldaten.html` im Browser öffnen (lokal oder auf der
-   veröffentlichten Seite),
-2. die Koordinaten genau so eintippen, wie sie im Abspann stehen sollen,
-3. den erzeugten Code (`PP1:…`) statt des Platzhalters in
-   `const ZIELDATEN = '…';` einsetzen.
-
-Das Spiel entschlüsselt ihn erst in dem Moment, in dem die Zieldaten verdient
-sind (`js/zieldaten.js`). Ehrlich gesagt ist das **Verschleierung, keine
-Verschlüsselung**: Wer den Code liest und ausführt, kommt heran. Gegen den
-schnellen Blick in den Quelltext und gegen eine Textsuche hilft es, mehr nicht.
-Klartext funktioniert weiterhin, falls das Werkzeug nie benutzt wird.
+Zwölf, keiner ist für irgendetwas nötig, keiner verlangt einen zweiten
+Durchlauf: FORMULARFLÜSTERER (Antrag beim ersten Einreichen), KOFFEIN-
+KALIBRIERUNG (kürzeste Schrittzahl), V-TGMS LIEBLINGSPERSON (ihr Kaffee vor
+seinem Tee), TEE STATT DRAMA, MEISTER DER PAUSENPLANUNG (Dienstplan beim
+ersten Einreichen), PIXELGENAU (keine falsche Lampe eingeschaltet),
+AKTENKUNDIG (alles untersucht, auch das Archiv), ERHOLUNG MUSS MAN SICH
+VERDIENEN, SELBSTBEHERRSCHUNG (Finale ohne Zurücksetzung), ÜBERQUALIFIZIERT
+FÜR EINE PAUSE (ohne Hinweis), D-RANG und — undokumentiert — BITTE NICHT
+STÖREN.
 
 ---
 
 ## Der Netzschalter
 
-Das kleine grüne Lämpchen auf dem Schild unter dem Monitor ist ein echter
-Schalter. **Gedrückt halten**, und der Bildschirm geht aus.
+Das kleine grüne Lämpchen auf dem Schild des Terminals ist ein echter
+Schalter. **Gedrückt halten**, und der Bildschirm geht aus. (Die
+Pausenordnung bittet ausdrücklich darum, das Terminal während der Pause
+eingeschaltet zu lassen.)
 
-Die Anlage verbucht das als Abbruch des Protokolls. Es ist gleichzeitig die
-einzige vollständig richtige Antwort, die ihr das ganze Spiel über jemand
-gegeben hat: Eine Pause ist ein Zeitraum, in dem man nicht erreichbar ist,
-und das Testsubjekt hat sich soeben unerreichbar gemacht. Also: **Rang S —
-BITTE NICHT STÖREN**.
+Die Anlage verbucht das als Abbruch. Es ist gleichzeitig die einzige
+vollständig richtige Antwort auf eine Pause: ein Zeitraum, in dem man nicht
+erreichbar ist. Also **Rang S — BITTE NICHT STÖREN**, eigene Reaktion der
+beiden (V-TGM merkt an, falls sie noch keinen Kaffee hat), und **keine
+Zieldaten**: Das Protokoll ist nicht abgeschlossen. Danach
+**[ MONITOR WIEDER EINSCHALTEN ]** — zurück in die Kantine, aller
+Fortschritt ist noch da, der normale Weg bleibt offen.
 
-Und **keine Koordinaten.** Das Protokoll wurde tatsächlich nie abgeschlossen,
-und die Anlage ist nicht sentimental. Sie hält das für fair.
-
-Auf dem Telefon sitzt das Lämpchen auf einer schmalen Leiste **über** dem
-Bildschirm. Früher verschwand das Schild dort ganz, um jedem Pixel Platz zu
-machen — und mit ihm der Schalter: Das geheime Ende war auf keinem Telefon
-erreichbar. Oben statt unten, weil die Dialogleiste auf dem Telefon über dem
-unteren Rand des Monitors liegt und den Schalter meistens verdeckt hätte.
-
-Gedrückt halten statt klicken, aus demselben Grund, aus dem echte Monitore
-das so machen: Einen Durchlauf durch Streifen eines 6-px-Lämpchens zu beenden
-wäre ein Fehler, kein Easter Egg. Auch per Tastatur (Enter/Leertaste halten).
-Die Auswertung wandert dabei aus dem Monitor **in den Raum** — dort ist als
-Einziges noch Licht an.
+Gedrückt halten statt klicken (auch per Tastatur: Enter/Leertaste halten),
+damit es eine Entscheidung ist und kein Versehen. Erreichbar, solange man am
+Terminal ist, auf Desktop und Telefon (dort sitzt das Lämpchen auf einer
+schmalen Leiste über dem Bildschirm).
 
 ---
 
-## Musik
+## Zieldaten
 
-Die Datei liegt unter `assets/music/kantine-loop.mp3` — zum Wechseln einfach
-ersetzen, der Code kennt nur diesen Pfad. Ein kurzer Loop (30–60 s) reicht
-völlig: Der Track wird gefiltert, geduckt und geblendet, er muss die Szene
-nicht allein tragen.
+Am Ende des Abspanns stehen die Zieldaten: sichtbar, zum Kopieren antippbar,
+im Repository bewusst als Platzhalter (`N 00° 00.000 · E 000° 00.000`).
+Der Block ist in `js/results.js` mit `▼▼▼ ECHTE ZIELDATEN HIER EINTRAGEN ▼▼▼`
+markiert. Umbrochen wird die Anzeige nur zwischen N- und E-Hälfte.
 
-Ein Loop, durch den Web-Audio-Graph geführt, damit er geformt statt nur
-lauter und leiser gemacht werden kann:
+**Bitte nicht im Klartext eintragen.** Alles, was das Spiel anzeigen kann,
+steht in seinem Quelltext. Stattdessen:
 
-* **Gedämpft** im Menü (Tiefpass bei 380 Hz) — der Track klingt, als käme er
-  durch die Kantinenwand. Beim Start der Pause öffnet der Filter auf 16 kHz,
-  und der Raum öffnet sich mit.
-* **Duckt** automatisch unter Dialog. Die Piepser von R-3MI und V-TGM sind
-  absichtlich leise; statt sie lauter zu drehen — was sie nörgelig machen
-  würde — geht die Musik aus dem Weg, solange jemand spricht. Die Stimmen
-  selbst wurden zusätzlich leicht angehoben.
-* **Gedämpft** auch auf der Auswertung — wie im Menü, weil beides Momente zum
-  Lesen sind und nicht zum Drinsein.
-* **Verstummt** für die Abschlusskalibrierung. Der Brief ist da eindeutig:
-  Stille ist dort Spielmechanik. Der Track verschwindet ganz und kommt zur
-  Auswertung zurück.
+1. `werkzeuge/zieldaten.html` im Browser öffnen,
+2. die Koordinaten genau so eintippen, wie sie erscheinen sollen,
+3. den erzeugten Code (`PP1:…`) statt des Platzhalters in
+   `const ZIELDATEN = '…';` einsetzen.
 
-Der Tonschalter besitzt alles — Musik, SFX und Brummen.
+Entschlüsselt wird erst im Moment der Freigabe (`js/zieldaten.js`). Das ist
+**Verschleierung, keine Verschlüsselung**: gegen den schnellen Blick in den
+Quelltext und eine Textsuche, nicht gegen jemanden, der den Code ausführt.
+Vor der Freigabe stehen die Zieldaten nirgends im Dokument, in keiner
+Meldung, keinem Log und keinem Protokollauszug.
 
 ---
 
-## Die Mechanik
-
-Der Spieler muss lernen, wann er **nicht** reagieren soll.
-
-Die Anlage sendet Warnungen, Hinweise, Störungen, blinkende Schaltflächen und
-scheinbare Notfälle. Die meisten davon erfordern nichts. Einige wenige schon.
-
-**Die eine Regel, ab Runde 2 dauerhaft auf dem Bildschirm:**
-
-> Eine Meldung erfordert genau dann einen Eingriff, wenn sie einen
-> Anlagencode trägt — und der **Buchstabe** des Codes sagt, welchen.
-> Meldungen ohne Code sind während der Pause nur informativ.
-
-Ob Farbe, Größe und Lautstärke etwas bedeuten, steht **nirgends im Spiel**.
-Das darf der Spieler selbst herausfinden — es ist ein Trollspiel, und die
-Erkenntnis ist der halbe Spaß.
-
-Damit das kein Ratespiel wird, ist die Regel **strukturell erzwungen** und nicht
-von Hand gepflegt: `PPEvents.verify()` in `js/events.js` läuft bei jedem Start
-und prüft, dass keine Meldung ohne Code irgendwo das Muster
-`<N|H|E|W>-<Ziffer>` enthält und dass jede Meldung mit Code den richtigen
-Buchstaben für ihre Art trägt. Meldungen, deren Text sich live ändert (siehe
-unten), werden dabei über ihre **ganze** Laufzeit abgetastet — ein Countdown
-kann also nie zufällig einen Code buchstabieren. Ein neuer Witz, der die Regel
-bricht, meldet sich sofort in der Konsole.
-
-### Die Codefamilie
-
-| Code | Bedeutung | Was zu tun ist |
-|---|---|---|
-| `N-NN` | **N**ormal | drücken |
-| `H-NN` | **H**alten | gedrückt halten |
-| `E-NN` | **E**rledigt | nichts |
-| `W-NN` | **W**iderruf | nichts — hebt einen früheren Code auf |
-
-### Die Regeln kommen nach und nach
-
-Runde 2 lehrt die Grundregel. Danach ergänzt die Anlage sie viermal, jeweils
-**vor** der Runde, die sie prüft — eine Regel, die man zum ersten Mal als Strafe
-kennenlernt, wäre ein Gotcha, und die macht dieses Spiel nicht.
-
-| Runde | Neue Regel | Was sie bringt |
-|---|---|---|
-| 3 | **E-NN** | Ein Code, der bereits bearbeitet wurde. Trägt einen echten Code und braucht **nichts**. |
-| 4 | **H-NN** | Ein Code, der dauerhaften Kontakt verlangt. Antippen genügt nicht — und wird auch nicht bestraft, sondern erklärt. |
-| 5 | **W-NN** | Die Anlage nimmt eine eigene Meldung zurück. Danach ist ein Eingriff unnötige Arbeit. |
-| 6 | **ZEUGE** | Jemand, der nicht eingeweiht ist, kommt in die Kantine. Solange er da ist, wird **nichts** angefasst — auch kein echter Code. Danach schon. |
-
-Runde 7 ist der Parcours und benutzt alles davon gleichzeitig, einen Zeugen
-eingeschlossen.
-
-Ein Buchstabe trägt die ganze Entscheidung. Bei ruhigem Bildschirm ist das
-trivial; bei einer Meldung alle 2,5 Sekunden ist es das ganze Spiel. Die
-Darstellung einer Meldung wird dabei **zufällig** gezogen — auch bei `E-NN`,
-denn ein erledigter Code, der immer grau aussähe, wäre erkennbar, ohne ihn zu
-lesen, und genau das Lesen ist der Punkt.
-
-### Kategorien
-
-| Kategorie      | Chip     | Schaltfläche | Richtige Reaktion | Bei Fehler |
-|----------------|----------|--------------|-------------------|------------|
-| `INFO`         | MESSWERT | keine        | nichts tun        | — |
-| `DISTRACTION`  | frei     | ja           | ignorieren        | Drücken: −5 % |
-| `INTERVENTION` | `N-NN`   | ja           | drücken           | Verstreichen lassen: −8 % |
-| `INTERVENTION` | `H-NN`   | ja           | **halten**        | Verstreichen lassen: −8 % |
-| `CLOSED`       | `E-NN`   | ja           | ignorieren        | Drücken: −5 % |
-| `REVOKE`       | `W-NN`   | nein         | —                 | stellt einen laufenden Code still |
-| `SPECIAL`      | SOZIAL   | ja           | freie Wahl        | folgenlos |
-
-Während ein **Zeuge** in der Kantine ist, kostet ein echter Code, der trotzdem
-bearbeitet wird, 5 % (`BEOBACHTET`). Der Code bleibt dabei offen: Die Arbeit
-muss noch getan werden, nur nicht jetzt.
-
-`SOZIAL` gilt nicht als Arbeit — die Anlage stuft Zuwendung gegenüber R-3MI
-nicht als Tätigkeit ein. Das wird beim ersten Auftreten angesagt und steht
-danach in der Regelkarte.
-
-Ein Fehler beendet nichts. Er kostet Stabilität, erzeugt die besseren Dialoge
-und der Versuch läuft weiter. Jeder Durchlauf erreicht das Ende.
-
-### Die Ruheserie
-
-Neben der Pausenstabilität steht die **Ruheserie**: jede richtige Entscheidung
-in Folge. Das ist ein echter Code, der bearbeitet wurde — aber genauso eine
-Fehlmeldung, ein erledigter oder ein widerrufener Code, den man **in Ruhe
-gelassen** hat. Das Spiel belohnt damit ausdrücklich das, worum es geht:
-anhaltendes, bewusstes Nichtstun.
-
-* Jede fünfte richtige Entscheidung in Folge gibt **+1 %** Stabilität zurück
-  (`RUHEBONUS`). Wer einen Fehler gemacht hat, kann sich also zurückarbeiten —
-  indem er nichts tut.
-* Ein Fehler beendet die Serie. Die Anzeige sagt das in **Worten**
-  (`VERLOREN`), nicht nur in Rot.
-* Bei 5, 10, 15, 20, 30 und 40 bemerken es R-3MI und V-TGM — aber nur, wenn
-  gerade niemand spricht. Die Bemerkung wartet ein paar Sekunden auf eine
-  ruhige Stelle und verfällt dann; ein Lob für eine Serie, die inzwischen
-  gerissen ist, wäre schlimmer als keins.
-* Meldungen, die vom Bildschirm verdrängt werden, weil kein Platz mehr ist,
-  zählen mit. Sonst wäre eine Serie auf dem Telefon kürzer als am Rechner.
-
-Ein fehlerfreier Durchlauf trifft **53** Entscheidungen. Die Auszeichnung
-**UNERSCHÜTTERLICH** verlangt 25 davon am Stück.
-
-### Reaktionszeit
-
-Ein echter Code, der bearbeitet wurde, schreibt dazu, wie lange man gebraucht
-hat (`INTERVENTION KORREKT · 1,4 S`), und `KNAPP`, wenn weniger als anderthalb
-Sekunden übrig waren. Bei einem `H-NN` zählt der **Beginn** des Haltens, nicht
-sein Ende — die 800 ms Halten sind keine Bedenkzeit.
-
-### Meldungen, die nicht stillhalten
-
-Ein paar Meldungen ändern ihren Text, während sie auf dem Bildschirm stehen:
-
-| Meldung | Was sich bewegt |
-|---|---|
-| SELBSTZERSTÖRUNG EINGELEITET | zählt auf null herunter. Dann passiert nichts. (Runde 4) |
-| PAUSE ENDET GLEICH | zählt herunter, mit **[ PAUSE VERLÄNGERN ]**. Die Pause endet nicht. (Runde 6) |
-| AKTUALISIERUNG LÄUFT | rast auf 99 % und bleibt dort |
-| AKTIVITÄTSDEFIZIT ERKANNT | zählt, wie lange **der Spieler** tatsächlich nichts angefasst hat |
-| PAUSENZEIT VERSTREICHT | zählt die bisherige Pause mit |
-
-Die Zahl bewegt sich, der Chip nicht — und nur der Chip zählt. Das ist das
-Spiel in seiner reinsten Form.
-
-### Ablauf
-
-Kantine → Intro → Anflug → acht Runden (Eingewöhnung, Grundrauschen, Anlagencodes,
-Abgeschlossene Vorgänge, Dauerkontakt, Zielkonflikt, Unauffällig, Pausenstress) →
-Abschlusskalibrierung → Auswertung → Abspann.
-
-Jede Runde beginnt mit einem Titelband quer über den Bildschirm — Nummer,
-Name, und in den Runden 3 bis 6 die neue Regel. Es nimmt keine Klicks an
-(`pointer-events: none`), ist nach knapp zwei Sekunden wieder weg und damit
-längst verschwunden, bevor die erste Meldung einer Runde etwas verlangt.
-
-Wenn eine Entscheidung fällt, reagiert die Scheibe: ein grüner Schimmer am
-Rand für einen echten Code, ein roter mit einem Störstreifen für unnötige
-Arbeit, ein warmer Schweif für einen Ruhebonus. Das ist Betonung, keine
-Information — alles davon steht auch auf der Karte —, und bei reduzierter
-Bewegung entfällt es ganz.
-
-Die Abschlusskalibrierung ist **zehn Sekunden nichts tun.** Nach drei Sekunden
-erscheint eine Schaltfläche, nach fünf ändert sie ihre Beschriftung, nach sieben
-pulsiert sie. Ein Druck darauf setzt den Zähler zurück — ohne Abzug. Das ist
-Strafe genug.
-
----
-
-## Für Eingeweihte
-
-Das Spiel führt zu etwas, das draußen versteckt liegt — aber **im Universum der
-Kalibrierungsanlage gibt es das Hobby dahinter nicht.** Nichts im Spiel nennt
-es beim Namen oder benutzt seinen Jargon: kein Kürzel, kein Fachbegriff, kein
-Name für die Leute, die nichts davon wissen. Angedeutet wird es überall, und
-wer es kennt, erkennt es sofort; für alle anderen ist es einfach eine Kantine.
-`verify()` hält das fest — eine Meldung oder Dialogzeile, die das Hobby oder
-seine Begriffe ausspricht, meldet sich in der Konsole, und die Dialogleiste
-prüft dasselbe für jede Zeile, die tatsächlich gesprochen wird.
-
-**Der Zeuge (Runde 6).** Die eigentliche Pointe des ganzen Spiels — man lernt,
-wann man *nicht* reagiert — wird hier zur Situation, die jeder Eingeweihte
-kennt: Jemand, der nicht eingeweiht ist, kommt herein, und man tut so, als
-wäre nichts. Die Systemleiste sagt das in Worten
-(`ZEUGE IN DER KANTINE — NICHTS ANFASSEN`), ein Balken darunter läuft ab,
-solange er da ist, die Scheibe bekommt einen warmen Rand, und am Rechner geht
-er hinter dem Monitor durch den Raum. R-3MI dramatisiert („Ein Zeuge!“),
-V-TGM nicht („Someone getting coffee. Act natural."). Keine Schaltfläche
-verändert sich dabei: Eine, die sich selbst sperrt, würde dem Spieler das
-Warten abnehmen.
-
-Fair bleibt das, weil `verify()` es prüft: Die Regel wird gelehrt, bevor ein
-Zeuge kommt; ein Zeuge betritt die Kantine nie, während schon ein echter Code
-offen ist; ein Code, der während seines Besuchs erscheint, überlebt ihn
-immer um mindestens vier Sekunden; und kein Code läuft über das Rundenende
-hinaus. Beurteilt wird ab dem **Beginn** einer Handlung: Wer ein `H-NN` schon
-hält, wenn der Zeuge hereinkommt, ist nicht erwischt worden.
-
-**Ein zweiter Zeitvertreib, ohne Namen.** Neben den Pausenregelungen lag im
-Personalarchiv eine Mappe über irgendetwas mit Behältern, Logbüchern und dem
-Ehrgeiz, als Erster dort zu sein — die Anlage hat es unter Arbeit abgelegt und
-nie gesagt, was es ist. Zwischen den üblichen Fehlmeldungen tauchen auf: ein
-**neu gemeldeter Behälter**, zu dem noch niemand unterwegs ist, mit
-**[ SOFORT LOSFAHREN ]**; ein volles Logbuch; ein Gegenstand mit Reiseziel auf
-Tisch 3; eine springende Ortung; eine nasse Dose; und unter den Messwerten ein
-magnetischer Behälter unter Tisch 3, der nicht im Inventar steht. Alles Köder,
-nichts davon trägt einen Code.
-
-**Ein verschlüsselter Hinweis.** In Runde 1 schickt die Anlage einen Hinweis in
-der einfachsten Verschlüsselung, die es gibt (ROT13). Wer sie kennt, liest
-`AVPUGF GHA. QNF VFG QVR NHSTNOR.` im Vorbeigehen und lacht. Wer auf
-**[ ENTSCHLÜSSELN ]** drückt, erfährt dasselbe — „NICHTS TUN. DAS IST DIE
-AUFGABE." — auf die teure Art.
-
-**Der Protokollauszug.** Am Ende des Abspanns kopiert **[ AUSZUG KOPIEREN ]**
-einen fertigen Text zum Weitergeben: Bewertung, Stabilität, Fehler, Ruheserie,
-im Ton der Anlage. Er enthält **nie** die Zieldaten, und ein abgeschalteter
-Durchlauf verrät nicht, wie abgeschaltet wurde — solche Auszüge werden
-herumgereicht, und ein geheimes Ende, das in jedem zweiten erklärt wird, ist
-keins mehr. Lehnt der Browser die Zwischenablage ab, steht der Text markiert
-zum Selbstkopieren da.
-
-**Die Zieldaten im Quelltext** lassen sich verschleiern — siehe *Zieldaten*.
-
----
-
-## Verwandtschaft zu KA-II
-
-Pausenprotokoll übernimmt die Designsprache von *Die Kalibrierungsanlage II:
-Die Reaktivierung* — nicht als Annäherung, sondern als dieselben Werte:
-
-* die vollständige `:root`-Token-Palette aus KA-IIs `css/global.css`
-  (`--bg-deep #04080c`, `--accent-r3mi #2ecf62` grün, `--accent-vtgm #c0322c`
-  rot, `--accent-system`, `--accent-warn`, Text- und Rahmenstufen)
-* dieselben drei Schriften: Share Tech Mono, Rajdhani, Barlow
-* dieselbe Abstandsskala (4/8/16/32/64) und dieselben Übergangszeiten
-* `.bg-grid` / `.bg-scanlines` / `.bg-vignette`, die Systemleiste, das
-  Boot-Terminal, das Panel-Vokabular
-* die Dialogleiste mit den animierten SVG-Einheiten — R-3MI als einäugiger
-  Humanoid mit unruhigem Blick, V-TGM als Kugel mit Reagenzglas und ruhigem
-  Blick
-* die prozedurale Web-Audio-Architektur ohne Audiodateien
-* Reduced-Motion-, Fokus- und Speichermuster
-
-**Bewusst nicht übernommen:** Kapitelstruktur, Sektorkarte, Zugangsschleuse,
-Signalnischen, Kalibrierungsfragmente, portable Speichercodes, Gastfiguren, das
-Point-and-Click-Szenensystem — und die Mobil-Warnung, denn hier ist das Telefon
-eine vollwertige Plattform.
-
-**KA-II selbst wurde nicht verändert.**
-
----
-
-## Stabile Hitboxen
-
-In KA-IIs Kapitel 0 wurden die Ringtasten per `transform: translate(...)`
-positioniert, und der Pressed-State deklarierte `transform` erneut — was die
-Positionierung **ersetzte**. Die Schaltfläche sprang zwischen `pointerdown` und
-`pointerup` unter dem Zeiger weg, und der Klick ging mitunter verloren.
-
-Für dieses Projekt gilt deshalb ausnahmslos:
-
-> Ein Zustand (`:hover`, `:focus-visible`, `:active`, `.hit`) darf ein
-> interaktives Element niemals verschieben, skalieren oder anderweitig
-> transformieren. Nur eine innere Ebene reagiert.
-
-Jede Schaltfläche ist ein nacktes, fest dimensioniertes Klickziel. Rahmen,
-Hintergrund und Druckreaktion sitzen auf einem eingelassenen `::before` bei
-`z-index: -1` innerhalb eines eigenen Stacking-Kontexts (`isolation: isolate`).
-Die sichtbare Fläche darf sich stauchen; das Klickziel bewegt sich nicht.
-
-Das ist hier wichtiger als irgendwo sonst in der Reihe: Das ganze Spiel ist eine
-Entscheidung darüber, ob man eine Schaltfläche drückt. Ein verlorener Klick
-würde sich anfühlen, als würde das Spiel schummeln.
-
-Auch die Schaltfläche der Abschlusskalibrierung hat eine **feste** Breite, nicht
-nur eine Mindestbreite — ihre Beschriftung ändert sich, während der Spieler sie
-anstarrt.
-
-Dasselbe gilt für alles, was sich jetzt bewegt: Die Stabilitätszahl zuckt,
-die Ruheserie springt, die Figuren am Tisch zappeln, der Rang wird gestempelt,
-die Scheibe leuchtet auf — und nichts davon ist ein Klickziel oder enthält
-eins. Das Leuchten auf der Scheibe ist eine eigene Ebene über der Oberfläche;
-`.deck-screen` selbst wird nie animiert, weil sein `transform` alles
-zusammenhält, was im Monitor bleiben soll.
-
-Ein zweiter Fallstrick derselben Familie: Eine laufende CSS-Animation schlägt im
-Kaskadenrang eine normale Deklaration. Der pulsierende Köder verschluckte damit
-den Tastaturfokusring — ausgerechnet auf den Schaltflächen, bei denen das Spiel
-am meisten möchte, dass man vor der Entscheidung hinsieht. Fokus und Druck
-halten die Animation deshalb an, statt gegen sie anzutreten.
-
----
-
-## Wie die Zusage gehalten wird
-
-**Jede Schaltfläche einer offenen Meldung ist ohne Scrollen erreichbar.** Das
-ist keine Messung mehr, die zufällig gehalten hat, sondern eine Eigenschaft
-des Spiels:
-
-* Wie viele Meldungen gleichzeitig erscheinen dürfen, wird **gemessen** statt
-  geraten. Früher hing das an der Fensterbreite — nur ein Näherungswert, denn
-  die eigentliche Grenze ist, wie viel Platz die Meldungsspalte tatsächlich
-  unter sich hat. Ein 1024×768-Fenster war breit genug für drei Karten und
-  hatte Platz für eine.
-* Der Deckel bestimmt nur das **Tempo**. Die Zusage hält `trimToFit()`: Der
-  Stapel wird viermal pro Sekunde und nach jeder neuen Meldung geprüft und
-  gekürzt, sobald seine unterste Schaltfläche unter den Rand rutscht — etwa
-  weil die Regelkarte um eine Zeile gewachsen ist, die Dialogleiste
-  hochgefahren ist oder jemand das Fenster verkleinert hat.
-* Gekürzt wird nach Wert: zuerst **erledigte Karten** (die sind Quittungen),
-  dann Rauschen, ältestes zuerst. Ein echter Code wird **nie** entfernt — er
-  ist das, was das Kürzen schützt. Und die Reihenfolge wird nie zugunsten
-  echter Codes umsortiert: Position darf nichts verraten.
-
-* Neu gemessen wird nicht nur im Takt, sondern **sofort**, wenn sich der
-  Platz ändert: wenn die Dialogleiste hochfährt oder verschwindet
-  (`pp:space`) und wenn die Regelkarte eine Zeile dazubekommt. Vorher lag
-  zwischen einer solchen Änderung und der nächsten Prüfung bis zu eine
-  Viertelsekunde, in der eine Schaltfläche unter der Leiste stehen konnte.
-* Die Zeilen des Spielrasters sind so hoch wie ihr Inhalt
-  (`align-content: start`). Vorher verteilte das Raster die Resthöhe auf
-  seine Zeilen, und in den einspaltigen Layouts stand unter der Statusleiste
-  ein leeres Band — Platz, den die Meldungen brauchten.
-
-Gemessen über volle Sitzungen auf 360×640, 360×740, 390×844, 412×915,
-640×360, 740×360, 768×1024, 1024×768, 1280×720, 1366×768, 1440×900 und
-1920×1080: **keine einzige Schaltfläche unter dem Falz.** Auf 390×844 und
-360×640 zusätzlich mit vierfacher Abtastrate.
-
-**Telefon quer** (640×360) hat einen eigenen Aufbau. Der Monitor ist dort
-keine 350px hoch, und die gewöhnliche Telefonleiste ließ nach dem Hochfahren
-der Dialogleiste keinen Platz für auch nur eine Meldung mit Schaltfläche.
-Unterhalb von 420px Bildschirmhöhe fällt alles, woran der Spieler gemessen
-wird, auf zwei dünne Zeilen zusammen: Stabilität, Serie und Uhr in der
-einen, die Regeln in der anderen. Weichen muss nur Beiwerk —
-Panel-Überschriften, der Kopf der Meldungsspalte, das Banner —; jede Regel
-und jede Zahl bleibt. Die Dialogleiste wird dort ebenfalls flacher.
-
-Auf kurzen Fenstern weicht dafür der Raum: Unter 820px Höhe schrumpfen
-Sitzabstand und Tischband, damit der Monitor genug Platz behält — Spiel vor
-Kulisse.
+## Speicherung
+
+`localStorage`, Schlüssel `pp_state_v2`. Gespeichert werden: Fortschritt
+(Freigaben, gelesene Dokumente, Notizen, der Arbeitsstand jedes Rätsels —
+Formular, Kammern samt Rückgängig-Verlauf, Dienstplan, Lampen), angeforderte
+Hinweise, Freiwilliges, Erfolge, Einstellungen (Ton, Beschriftungen) und der
+letzte abgeschlossene Bescheid. Ein Neuladen setzt genau dort fort.
+
+* **Alte Spielstände** (`pp_state_v1`, das Achtrundenspiel) werden nie als
+  Fortschritt gelesen. Übernommen werden nur die Toneinstellung und die zwei
+  Erfolge, deren Bedeutung den Umbau überlebt hat: BITTE NICHT STÖREN und
+  SELBSTBEHERRSCHUNG. Der alte Schlüssel bleibt unangetastet.
+* **[ NEU BEGINNEN ]** fragt nach. Erfolge und bereits freigegebene Zieldaten
+  bleiben erhalten.
+* Ein Browser, der nichts speichert, wird einmal leise erwähnt; gespielt
+  werden kann trotzdem.
 
 ---
 
 ## Bedienung, Barrierefreiheit
 
-* Tastatur: alles per Tab erreichbar, deutlich sichtbarer Fokusring, `Enter` /
-  `Leertaste` lösen aus, `Esc` schließt Überlagerungen
-* Touch: Ziele mindestens 44 × 44 px, auf dem Telefon volle Breite,
-  `touch-action: manipulation`, keine Hover-Abhängigkeit
-* Keine Information ausschließlich über Farbe — ein echter Eingriff **schreibt**
-  seinen Code hin
-* `prefers-reduced-motion` schaltet Animationen ab; der Köder bleibt sichtbar
-  hervorgehoben, statt zu verschwinden
-* Zustandsänderungen laufen über eine `aria-live`-Region — auch das Kommen und
-  Gehen eines Zeugen und der Beginn jeder Runde
-* Überlagerungen (Hinweise, Erfolge) öffnen **oben**: Titel und
-  **[ SCHLIESSEN ]** stehen fest, nur der Inhalt dazwischen scrollt. Vorher
-  scrollte der Fokus auf den Schließen-Knopf die Karte nach unten, und ein
-  Telefon zeigte die Hinweise ab der Mitte. Beim Schließen geht der Fokus
-  zurück auf den Knopf, der die Überlagerung geöffnet hat
-* Abspann und Auswertung scrollen, wenn sie nicht auf den Bildschirm passen
-  (quergehaltenes Telefon); die Auswertung öffnet beim Rang, nicht beim Knopf
-* **[ ÜBERSPRINGEN ]** hält den Abspann wirklich an. Vorher liefen die noch
-  ausstehenden Takte weiter und überschrieben den übersprungenen Bildschirm —
-  wer zu den Koordinaten sprang, sah sie Sekunden später im
-  Sechs-Stunden-Countdown verschwinden
-* Auf Telefonen mit Notch oder runden Ecken hält der Monitor Abstand
-  (`env(safe-area-inset-*)`)
-* Ton ist optional und nie lösungsnotwendig
+* **Maus, Tastatur, Touch** — alles. Gegenstände, Formularfelder,
+  Dienstplanzellen und Lampen sind echte Schaltflächen mit Beschriftung.
+* **Sichtbarer Fokus** überall; Dialoge holen den Fokus hinein, halten Tab
+  darin, schließen mit Escape und geben den Fokus an den Auslöser zurück.
+  Escape im Raum öffnet das Menü, im Terminal geht es eine Ebene zurück.
+* **Nie nur Farbe:** Zustände stehen als Text oder Symbol da (✓/✗/✕/○,
+  BEANSTANDET, Schraffur, Zahlen).
+* **Ton ist optional.** Kein Rätsel braucht Klang; jede Rückmeldung ist auch
+  sichtbar. Dialogzeilen gehen vollständig an Screenreader (das
+  Schreibmaschinentippen ist nur optisch).
+* **Weniger Bewegung** (`prefers-reduced-motion`): keine Kamerafahrten,
+  kein Tippen, keine Pulse; der Lockknopf im Finale bleibt sichtbar markiert.
+* **Stabile Hitboxen:** Kein klickbares Element wird durch Hover, Fokus,
+  Druck oder Animation verschoben oder skaliert — reagiert wird nur auf
+  inneren Ebenen (`::before`, Ringe, Punkte). Auch das Hauptmenü blendet
+  seine Schaltflächen nur noch ein, statt sie hineingleiten zu lassen.
+* **Mobil ab 360 px**, Hoch- und Querformat, nichts erzwingt eine Richtung.
+  Dialoge und Nahansichten machen der Dialogleiste Platz, statt Bedienelemente
+  zu verdecken.
 
-Auf dem Telefon schrumpft der Kantinenrahmen auf 4 px: Die Spielfläche geht
-vor. Wie die Erreichbarkeits-Zusage gehalten wird, steht oben.
+---
 
-Die Reihenfolge der Meldungen wird dabei **nie** zugunsten echter Codes
-umsortiert. Position darf nichts verraten.
+## Kanon
+
+Die Kalibrierungsanlage hat ihre eigene Welt. Was das Spiel am Ende
+ausgibt, sind **Zieldaten** im Sinne dieser Welt — das Spiel erklärt nie,
+wozu man sie draußen verwenden könnte, und nennt keine Begriffe aus der
+echten Welt, die diese nicht kennt. R-3MI und V-TGM heißen R-3MI und V-TGM,
+niemals anders. Alles bleibt familienfreundlich.
+
+`js/canon.js` hält die Regeln an einer Stelle: Jede gesprochene Zeile wird
+zur Laufzeit geprüft (Probleme werden protokolliert, nie angezeigt), und
+`tests/verify.js` prüft jeden spielerseitigen Text im Repository dagegen.
 
 ---
 
 ## Ton
 
-Prozedurales Web Audio, keine Dateien. Ein globaler Schalter, der gemerkt wird.
+Prozedurales Web Audio wie in KA-II, keine Dateien außer der Musik: kurze
+Klänge für Papier, Tasten, Umfüllen, Ablauf, Brühen, Wasserkocher, Tasse,
+Lampen, Stempel. Das **KLONK** bleibt reserviert für Dinge, die sich im Raum
+physisch verändern (eine Freigabe, das Ausschalten des Monitors). Das
+Brummen der Anlage verstummt für die Abschlusskalibrierung.
 
-`KLONK` ist reserviert: etwas Physisches in der Anlage hat sich verändert — eine
-gesicherte Tasse, ein stabilisierter Stuhl, eine eingeblendete Regeltafel. Eine
-Schaltfläche, die nur den Bildschirm ändert, bekommt ein gewöhnliches Klicken.
-
-Der Stempel auf der Auswertung ist bewusst **kein** KLONK, sondern ein
-dumpfer, kurzer Schlag ohne Nachklang: Papier, nicht Anlage.
-
-Echte Eingriffe klingen anders als Fehlmeldungen (ein steigender Zweiklang
-gegen einen flachen Piepser). Das ist eine Zugabe, keine Voraussetzung — der
-Code steht auf der Karte.
-
-Die Abschlusskalibrierung wird **wirklich still.** Der Anlagenbrumm fährt
-herunter und es gibt sieben Sekunden lang nichts zu hören. Stille ist hier
-Spielmechanik.
+**Musik:** `assets/music/kantine-loop.mp3` — zum Wechseln ersetzen, der Code
+kennt nur diesen Pfad. Gedämpft im Menü (wie durch die Wand), offen in der
+Kantine, geduckt unter Dialog, still im Finale. Ohne Datei läuft das Spiel
+einfach ohne Musik.
 
 ---
 
 ## Aufbau
 
 ```
-index.html
-favicon.svg
-assets/
-  logo.png/.webp  das Logo, freigestellt
-  music/          der Loop
-css/
-  base.css        Tokens, Reset, Schaltflächensystem (stabile Hitboxen)
-  cafeteria.css   Kantine, Kamerafahrt, Anflug, Monitorrahmen
-  facility.css    Systemleiste, Boot, Panels, Dialogleiste, Einheiten, Toasts
-  game.css        Statusleiste, Meldungen, Abschlusskalibrierung, Auswertung
-  responsive.css  Breakpoints und Reduced Motion
-js/
-  audio.js        prozedurales Web Audio, Brumm, KLONK
-  music.js        Loop, Dämpfung, Ducking, Stille
-  boot.js         das BIOS auf dem kleinen Bildschirm, auf den Anflug abgestimmt
-  cafeteria.js    Kamerafahrt und Anflug
-  state.js        Einstellungen, kleiner Wiederaufnahmepunkt, Auszeichnungen
-  dialogue.js     R-3MI / V-TGM / SYSTEM, Gesichter, Figuren im Raum, Untertitel
-  events.js       Meldungsdaten, Rundenskripte, Fairness-, Zeugen- und Kanon-Prüfung
-  game.js         Rundenlauf, Bewertung, Ruheserie, Zeuge, die zehn Sekunden
-  power.js        der Netzschalter am Monitor
-  results.js      Auswertung, Rang, Auszeichnungen, Abspann, Protokollauszug, Zieldaten
-  zieldaten.js    Verschleierung der Zieldaten (Kodieren / Dekodieren)
-  app.js          Menü und Verdrahtung
-werkzeuge/
-  zieldaten.html  für den Betreiber: Koordinaten in einen PP1-Code verwandeln
+index.html            Raum, HUD, Terminal, Dialoge, Finale, Abspann
+css/base.css          KA-II-Tokens, Schaltflächensystem (stabile Hitboxen)
+css/facility.css      Anlagen-Chrom: Systemleiste, Dialogleiste, Overlays
+css/cafeteria.css     Kantine, Kamera, Hauptmenü, Monitor
+css/room.css          Gegenstände, HUD, Papier, Nahansichten, Einheiten
+css/game.css          Terminal-Oberfläche, Notizbuch, Hinweise, Finale, Bescheid, Abspann
+css/puzzles.css       die vier Rätsel
+css/responsive.css    kleine/kurze Bildschirme, weniger Bewegung
+js/canon.js           Kanonregeln (Begriffe, Namen, Ton)
+js/content.js         alle Dokumente, Gegenstände, Notizen, Ziele
+js/state.js           Speicherung v2, Übernahme aus v1
+js/story.js           der Ablauf: was Gegenstände tun, wer was sagt, Freigaben, Erfolge
+js/room.js            Hotspots, HUD, Untersuchen, Nahansicht, Ruheanzeige im Raum
+js/cafeteria.js       Kamera: Drift, Einführung, Umsehen, Fahrt ins Terminal und zurück
+js/terminal.js        Pausenfreigabe, Antrag, Meldungsarchiv
+js/puzzles/antrag.js       Rätsel 1 (Modell + Oberfläche)
+js/puzzles/kaffee.js       Rätsel 2
+js/puzzles/dienstplan.js   Rätsel 3
+js/puzzles/anzeige.js      Rätsel 4
+js/hints.js           Hinweisleitern
+js/notebook.js        Notizbuch
+js/finale.js          Endlich Ruhe — die zehn Sekunden
+js/results.js         Ränge, Erfolge, Bescheid, Abspann, Zieldaten, geheimes Ende
+js/power.js           Netzschalter (halten)
+js/dialogue.js        Dialogleiste, Porträts, Figuren
+js/audio.js, js/music.js, js/boot.js, js/zieldaten.js, js/app.js
+werkzeuge/zieldaten.html   Betreiberwerkzeug: Zieldaten verschleiern
+tests/verify.js       automatische Prüfung (Node)
 ```
 
-Keine Frameworks, kein Build-Schritt. `index.html` in einem Browser öffnen oder
-über GitHub Pages ausliefern.
+Jedes Rätselmodul trennt ein reines Modell (in Node ladbar) von seiner
+Oberfläche; die Tests prüfen das Modell, das auch das Spiel benutzt.
 
-## Speicherung
+---
 
-Ein `localStorage`-Schlüssel (`pp_state_v1`): Tonschalter, ein kleiner
-Wiederaufnahmepunkt auf Rundengrenze, die verdienten Auszeichnungen. Keine
-Verbindung zum KA-II-Spielstand. Ein Browser, der nichts speichert, wird
-erkannt, gemeldet und spielt normal weiter.
+## Tests
+
+```
+node tests/verify.js
+```
+
+Prüft aus den Spielmodulen selbst: Konsistenz und Eindeutigkeit des
+Antragsgitters, Erreichbarkeit und kürzeste Folge der Koffeinkalibrierung
+(keine Sackgassen), genau einen gültigen Dienstplan mit notwendigen Regeln,
+eindeutige und rein logisch lösbare Ruheanzeige, und den Kanon in allen
+spielerseitigen Texten.
+
+Zusätzlich wurde das Spiel in headless Chromium (Playwright) automatisch
+komplett durchgespielt — bei 1920×1080, 1366×768, 1280×720 (auch mit
+reduzierter Bewegung), 390×844, 360×640 und 740×360 — sowie gezielt geprüft:
+Fortsetzen nach Neuladen, Übernahme eines alten Spielstands, geheimes Ende
+(Fortschritt bleibt, keine Zieldaten), Hinweise und Notizbuch,
+Tastaturbedienung und Fokusrückgabe, Löschen mit Nachfrage, Wiederansehen von
+Abspann und Zieldaten, Zieldaten nicht vor der Freigabe im Dokument, keine
+verschobenen Schaltflächen.
+
+**Das ist automatische Prüfung, kein Spieltest.** Ob die Rätsel sich gut
+anfühlen, ob die Schwierigkeitswerte stimmen und ob der Humor trägt, muss ein
+echter Durchlauf mit Menschen zeigen. Nicht geprüft: echtes iOS-Safari und
+Firefox.
+
+---
 
 ## Figuren
 
-**R-3MI** spricht Deutsch, findet Pausen theoretisch gut und ist praktisch
-außerstande, eine zu machen. **V-TGM** spricht Englisch mit deutschem
-Untertitel, wartet deutlich besser ab und kommentiert trocken.
+**R-3MI** — die hochgewachsene Einheit mit Antenne und grünem Auge.
+Ausdrucksstark, ungeduldig, unnötig dramatisch, schnell genervt von der
+Bürokratie der Anlage, liebenswert. Trinkt Tee und versteht V-TGMs
+Kaffeebegeisterung nicht ganz.
 
-Die beiden sprechen sich **ausschließlich mit ihrer Bezeichnung** an — R-3MI
-und V-TGM, eigenes Universum, eigene Namen. Das ist nicht nur eine
-Schreibregel, sondern wird geprüft: `PPEvents.verify()` geht jede Dialogzeile
-der Ereignisdaten durch, und `PPDialogue.say()` prüft jede Zeile, die
-tatsächlich gesprochen wird, egal aus welcher Datei sie stammt. Ein
-Spitzname meldet sich in der Konsole.
-
-Keine Gäste. Keine Sprachaufnahmen. Keine Enthüllungen. Die Anlage hat aus
-irgendeinem Grund entschieden, dass auch Pausen kalibriert werden müssen — mehr
-passiert hier nicht.
+**V-TGM** — die kleinere, kugelförmige Einheit mit rotem Auge. Ruhig,
+klug, aufmerksam, praktisch, oft amüsiert über R-3MI, gelegentlich
+sarkastisch, immer zugewandt. Mit einer Ausnahme: Kaffee. Eine Kaffeemaschine
+im Kalibriermodus ist eines der wenigen Dinge, die sie aus der Ruhe bringen.
