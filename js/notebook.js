@@ -21,8 +21,6 @@ const PPNotebook = (() => {
     return String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   }
 
-  /* Paragraph rules shared with the inspect sheet: "§n Title. text"
-     becomes a heading, "— " a list item, CAPS terms are marked. */
   /* Capitalised official terms get marked. Done by hand rather than
      with a lookbehind, which older Safari cannot parse at all. */
   function markTerms(text, terms) {
@@ -36,11 +34,12 @@ const PPNotebook = (() => {
   }
 
   /* Paragraph rules shared with the inspect sheet: "§n Title. text"
-     becomes a heading, "— " a list item, CAPS terms are marked. */
-  function docBodyHTML(doc) {
+     becomes a heading, "— " a list item, CAPS terms are marked. A few
+     papers have something on the back. */
+  function docBodyHTML(doc, turned) {
     let html = '', list = [];
     const flush = () => { if (list.length) { html += `<ul class="doc-list">${list.join('')}</ul>`; list = []; } };
-    doc.body.forEach(p => {
+    (turned && doc.back ? doc.back : doc.body).forEach(p => {
       if (p.startsWith('— ')) { list.push(`<li>${markTerms(esc(p.slice(2)), doc.terms)}</li>`); return; }
       flush();
       const m = p.match(/^§(\d+)\s+([^.]+)\.\s*(.*)$/);
@@ -115,7 +114,7 @@ const PPNotebook = (() => {
         <button type="button" class="nb-docbtn" data-doc="${id}" aria-expanded="${open}">
           <span class="nb-doctitle">${esc(d.title)}</span><span class="nb-dockind">${esc(d.kind)}</span>
         </button>
-        ${open ? `<div class="nb-docbody doc-paper">${docBodyHTML(d)}</div>` : ''}
+        ${open ? `<div class="nb-docbody doc-paper">${docBodyHTML(d)}${d.back ? `<p class="doc-kind">Rückseite</p>${docBodyHTML(d, true)}` : ''}</div>` : ''}
       </div>`;
     }).join('')}</div>`;
     box.querySelectorAll('.nb-docbtn').forEach(b => b.addEventListener('click', () => {

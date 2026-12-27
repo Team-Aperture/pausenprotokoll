@@ -5,28 +5,41 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Die Kalibrierungsanlage: Pausenprotokoll — Ein Zusatzprotokoll von Team_Aperture. Erholung muss man sich verdienen.">
   <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0705">
   <title>Die Kalibrierungsanlage: Pausenprotokoll</title>
 
-  <!-- Same three typefaces as KA-II. The stacks in base.css fall back to
-       system mono / sans if the request never arrives, so the game is
-       readable offline; it simply looks less like the facility. -->
+  <!-- What a shared link looks like. These addresses have to be complete. -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:title" content="Die Kalibrierungsanlage: Pausenprotokoll">
+  <meta property="og:description" content="R-3MI will Tee. V-TGM braucht Kaffee. Die Anlage will zuerst einen Antrag. Ein kleines Rätselabenteuer von Team_Aperture.">
+  <meta property="og:url" content="https://team-aperture.github.io/pausenprotokoll/">
+  <meta property="og:image" content="https://team-aperture.github.io/pausenprotokoll/assets/vorschau.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@300;400;500;600;700&family=Barlow:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+  <!-- The series' three typefaces, from this folder (css/fonts.css). The
+       two that the menu is set in are fetched right away. -->
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/share-tech-mono-latin-400-normal.woff2">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/barlow-latin-300-normal.woff2">
 
   <link rel="preload" as="image" href="assets/logo.webp" type="image/webp"
         imagesrcset="assets/logo-900.webp 900w, assets/logo.webp 1400w"
         imagesizes="(max-width: 640px) 92vw, min(760px, 88vw)">
 
-  <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/facility.css">
-  <link rel="stylesheet" href="css/cafeteria.css">
-  <link rel="stylesheet" href="css/room.css">
-  <link rel="stylesheet" href="css/game.css">
-  <link rel="stylesheet" href="css/puzzles.css">
-  <link rel="stylesheet" href="css/responsive.css">
+  <!-- ?v=… is one and the same stamp on every file. Raise it with every
+       release, so that nobody gets old scripts with a new page. -->
+  <link rel="stylesheet" href="css/fonts.css?v=20261227a">
+  <link rel="stylesheet" href="css/base.css?v=20261227a">
+  <link rel="stylesheet" href="css/facility.css?v=20261227a">
+  <link rel="stylesheet" href="css/cafeteria.css?v=20261227a">
+  <link rel="stylesheet" href="css/room.css?v=20261227a">
+  <link rel="stylesheet" href="css/game.css?v=20261227a">
+  <link rel="stylesheet" href="css/puzzles.css?v=20261227a">
+  <link rel="stylesheet" href="css/responsive.css?v=20261227a">
 </head>
 <body>
 
@@ -65,7 +78,9 @@
           <div class="caf-lamp-cord"></div><div class="caf-lamp-shade"></div>
           <div class="caf-lamp-bulb"></div><div class="caf-lamp-cone"></div>
         </div>
-        <div class="caf-lamp-unit flicker" style="left:83%">
+        <!-- Maintenance has filed this one as a loose contact. room.js
+             knows better: it is a very regular loose contact. -->
+        <div class="caf-lamp-unit flicker" id="cafLampe3" style="left:83%">
           <div class="caf-lamp-cord"></div><div class="caf-lamp-shade"></div>
           <div class="caf-lamp-bulb"></div><div class="caf-lamp-cone"></div>
         </div>
@@ -120,45 +135,82 @@
             <!-- the two measuring chambers, visible through little windows -->
             <rect class="cp-glass" x="28" y="38" width="16" height="26" rx="2"/>
             <rect class="cp-glass" x="50" y="34" width="20" height="44" rx="2"/>
-            <rect class="cp-water" x="30" y="56" width="12" height="6"/>
-            <rect class="cp-water" x="52" y="62" width="16" height="14"/>
+            <rect class="cp-water" id="kmWinA" x="30" y="62" width="12" height="0"/>
+            <rect class="cp-water" id="kmWinB" x="52" y="76" width="16" height="0"/>
             <rect class="cp-steel2" x="80" y="40" width="30" height="7" rx="2"/>
             <rect class="cp-steel2" x="91" y="47" width="8" height="14"/>
             <rect class="cp-dark"   x="78" y="86" width="34" height="5" rx="1"/>
+            <!-- V-TGM's cup: black, red rim -->
+            <g class="cup-vtgm"><path d="M102 74 q6 1 5 5 t-6 3" fill="none" stroke="#17100b" stroke-width="2"/><rect fill="#17100b" x="88" y="71" width="15" height="15" rx="2"/><rect fill="#a33a2e" x="88" y="71" width="15" height="3" rx="1"/></g>
             <!-- kettle and the tea tin -->
             <path class="cp-steel" d="M176 94 L180 58 Q196 50 212 58 L216 94 Z"/>
             <path class="cp-edge" d="M214 64 Q228 70 216 86"/>
             <rect class="cp-dark" x="190" y="52" width="12" height="5" rx="2"/>
             <rect class="cp-green2" x="226" y="68" width="22" height="26" rx="3"/>
             <rect class="cp-cream" x="229" y="76" width="16" height="7" opacity=".8"/>
-            <!-- R-3MI's mug, waiting for its tea -->
-            <rect class="cp-green" x="150" y="74" width="16" height="20" rx="2"/>
+            <!-- R-3MI's mug, waiting for its tea: light, green rim -->
+            <g class="cup-r3mi"><path d="M150 78 q-7 1 -6 6 t7 4" fill="none" stroke="#cbb994" stroke-width="2.4"/><rect class="cp-cream" x="150" y="74" width="16" height="20" rx="2"/><rect fill="#2e8a4e" x="150" y="74" width="16" height="4" rx="1"/></g>
           </svg>
           <div class="caf-steam kettle-steam" style="left:76%;top:12%;width:10px;height:38px"><i></i><i></i><i></i></div>
         </div>
 
-        <!-- Tisch 2, the rest zone, with its two regulation chairs -->
-        <div class="caf-prop" id="cafTable" style="left:37.6%;top:50%;width:17.2%;height:36%">
+        <!-- the radio on its shelf. Nobody has ever plugged it in. Its scale has
+             nine lines and eight numbers: the first line has none. -->
+        <div class="caf-prop caf-radio" id="cafRadio" style="left:41%;top:32%;width:8.6%;height:15%">
+          <svg viewBox="0 0 150 98" preserveAspectRatio="none">
+            <path class="cp-wood" d="M20 73 h9 l-9 12z M121 73 h9 v12z"/>
+            <rect class="cp-wood2" x="0" y="66" width="150" height="7" rx="1.5"/>
+            <path d="M42 18 Q68 5 94 18" fill="none" stroke="#6b5f52" stroke-width="3.5"/>
+            <line x1="107" y1="19" x2="124" y2="-4" stroke="#8d8175" stroke-width="1.6"/>
+            <rect class="cp-wood3" x="16" y="17" width="104" height="49" rx="6"/>
+            <rect class="cp-wood2" x="19" y="20" width="98" height="43" rx="4"/>
+            <rect class="cp-dark" x="25" y="26" width="45" height="31" rx="2"/>
+            <g fill="#4a3420"><rect x="28" y="30" width="39" height="2"/><rect x="28" y="35" width="39" height="2"/><rect x="28" y="40" width="39" height="2"/><rect x="28" y="45" width="39" height="2"/><rect x="28" y="50" width="39" height="2"/></g>
+            <rect class="radio-dial" x="75" y="26" width="38" height="13" rx="1.5"/>
+            <path fill="#2a1c12" d="M78.0 28.4h1v4.8h-1zM82.0 28.4h1v4.8h-1zM86.0 28.4h1v4.8h-1zM90.0 28.4h1v4.8h-1zM94.0 28.4h1v4.8h-1zM98.0 28.4h1v4.8h-1zM102.0 28.4h1v4.8h-1zM106.0 28.4h1v4.8h-1zM110.0 28.4h1v4.8h-1zM81.6 34.8h1.8v2.2h-1.8zM85.6 34.8h1.8v2.2h-1.8zM89.6 34.8h1.8v2.2h-1.8zM93.6 34.8h1.8v2.2h-1.8zM97.6 34.8h1.8v2.2h-1.8zM101.6 34.8h1.8v2.2h-1.8zM105.6 34.8h1.8v2.2h-1.8zM109.6 34.8h1.8v2.2h-1.8z"/>
+            <rect class="radio-needle" id="radioNadel" x="77.7" y="26.5" width="1.6" height="12"/>
+            <circle class="cp-steel2" cx="81" cy="50.5" r="5"/><circle class="cp-steel2" cx="95" cy="50.5" r="5"/>
+            <rect class="cp-dark" x="80.3" y="46.3" width="1.4" height="4.6"/><rect class="cp-dark" x="94.3" y="46.3" width="1.4" height="4.6"/>
+            <circle fill="#17100b" cx="108" cy="50.5" r="5"/><circle class="radio-auge" cx="108" cy="50.5" r="3.8"/><circle class="radio-auge an" id="radioAuge" cx="108" cy="50.5" r="3.8"/><circle fill="#0c140f" cx="108" cy="50.5" r="1.2"/>
+            <!-- an empty socket, and the plug beside it -->
+            <rect class="cp-cream" x="128" y="80" width="17" height="17" rx="2" opacity=".62"/>
+            <circle class="cp-dark" cx="133.5" cy="88.5" r="1.4"/><circle class="cp-dark" cx="139.5" cy="88.5" r="1.4"/>
+            <path d="M119 56 C131 60 124 78 112 82" fill="none" stroke="#1a1109" stroke-width="2.2"/>
+            <g transform="rotate(24 108 85)"><rect class="cp-dark" x="102" y="80" width="11" height="9" rx="2"/><rect fill="#b9ae92" x="96" y="81.6" width="6" height="1.6"/><rect fill="#b9ae92" x="96" y="85.8" width="6" height="1.6"/></g>
+          </svg>
+        </div>
+
+        <!-- Tisch 2, the rest zone. The two regulation chairs are a layer of
+             their own: whoever sits on them sits behind the table. -->
+        <div class="caf-prop" id="cafChairs" style="left:37.6%;top:50%;width:17.2%;height:36%">
           <svg viewBox="0 0 180 180" preserveAspectRatio="none">
-            <!-- chair left -->
+            <rect class="cp-dark"  x="0" y="158" width="180" height="6" rx="3" opacity=".55"/>
             <rect class="cp-wood" x="4" y="40" width="9" height="78" rx="2"/>
             <rect class="cp-wood2" x="4" y="92" width="38" height="8" rx="2"/>
             <rect class="cp-wood" x="34" y="100" width="6" height="56"/><rect class="cp-wood" x="6" y="100" width="6" height="56"/>
-            <!-- chair right -->
             <rect class="cp-wood" x="167" y="40" width="9" height="78" rx="2"/>
             <rect class="cp-wood2" x="138" y="92" width="38" height="8" rx="2"/>
             <rect class="cp-wood" x="140" y="100" width="6" height="56"/><rect class="cp-wood" x="168" y="100" width="6" height="56"/>
-            <!-- table -->
+          </svg>
+        </div>
+        <div class="caf-prop" id="cafTable" style="left:37.6%;top:50%;width:17.2%;height:36%">
+          <svg viewBox="0 0 180 180" preserveAspectRatio="none">
             <rect class="cp-wood2" x="26" y="66" width="128" height="9" rx="3"/>
             <rect class="cp-wood"  x="40" y="75" width="7"  height="85"/>
             <rect class="cp-wood"  x="133" y="75" width="7" height="85"/>
             <rect class="cp-cream" x="80" y="56" width="20" height="10" rx="1" opacity=".85"/>
+            <!-- during the break: one with a green rim, one with a red one -->
+            <g class="tisch-tassen">
+              <path d="M52 55 q-5 1 -4 4 t5 3" fill="none" stroke="#cbb994" stroke-width="1.8"/><rect class="cp-cream" x="52" y="52" width="12" height="14" rx="1.5"/><rect fill="#2e8a4e" x="52" y="52" width="12" height="3" rx="1"/>
+              <path d="M128 55 q5 1 4 4 t-5 3" fill="none" stroke="#17100b" stroke-width="1.8"/><rect fill="#17100b" x="116" y="52" width="12" height="14" rx="1.5"/><rect fill="#a33a2e" x="116" y="52" width="12" height="3" rx="1"/>
+            </g>
             <!-- lost property, under the table -->
             <rect class="cp-wood3" x="62" y="132" width="44" height="26" rx="2"/>
             <rect class="cp-dark" x="62" y="132" width="44" height="5" opacity=".5"/>
             <rect class="cp-cream" x="72" y="142" width="24" height="7" opacity=".7"/>
-            <rect class="cp-dark"  x="0" y="158" width="180" height="6" rx="3" opacity=".55"/>
           </svg>
+          <div class="caf-steam tisch-dampf" style="left:31%;top:14%;width:8px;height:14%"><i></i><i></i><i></i></div>
+          <div class="caf-steam tisch-dampf" style="left:66.5%;top:14%;width:8px;height:14%"><i></i><i></i><i></i></div>
         </div>
 
         <!-- ════════════════════════════════════════════════════════
@@ -166,15 +218,18 @@
              the only cold-coloured object in the room.
              ════════════════════════════════════════════════════════ -->
         <div class="caf-terminal" id="cafTerminal" style="left:56.5%;top:30%;width:15%;height:31%">
-          <svg viewBox="0 0 180 200" style="position:absolute;inset:0;width:100%;height:100%">
-            <rect class="cp-wood2" x="-14" y="150" width="208" height="9" rx="3"/>
-            <rect class="cp-wood"  x="6"   y="159" width="8" height="41"/>
-            <rect class="cp-wood"  x="166" y="159" width="8" height="41"/>
+          <svg viewBox="0 0 180 200" preserveAspectRatio="none">
+            <rect class="cp-dark"  x="-10" y="318" width="200" height="8" rx="4" opacity=".5"/>
+            <rect class="cp-wood"  x="4"   y="158" width="9" height="164"/>
+            <rect class="cp-wood"  x="167" y="158" width="9" height="164"/>
+            <rect class="cp-wood"  x="13"  y="262" width="154" height="6"/>
+            <rect class="cp-wood2" x="-14" y="150" width="208" height="10" rx="3"/>
             <rect class="cp-steel"  x="8"  y="4"  width="164" height="128" rx="6"/>
-            <rect class="cp-steel2" x="12" y="8"  width="156" height="6"  rx="3"/>
+            <rect class="cp-steel2" x="12" y="7"  width="156" height="4"  rx="2"/>
             <rect class="cp-steel"  x="76" y="132" width="28" height="14"/>
             <rect class="cp-steel2" x="54" y="144" width="72" height="8" rx="3"/>
-            <circle class="cp-lamp" cx="26" cy="124" r="3"/>
+            <rect class="cp-steel2" x="130" y="122" width="34" height="4" rx="1.5"/>
+            <circle class="cp-lamp" cx="22" cy="124" r="3"/>
           </svg>
           <div class="caf-term-glow"></div>
           <div class="caf-term-screen" id="cafTermScreen">
@@ -186,22 +241,13 @@
           </div>
         </div>
 
-        <!-- the duty roster on the wall -->
+        <!-- the duty roster on the wall. room.js draws the breaks in, exactly
+             as they stand on the board, and the stamp once it is approved. -->
         <div class="caf-prop" style="left:73.8%;top:16.5%;width:11.4%;height:22.5%">
           <svg viewBox="0 0 130 100" preserveAspectRatio="none">
             <rect class="cp-steel2" x="0" y="0" width="130" height="100" rx="2"/>
             <rect fill="#e9e2cf" x="5" y="5" width="120" height="90"/>
-            <g stroke="#b9ae92" stroke-width="1">
-              <line x1="30" y1="10" x2="30" y2="90"/><line x1="48" y1="10" x2="48" y2="90"/><line x1="66" y1="10" x2="66" y2="90"/>
-              <line x1="84" y1="10" x2="84" y2="90"/><line x1="102" y1="10" x2="102" y2="90"/>
-              <line x1="10" y1="26" x2="120" y2="26"/><line x1="10" y1="42" x2="120" y2="42"/><line x1="10" y1="58" x2="120" y2="58"/><line x1="10" y1="74" x2="120" y2="74"/>
-            </g>
-            <rect fill="#2e8a4e" x="31" y="14" width="34" height="9" rx="1"/>
-            <rect fill="#a33a2e" x="31" y="30" width="34" height="9" rx="1"/>
-            <rect fill="#3a6b8a" x="67" y="46" width="34" height="9" rx="1"/>
-            <rect fill="#8a6b22" x="31" y="62" width="52" height="9" rx="1"/>
-            <rect fill="#6b5a8a" x="31" y="78" width="52" height="9" rx="1"/>
-            <g fill="#5a4a30"><rect x="11" y="15" width="14" height="6"/><rect x="11" y="31" width="14" height="6"/><rect x="11" y="47" width="14" height="6"/><rect x="11" y="63" width="14" height="6"/><rect x="11" y="79" width="14" height="6"/></g>
+            <g id="cafPlan"></g>
           </svg>
         </div>
 
@@ -212,12 +258,15 @@
         <!-- a plant that has outlived several protocols -->
         <div class="caf-prop" style="left:86.4%;top:44%;width:7%;height:26%">
           <svg viewBox="0 0 90 140" preserveAspectRatio="none">
+            <g class="pflanze-gruen">
             <path class="cp-green"  d="M45 78 C22 66 12 40 20 16 C36 26 46 50 45 78 Z"/>
             <path class="cp-green2" d="M45 80 C66 66 76 42 68 20 C52 30 44 52 45 80 Z"/>
             <path class="cp-green"  d="M45 84 C34 70 30 50 36 34 C46 46 50 66 45 84 Z" opacity=".8"/>
+            </g>
             <rect class="cp-wood2"  x="26" y="82" width="38" height="40" rx="3"/>
             <rect class="cp-wood3"  x="22" y="78" width="46" height="9"  rx="3"/>
             <rect class="cp-cream"  x="33" y="96" width="24" height="10" rx="1" opacity=".85"/>
+            <g class="pflanze-preis"><rect fill="#e6c25a" x="50" y="110" width="11" height="9" rx="1"/><text id="pflanzeGroesse" x="55.5" y="117.4" text-anchor="middle">S</text></g>
           </svg>
         </div>
 
@@ -238,16 +287,39 @@
 
         <!-- R-3MI and V-TGM. They stand by the terminal while there is
              paperwork, and sit at Tisch 2 once there is a break. -->
-        <div class="caf-crew crew-r3mi" id="crewR3mi" style="left:50.6%;top:42.5%;width:6.4%;height:18.5%">
-          <div class="crew-fig" data-crew="R-3MI"></div>
+        <div class="caf-crew crew-r3mi" id="crewR3mi" style="left:49.95%;width:8.2%">
+          <div class="crew-fig crew-stand" data-crew="R-3MI" data-whole></div>
+          <div class="crew-fig crew-sit" data-crew="R-3MI"></div>
           <div class="crew-cup tea" aria-hidden="true"><i></i><span class="crew-steam"><b></b><b></b></span></div>
         </div>
-        <div class="caf-crew crew-vtgm" id="crewVtgm" style="left:72.2%;top:43.5%;width:6.4%;height:17.5%">
-          <div class="crew-fig" data-crew="V-TGM"></div>
+        <div class="caf-crew crew-vtgm" id="crewVtgm" style="left:71.25%;width:8.2%">
+          <div class="crew-fig crew-stand" data-crew="V-TGM" data-whole></div>
+          <div class="crew-fig crew-sit" data-crew="V-TGM"></div>
           <div class="crew-cup coffee" aria-hidden="true"><i></i><span class="crew-steam"><b></b><b></b></span></div>
         </div>
 
         <div class="caf-motes" id="cafMotes"></div>
+
+        <!-- Months later: the room with the lights off. Only what comes
+             after this layer can still be seen in it. -->
+        <div class="caf-nacht"></div>
+        <div class="radio-schein" style="left:41%;top:32%;width:8.6%;height:15%">
+          <!-- the dial and the eye of #cafRadio again, lit; the needle on the first line -->
+          <svg viewBox="0 0 150 98" preserveAspectRatio="none">
+            <rect class="schein-skala" x="75" y="26" width="38" height="13" rx="1.5"/>
+            <path fill="#3a2414" d="M78.0 28.4h1v4.8h-1zM82.0 28.4h1v4.8h-1zM86.0 28.4h1v4.8h-1zM90.0 28.4h1v4.8h-1zM94.0 28.4h1v4.8h-1zM98.0 28.4h1v4.8h-1zM102.0 28.4h1v4.8h-1zM106.0 28.4h1v4.8h-1zM110.0 28.4h1v4.8h-1zM81.6 34.8h1.8v2.2h-1.8zM85.6 34.8h1.8v2.2h-1.8zM89.6 34.8h1.8v2.2h-1.8zM93.6 34.8h1.8v2.2h-1.8zM97.6 34.8h1.8v2.2h-1.8zM101.6 34.8h1.8v2.2h-1.8zM105.6 34.8h1.8v2.2h-1.8zM109.6 34.8h1.8v2.2h-1.8z"/>
+            <rect fill="#8a2f22" x="77.7" y="26.5" width="1.6" height="12"/>
+            <circle class="schein-auge" id="scheinAuge" cx="108" cy="50.5" r="3.8"/><circle fill="#0c140f" cx="108" cy="50.5" r="1.2"/>
+          </svg>
+        </div>
+        <div class="caf-prop caf-zaehler" style="left:93.8%;top:11.2%;width:5.8%;height:6.4%">
+          <svg viewBox="0 0 104 42">
+            <rect class="cp-steel" x="0" y="0" width="104" height="42" rx="4"/>
+            <rect class="cp-screen" x="4" y="4" width="96" height="34" rx="2"/>
+            <text class="zl-wort" x="10" y="25">ANWESEND</text>
+            <text class="zl-zahl" id="cafAnwesend" x="82" y="31" text-anchor="middle">3</text>
+          </svg>
+        </div>
         </div><!-- /.caf-scenery -->
 
         <!-- The things that can be used. Built by room.js from content.js. -->
@@ -291,9 +363,13 @@
 
     <p class="caf-tag">Kantine // Sektor 7C // Erholung muss man sich verdienen</p>
 
+    <div class="caf-progress hidden" id="cafProgress"></div>
+
     <div class="caf-actions" id="cafActions"></div>
 
     <button class="caf-btn small js-audio" id="audioToggleMenu" type="button" aria-pressed="false">[ TON: AN ]</button>
+
+    <p class="caf-release">Ein Zusatzprotokoll von Team_Aperture</p>
 
     <p class="caf-note hidden" id="persistNote">
       Hinweis: Dieser Browser speichert nichts. Der Fortschritt geht beim
@@ -413,7 +489,7 @@
 
   <div class="overlay-panel hidden" id="hintPane" role="dialog" aria-modal="true" aria-labelledby="hintTitle">
     <div class="overlay-card">
-      <h2 class="overlay-title" id="hintTitle">HINWEIS</h2>
+      <h2 class="overlay-title" id="hintTitle">HINWEIS<span class="hint-sig" id="hintSignal"></span></h2>
       <p class="sys-text" id="hintFor"></p>
       <div class="overlay-content" id="hintContent"></div>
       <div class="hint-actions">
@@ -429,6 +505,7 @@
       <div class="pm-list">
         <button class="ka-btn" id="pmResume" type="button">[ WEITER ]</button>
         <button class="ka-btn js-audio" id="pmAudio" type="button" aria-pressed="false">[ TON: AN ]</button>
+        <button class="ka-btn js-music" id="pmMusic" type="button" aria-pressed="true">[ MUSIK: AN ]</button>
         <button class="ka-btn" id="pmLabels" type="button" aria-pressed="false">[ BESCHRIFTUNGEN: AUS ]</button>
         <button class="ka-btn" id="pmAwards" type="button">[ ERFOLGE ]</button>
         <button class="ka-btn" id="pmTitle" type="button">[ HAUPTMENÜ ]</button>
@@ -465,7 +542,7 @@
   <!-- ════════════════════════════════════════════════════════════
        ENDLICH RUHE — ten seconds of nothing, earned.
        ════════════════════════════════════════════════════════════ -->
-  <div class="finale hidden" id="finale" aria-labelledby="finaleTask">
+  <div class="finale hidden" id="finale" tabindex="-1" role="region" aria-labelledby="finaleTask">
     <div class="final-label">Abschlusskalibrierung</div>
     <div class="final-task" id="finaleTask">NICHTS TUN</div>
     <div class="final-clock" id="finalClock">00:10</div>
@@ -484,7 +561,17 @@
   <div class="ending hidden" id="ending">
     <div id="endingLines" class="ending-lines"></div>
   </div>
-  <button class="ka-btn small boot-skip hidden" id="endSkip" type="button" style="opacity:1;pointer-events:auto">[ ÜBERSPRINGEN ]</button>
+  <!-- What happens in this room a few months later. Played once on the
+       way out, and again from the menu. -->
+  <div class="stinger hidden" id="stinger">
+    <div class="st-rows" id="stRows"></div>
+    <div class="st-final" id="stFinal"></div>
+    <button class="caf-btn small st-exit hidden" id="stExit" type="button">[ WEITER ]</button>
+  </div>
+  <button class="ka-btn small hidden" id="endSkip" type="button">[ ÜBERSPRINGEN ]</button>
+
+  <!-- One card per award, one at a time, and never over a conversation. -->
+  <div class="award-toasts" id="awardToasts" aria-hidden="true"></div>
 
   <!-- ════════════════════════════════════════════════════════════
        DIALOGUE — in the room, never in the monitor. R-3MI and V-TGM
@@ -504,28 +591,31 @@
   </div>
 
   <!-- ── SCRIPTS ─────────────────────────────────────────────── -->
-  <script src="js/canon.js"></script>
-  <script src="js/audio.js"></script>
-  <script src="js/music.js"></script>
-  <script src="js/boot.js"></script>
-  <script src="js/state.js"></script>
-  <script src="js/content.js"></script>
-  <script src="js/dialogue.js"></script>
-  <script src="js/zieldaten.js"></script>
-  <script src="js/puzzles/antrag.js"></script>
-  <script src="js/puzzles/kaffee.js"></script>
-  <script src="js/puzzles/dienstplan.js"></script>
-  <script src="js/puzzles/anzeige.js"></script>
-  <script src="js/hints.js"></script>
-  <script src="js/notebook.js"></script>
-  <script src="js/results.js"></script>
-  <script src="js/cafeteria.js"></script>
-  <script src="js/room.js"></script>
-  <script src="js/terminal.js"></script>
-  <script src="js/finale.js"></script>
-  <script src="js/power.js"></script>
-  <script src="js/story.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/canon.js?v=20261227a"></script>
+  <script src="js/audio.js?v=20261227a"></script>
+  <script src="js/signal.js?v=20261227a"></script>
+  <script src="js/music.js?v=20261227a"></script>
+  <script src="js/boot.js?v=20261227a"></script>
+  <script src="js/state.js?v=20261227a"></script>
+  <script src="js/content.js?v=20261227a"></script>
+  <script src="js/dialogue.js?v=20261227a"></script>
+  <script src="js/zieldaten.js?v=20261227a"></script>
+  <script src="js/puzzles/antrag.js?v=20261227a"></script>
+  <script src="js/puzzles/kaffee.js?v=20261227a"></script>
+  <script src="js/puzzles/dienstplan.js?v=20261227a"></script>
+  <script src="js/puzzles/anzeige.js?v=20261227a"></script>
+  <script src="js/hints.js?v=20261227a"></script>
+  <script src="js/notebook.js?v=20261227a"></script>
+  <script src="js/results.js?v=20261227a"></script>
+  <script src="js/toasts.js?v=20261227a"></script>
+  <script src="js/cafeteria.js?v=20261227a"></script>
+  <script src="js/room.js?v=20261227a"></script>
+  <script src="js/terminal.js?v=20261227a"></script>
+  <script src="js/finale.js?v=20261227a"></script>
+  <script src="js/stinger.js?v=20261227a"></script>
+  <script src="js/power.js?v=20261227a"></script>
+  <script src="js/story.js?v=20261227a"></script>
+  <script src="js/app.js?v=20261227a"></script>
 
 </body>
 </html>

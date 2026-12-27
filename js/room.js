@@ -40,6 +40,8 @@ const PPRoom = (() => {
       b.dataset.id = id;
       const [l, t, w, h] = o.pos;
       b.style.cssText = `left:${l}%;top:${t}%;width:${w}%;height:${h}%`;
+      // The mark sits on the thing itself, not on the corner of its hit area.
+      if (o.dot) { b.style.setProperty('--dot-x', o.dot[0] + '%'); b.style.setProperty('--dot-y', o.dot[1] + '%'); }
       b.setAttribute('aria-label', o.label);
       b.innerHTML = `<span class="hs-ring" aria-hidden="true"></span>`
         + `<span class="hs-label" aria-hidden="true">${o.label}</span>`
@@ -48,7 +50,10 @@ const PPRoom = (() => {
         if (PPCafeteria.justDragged()) return;
         if (onUse) onUse(id, b);
       });
-      b.addEventListener('focus', () => PPCafeteria.reveal(b));
+      // For the keyboard: bring whatever has the focus into view. Never
+      // while something is being pressed — a mouse press focuses too, and
+      // the object would slide away under it.
+      b.addEventListener('focus', () => { if (!PPCafeteria.pressing()) PPCafeteria.reveal(b); });
       box.appendChild(b);
     });
     paintHotspots();
@@ -87,7 +92,7 @@ const PPRoom = (() => {
      opts: { title, kind, html, docs: [docId], actions: [{label, cls,
              onClick, id}], onRead(docId), onClose } */
   function inspect(opts) {
-    sheetCtx = { ...opts, docIndex: 0 };
+    sheetCtx = { ...opts, docIndex: 0, turned: false };
     const docs = opts.docs || [];
     if (docs.length) {
       const firstUnread = docs.findIndex(d => !PPState.seen('doc:' + d));
@@ -115,15 +120,25 @@ const PPRoom = (() => {
       html += `<article class="doc-paper" aria-label="${d.title}">
         <div class="doc-kind">${d.kind}</div>
         <h3 class="doc-title">${d.title}</h3>
-        ${PPNotebook.docBodyHTML(d)}
+        ${PPNotebook.docBodyHTML(d, c.turned)}
+        ${d.back ? `<button type="button" class="doc-turn" id="docTurn">[ ${c.turned ? 'ZUR VORDERSEITE' : 'UMDREHEN'} ]</button>` : ''}
         <div class="doc-filed">Im Notizbuch abgelegt.</div>
       </article>`;
       if (c.onRead) c.onRead(id);
     }
     body.innerHTML = html;
     body.scrollTop = 0;
+    body.querySelector('#docTurn')?.addEventListener('click', () => {
+      sheetCtx.turned = !sheetCtx.turned;
+      try { PPAudio.paper(); } catch (_) {}
+      paintSheet();
+      const again = document.getElementById('docTurn');
+      if (again) { again.focus({ preventScroll: true }); again.scrollIntoView({ block: 'nearest' }); }
+      if (sheetCtx.turned && c.onTurn) c.onTurn(docs[c.docIndex]);
+    });
     body.querySelectorAll('.sheet-doctab').forEach(b => b.addEventListener('click', () => {
       sheetCtx.docIndex = +b.dataset.i;
+      sheetCtx.turned = false;
       paintSheet();
       document.querySelector(`.sheet-doctab[data-i="${b.dataset.i}"]`)?.focus({ preventScroll: true });
     }));
@@ -203,19 +218,124 @@ const PPRoom = (() => {
     if (!reduced()) noiseTimer = setInterval(noise, 900);
   }
 
-  /* ─── THE UNITS ─────────────────────────────────────────────────
-     Mugs appear when there is something in them; at the end both sit
-     down at Tisch 2. */
-  function paintCrew(f) {
-    const r = document.getElementById('crewR3mi'), v = document.getElementById('crewVtgm');
-    r.classList.toggle('has-cup', !!f.tee);
-    v.classList.toggle('has-cup', !!f.kaffee);
-    document.body.classList.toggle('kaffee-done', !!f.kaffee);
-    const seated = !!f.fertig;
-    document.body.classList.toggle('break-on', seated);
-    document.querySelector('.kettle-steam')?.classList.toggle('on', !!f.tee && !f.fertig);
+  /* ─── THE ROOM KEEPS UP ─────────────────────────────────────────
+     Everything that was changed in a close-up looks changed from across
+     the room as well: the breaks on the roster, the water in the two
+     little windows, the cups, the plant, the plug. Called on every
+     refresh; cheap enough not to be clever about it. */
+  const PLAN_COLOURS = ['#2e8a4e', '#a33a2e', '#3a6b8a', '#8a6b22', '#6b5a8a'];
+  function paintPlan(approved) {
+    const g = document.getElementById('cafPlan');
+    if (!g) return;
+    const D = PPDienstplan, saved = PPState.puzzle('dienstplan') || {};
+    const starts = Array.isArray(saved.starts) && saved.starts.length === D.UNITS.length ? saved.starts : D.PROPOSAL;
+    const X = 30, W = 13, Y = 11, H = 16;
+    let h = '<g stroke="#b9ae92" stroke-width="1">';
+    for (let t = 0; t <= D.SLOTS; t++) h += `<line x1="${X + t * W}" y1="9" x2="${X + t * W}" y2="91"/>`;
+    for (let i = 1; i < D.UNITS.length; i++) h += `<line x1="9" y1="${Y + i * H - 1}" x2="121" y2="${Y + i * H - 1}"/>`;
+    h += '</g>';
+    D.UNITS.forEach((u, i) => {
+      h += `<rect fill="#5a4a30" x="10" y="${Y + i * H + 4}" width="15" height="6"/>`
+        +  `<rect fill="${PLAN_COLOURS[i]}" x="${X + starts[i] * W + 1}" y="${Y + i * H + 2}" width="${u.len * W - 2}" height="10" rx="1"/>`;
+    });
+    if (approved) h += '<g class="plan-stempel" transform="rotate(-13 88 74)"><rect x="60" y="64" width="56" height="19" rx="2.5"/><text x="88" y="77.6" text-anchor="middle">GENEHMIGT</text></g>';
+    g.innerHTML = h;
+  }
+  function paintMachine() {
+    const k = PPState.puzzle('kaffee') || {}, C = PPKaffee.CAP;
+    [['kmWinA', k.a, C.a, 62, 22], ['kmWinB', k.b, C.b, 76, 40]].forEach(([id, v, cap, base, room]) => {
+      const r = document.getElementById(id);
+      const h = Math.max(0, Math.min(1, (Number(v) || 0) / cap)) * room;
+      r.setAttribute('height', h.toFixed(1)); r.setAttribute('y', (base - h).toFixed(1));
+    });
+  }
+
+  /* `onBreak`: the two of them are at the table already, although the ten
+     seconds that make it official are still to come. */
+  function paintRoom(f, onBreak) {
+    const b = document.body.classList;
+    const seated = !!(f.fertig || onBreak);
+    b.toggle('break-on', seated);
+    b.toggle('kaffee-done', !!f.kaffee);
+    b.toggle('tee-done', !!f.tee);
+    b.toggle('cup-set', !!f.cup && !f.kaffee);
+    b.toggle('pflanze-gross', !!f.gegossen);
+    document.getElementById('radioNadel').style.transform = `translateX(${needle(f) * 4}px)`;
+    document.getElementById('crewR3mi').classList.toggle('has-cup', !!f.tee);
+    document.getElementById('crewVtgm').classList.toggle('has-cup', !!f.kaffee);
+    document.getElementById('pflanzeGroesse').textContent = f.gegossen ? 'M' : 'S';
+    document.querySelector('.kettle-steam')?.classList.toggle('on', !!f.tee && !seated);
     const idle = document.getElementById('cafTermIdleSub');
-    if (idle) idle.textContent = f.fertig ? 'PAUSE LÄUFT' : f.antrag ? 'ANTRAG GENEHMIGT' : 'ANTRAG ERFORDERLICH';
+    if (idle) idle.textContent = seated ? 'PAUSE LÄUFT'
+      : f.antrag && f.kaffee && f.dienstplan && f.anzeige ? 'PAUSE FREIGEGEBEN'
+      : f.antrag ? 'ANTRAG GENEHMIGT' : 'ANTRAG ERFORDERLICH';
+    paintPlan(!!f.dienstplan);
+    paintMachine();
+    paintAnzeige(!!f.anzeige);
+  }
+
+  /* ─── THE RADIO ─────────────────────────────────────────────────
+     It has no plug in the wall and no button that does anything, and no
+     line in this game explains it. Two things happen to it anyway:
+
+     The needle starts on 5 and stands one number lower after every
+     approval; once the break has been taken it is on the line without a
+     number. Nobody ever sees it move.
+
+     The green eye answers [ HINWEIS ]: the next time the radio is in view
+     and nothing else is going on, it repeats the six tones. Silently. */
+  const APPROVALS = ['antrag', 'kaffee', 'dienstplan', 'anzeige'];
+  function needle(f) { return f.fertig ? 0 : 5 - APPROVALS.filter(k => f[k]).length; }
+
+  let echoTimer = null;
+  function echo(on) {
+    clearInterval(echoTimer);
+    echoTimer = null;
+    if (on === false) return;
+    let quiet = 0;
+    echoTimer = setInterval(() => {
+      quiet = radioInView() ? quiet + 1 : 0;
+      if (quiet < 4) return;
+      echo(false);
+      const eye = document.getElementById('radioAuge');
+      if (!eye.animate) return;
+      if (reduced()) { eye.animate([{ opacity: 0 }, { opacity: .9 }, { opacity: 0 }], { duration: 3500, easing: 'ease-in-out' }); return; }
+      PPSignal.play({ pace: 1, vol: 0, onPulse: () => eye.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-in' }) });
+    }, 350);
+  }
+  function radioInView() {
+    if (PPCafeteria.getMode() !== 'explore' || PPApp.modalOpen() || PPDialogue.isBusy()
+        || document.body.classList.contains('layer-open')) return false;
+    const r = document.getElementById('cafRadio').getBoundingClientRect();
+    return r.left > 0 && r.right < window.innerWidth;
+  }
+
+  /* ─── THE LAMP BY THE DOOR ──────────────────────────────────────
+     A loose contact, according to maintenance. It goes short, short,
+     short, short; short, long; and so on, in a very regular way, and
+     starts again after a while. Slow and never fully dark, so that it
+     bothers nobody's eyes; still for anyone who asked for less motion. */
+  const GREETING = ['....', '.-', '.-..', '.-..', '---'];
+  let lampTimer = null;
+  function startLamp() {
+    const lamp = document.getElementById('cafLampe3');
+    clearTimeout(lampTimer);
+    if (!lamp || reduced()) return;
+    const U = 250;                                  // ms per beat
+    const beats = [];                               // [on, length]
+    GREETING.forEach((letter, i) => {
+      if (i) beats.push([false, 3]);
+      [...letter].forEach((c, k) => { if (k) beats.push([false, 1]); beats.push([true, c === '-' ? 3 : 1]); });
+    });
+    beats.push([false, 26]);
+    let n = 0;
+    const next = () => {
+      const [on, len] = beats[n];
+      lamp.classList.toggle('an', on);
+      n = (n + 1) % beats.length;
+      lampTimer = setTimeout(next, len * U);
+    };
+    next();
   }
 
   function setMood(unit, mood) {
@@ -231,7 +351,7 @@ const PPRoom = (() => {
     showHud, setGoal, toast,
     inspect, refreshSheet, closeSheet,
     closeup, closeupOpen, closeCloseup,
-    paintAnzeige, paintCrew, setMood,
+    paintRoom, needle, echo, startLamp, GREETING, setMood,
     sheetOpen: () => !!sheetCtx,
   };
 })();

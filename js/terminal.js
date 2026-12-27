@@ -136,8 +136,8 @@ const PPTerminal = (() => {
         }).join('')}
       </ol>
       <div class="hub-final">
-        <button type="button" class="ka-btn go hub-go hub-begin" id="hubBegin" ${allDone && !f.fertig ? '' : 'disabled'}>[ PAUSE BEGINNEN ]</button>
-        <p class="hub-finalnote">${f.fertig ? 'Diese Pause wurde bereits genommen. Die Anlage gewährt keine zweite.'
+        <button type="button" class="ka-btn go hub-go hub-begin" id="hubBegin" ${allDone ? '' : 'disabled'}>${f.fertig ? '[ NACHKALIBRIERUNG ]' : '[ PAUSE BEGINNEN ]'}</button>
+        <p class="hub-finalnote">${f.fertig ? 'Diese Pause wurde bereits genommen, eine zweite gewährt die Anlage nicht. Zulässig ist eine Nachkalibrierung: die zehn Sekunden noch einmal. Es zählt der bessere Versuch.'
           : allDone ? 'Alle Voraussetzungen erfüllt. Routineanfragen werden zurückgehalten.'
           : 'Verfügbar, sobald alle vier Voraussetzungen erfüllt sind.'}</p>
       </div>
@@ -156,7 +156,9 @@ const PPTerminal = (() => {
     ['H-02', 'DRUCKAUSGLEICH HALTEN', 'ARCHIVIERT'],
     ['W-07', 'WIDERRUF VON N-07', 'KEIN EINGRIFF'],
     ['SOZIAL', 'V-TGM HAT GEBLINZELT', 'INFORMATIV'],
-    ['ZEUGE', 'JEMAND IN DER KANTINE', 'ARCHIVIERT'],
+    ['L-09', 'DIE LÜFTUNG GRÜSST ZURÜCK', 'GUT ERZOGEN'],
+    ['S-03', 'IN FLÜGEL C BRENNT LICHT', 'NIE NACHGEFRAGT'],
+    ['K-00', 'KEINE MELDUNG AUF KANAL 0', 'KANAL 0 GIBT ES NICHT'],
     ['N-07', 'KAFFEE NACHFÜLLEN', 'NIE BEARBEITET'],
   ];
   function paintArchive() {
@@ -175,8 +177,10 @@ const PPTerminal = (() => {
   }
 
   function refresh() {
-    if (!open) return;
-    if (view === 'hub') paintHub();
+    if (!open || view !== 'hub') return;
+    const at = document.activeElement && document.activeElement.closest && document.activeElement.closest('#termHub') ? document.activeElement.id : null;
+    paintHub();
+    if (at) { try { document.getElementById(at).focus({ preventScroll: true }); } catch (_) {} }
   }
 
   /* Back to the main menu from inside the terminal: no camera move,

@@ -119,7 +119,7 @@ const PPAnzeige = (() => {
   /* ── UI ─────────────────────────────────────────────────────── */
   let host = null, api = null;
   let cells = new Array(N * N).fill(0), mode = 1, undoStack = [], wrong = false, done = false, focusIdx = 0;
-  let stroke = null, painted = false;
+  let stroke = null, pointer = '';
 
   function mount(container, apiIn) {
     host = container; api = apiIn;
@@ -217,9 +217,12 @@ const PPAnzeige = (() => {
     board.addEventListener('pointerdown', onDown);
     board.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
     board.querySelectorAll('.ra-cell').forEach(b => {
       b.addEventListener('click', onClick);
       b.addEventListener('keydown', onKey);
+      // some browsers still send a click when the space bar comes up again
+      b.addEventListener('keyup', e => { if (e.key === ' ') e.preventDefault(); });
     });
   }
 
@@ -233,23 +236,24 @@ const PPAnzeige = (() => {
     return true;
   }
 
-  /* Mouse and pen can paint a stroke across several lamps; touch taps
-     one lamp at a time (dragging on a phone scrolls the panel). */
+  /* Mouse and pen can paint a stroke across several lamps, starting the
+     moment they press. A finger only ever taps, and a tap is a click: a
+     finger that lands on the board to scroll the panel must not switch
+     a lamp on in passing. */
   function onDown(e) {
+    pointer = e.pointerType || 'mouse';
     const cell = e.target.closest('.ra-cell');
-    if (!cell || done) return;
-    painted = true;
+    if (!cell || done || pointer === 'touch' || e.button > 0) return;
     const i = +cell.dataset.i;
     stroke = [];
     stroke.value = target(i);
-    stroke.drag = e.pointerType !== 'touch';
     setCell(i, stroke.value);
     focusIdx = i;
     paint();
     try { PPAudio.lamp(stroke.value); } catch (_) {}
   }
   function onMove(e) {
-    if (!stroke || !stroke.drag || !(e.buttons & 1)) return;
+    if (!stroke || !(e.buttons & 1)) return;
     const el = document.elementFromPoint(e.clientX, e.clientY);
     const cell = el && el.closest && el.closest('.ra-cell');
     if (!cell || !host.contains(cell)) return;
@@ -260,15 +264,18 @@ const PPAnzeige = (() => {
     if (stroke.length) { undoStack.push(stroke); persist(); check(); }
     stroke = null;
   }
-  // Assistive technology clicks without pointer events.
+  /* A finger, or assistive technology (which clicks without a pointer:
+     detail is 0). A mouse click has already been drawn by the stroke. */
   function onClick(e) {
-    if (painted) { painted = false; return; }
-    if (done) return;
+    if (done || (e.detail !== 0 && pointer !== 'touch')) return;
     const i = +e.currentTarget.dataset.i;
-    stroke = []; setCell(i, target(i));
+    const v = target(i);
+    stroke = []; setCell(i, v);
     if (stroke.length) undoStack.push(stroke);
     stroke = null;
+    focusIdx = i;
     persist(); paint(); check();
+    try { PPAudio.lamp(v); } catch (_) {}
   }
 
   function onKey(e) {
@@ -339,6 +346,7 @@ const PPAnzeige = (() => {
     if (done || !undoStack.length) return;
     const s = undoStack.pop();
     for (let k = s.length - 1; k >= 0; k--) cells[s[k].i] = s[k].prev;
+    if (cells.some((v, i) => v === 1 && !SOL[Math.floor(i / N)][i % N])) wrong = true;
     persist(); paint();
   }
   function clearAll() {
@@ -347,11 +355,14 @@ const PPAnzeige = (() => {
     cells.forEach((v, i) => { if (v) s.push({ i, prev: v }); });
     undoStack.push(s);
     cells = new Array(N * N).fill(0);
+    wrong = false;                 // a clean board is a clean start
     persist(); paint();
   }
 
   function unmount() {
     window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onUp);
+    stroke = null;
     host = null; api = null;
   }
 

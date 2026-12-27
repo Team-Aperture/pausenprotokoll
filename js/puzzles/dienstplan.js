@@ -90,8 +90,14 @@ const PPDienstplan = (() => {
     return out;
   }
 
-  /* ── UI ─────────────────────────────────────────────────────── */
+  /* ── UI ───────────────────────────────────────────────────────
+     The board is built once and then only repainted: its buttons stay
+     the same elements for as long as the puzzle is open. That keeps the
+     keyboard focus where it is, and it is what lets a pause be pushed
+     along under a finger without the thing being pushed vanishing. */
   let host = null, api = null, starts = PROPOSAL.slice(), sel = 0, done = false, rulesSeen = false;
+  let push = null;               // a pause being pushed: { i, x, from, step, id, moved }
+  let pushedAt = -1000;
 
   function mount(container, apiIn) {
     host = container; api = apiIn;
@@ -102,6 +108,7 @@ const PPDienstplan = (() => {
     sel = Number.isInteger(saved.sel) && saved.sel >= 0 && saved.sel < UNITS.length ? saved.sel : 0;
     rulesSeen = !!saved.rulesSeen;
     done = !!api.solved();
+    push = null;
     render();
   }
   function persist() { api.save({ starts, sel, rulesSeen }); }
@@ -109,12 +116,22 @@ const PPDienstplan = (() => {
   function render() {
     let head = '<div class="dp-corner">EINHEIT</div>';
     for (let t = 0; t < SLOTS; t++) head += `<div class="dp-time">${time(t)}</div>`;
+    const rows = UNITS.map((u, i) => {
+      let slots = '';
+      for (let t = 0; t < SLOTS; t++) slots += `<button type="button" class="dp-slot" data-u="${i}" data-t="${t}" tabindex="-1"></button>`;
+      return `<div class="dp-row" data-row="${i}" role="row">
+        <button type="button" class="dp-unit" data-u="${i}">
+          <span class="dp-uname">${u.id}</span>
+          <span class="dp-quals">${u.q.map(q => `<i class="dp-q dp-q-${q}">${q === 'L' ? 'LEIT' : 'WART'}</i>`).join('')}</span>
+          <span class="dp-ulen">${u.len * STEP}′</span>
+        </button>${slots}</div>`;
+    }).join('');
     host.innerHTML = `
       <div class="dp">
         <div class="dp-top">
           <div>
             <div class="pa-kicker">DIENSTPLAN 7C · PAUSENFENSTER 12:00–13:45</div>
-            <p class="dp-lead">Pause antippen, dann einen Zeitpunkt antippen. Oder mit ◀ ▶ verschieben.</p>
+            <p class="dp-lead">Zeitpunkt antippen oder die Pause verschieben, auch mit ◀&nbsp;▶.</p>
           </div>
           <button type="button" class="ka-btn small" id="dpRulesBtn" aria-expanded="false">[ REGELN ]</button>
         </div>
@@ -127,11 +144,18 @@ const PPDienstplan = (() => {
         </ul>
         <div class="dp-board" id="dpBoard" role="grid" aria-label="Dienstplan">
           <div class="dp-row dp-headrow" role="row">${head}</div>
-          <div id="dpUnits"></div>
+          <div id="dpUnits">${rows}</div>
           <div class="dp-sep" aria-hidden="true"></div>
           <div id="dpCover"></div>
         </div>
-        <div class="dp-selbar" id="dpSel"></div>
+        <div class="dp-selbar">
+          <span class="dp-selname" id="dpSelName"></span>
+          <span class="dp-selnote" id="dpSelNote" role="status" aria-live="polite"></span>
+          <span class="dp-selbtns">
+            <button type="button" class="ka-btn small" id="dpLeft">[ ◀ ]</button>
+            <button type="button" class="ka-btn small" id="dpRight">[ ▶ ]</button>
+          </span>
+        </div>
         <div class="dp-joint" id="dpJoint" role="status" aria-live="polite"></div>
         <div class="dp-result" id="dpResult" role="status" aria-live="polite"></div>
         <div class="dp-foot">
@@ -150,6 +174,20 @@ const PPDienstplan = (() => {
       host.querySelector('#dpResult').textContent = 'Vorschlag der Anlage wiederhergestellt: alle Pausen so früh wie erlaubt.';
     });
     host.querySelector('#dpSubmit').addEventListener('click', submit);
+    host.querySelector('#dpLeft').addEventListener('click', () => move(sel, starts[sel] - 1, 'arrow'));
+    host.querySelector('#dpRight').addEventListener('click', () => move(sel, starts[sel] + 1, 'arrow'));
+
+    const units = host.querySelector('#dpUnits');
+    units.querySelectorAll('.dp-unit').forEach(b => b.addEventListener('click', () => select(+b.dataset.u)));
+    units.querySelectorAll('.dp-slot').forEach(b => {
+      b.addEventListener('click', onSlot);
+      b.addEventListener('pointerdown', onGrab);
+    });
+    units.addEventListener('keydown', onKey);
+    window.addEventListener('pointermove', onPush);
+    window.addEventListener('pointerup', onLetGo);
+    window.addEventListener('pointercancel', onLetGo);
+
     // Rules open by default the first time they could matter.
     if (!rulesSeen && window.innerHeight > 600) {
       host.querySelector('#dpRules').classList.remove('hidden');
@@ -163,63 +201,51 @@ const PPDienstplan = (() => {
   }
 
   function paint() {
+    if (!host) return;
     const a = analyse(starts);
-    // units
-    const unitsBox = host.querySelector('#dpUnits');
-    unitsBox.innerHTML = UNITS.map((u, i) => {
-      let cells = '';
-      for (let t = 0; t < SLOTS; t++) {
-        const inWin = t >= u.w[0] && t < u.w[1];
-        const isOff = off(starts, i, t);
-        const first = isOff && t === starts[i], last = isOff && t === starts[i] + u.len - 1;
-        cells += `<button type="button" class="dp-slot${inWin ? '' : ' locked'}${isOff ? ' off' : ''}${first ? ' first' : ''}${last ? ' last' : ''}"
-                    data-u="${i}" data-t="${t}" ${done ? 'disabled' : ''}
-                    aria-label="${u.id}, ${time(t)}: ${isOff ? 'Pause' : inWin ? 'im Dienst' : 'gesperrt'}"
-                    tabindex="-1">${isOff ? (first ? '<span class="dp-pausetxt">PAUSE</span>' : '') : (inWin ? '' : '<span class="dp-lock" aria-hidden="true">╱</span>')}</button>`;
-      }
-      return `<div class="dp-row${i === sel ? ' sel' : ''}" role="row">
-        <button type="button" class="dp-unit" data-u="${i}" aria-pressed="${i === sel}" ${done ? 'disabled' : ''}>
-          <span class="dp-uname">${u.id}</span>
-          <span class="dp-quals">${u.q.map(q => `<i class="dp-q dp-q-${q}">${q === 'L' ? 'LEIT' : 'WART'}</i>`).join('')}</span>
-          <span class="dp-ulen">${u.len * STEP}′</span>
-        </button>${cells}</div>`;
-    }).join('');
-    unitsBox.querySelectorAll('.dp-unit').forEach(b => b.addEventListener('click', () => select(+b.dataset.u)));
-    unitsBox.querySelectorAll('.dp-unit').forEach(b => b.addEventListener('keydown', onUnitKey));
-    unitsBox.querySelectorAll('.dp-slot').forEach(b => b.addEventListener('click', () => {
-      const i = +b.dataset.u, t = +b.dataset.t;
-      if (i !== sel) { select(i); return; }
-      move(i, t, 'tap');
-    }));
+
+    // who is away when
+    host.querySelectorAll('.dp-row[data-row]').forEach(r => r.classList.toggle('sel', +r.dataset.row === sel));
+    host.querySelectorAll('.dp-unit').forEach(b => {
+      b.setAttribute('aria-pressed', String(+b.dataset.u === sel));
+      b.disabled = done;
+    });
+    host.querySelectorAll('.dp-slot').forEach(b => {
+      const i = +b.dataset.u, t = +b.dataset.t, u = UNITS[i];
+      const inWin = t >= u.w[0] && t < u.w[1];
+      const isOff = off(starts, i, t);
+      const first = isOff && t === starts[i];
+      b.classList.toggle('locked', !inWin);
+      b.classList.toggle('off', isOff);
+      b.classList.toggle('first', first);
+      b.classList.toggle('last', isOff && t === starts[i] + u.len - 1);
+      b.disabled = done;
+      b.setAttribute('aria-label', `${u.id}, ${time(t)}: ${isOff ? 'Pause' : inWin ? 'im Dienst' : 'gesperrt'}`);
+      const inner = first ? '<span class="dp-pausetxt">PAUSE</span>' : inWin ? '' : '<span class="dp-lock" aria-hidden="true">╱</span>';
+      if (b.innerHTML !== inner) b.innerHTML = inner;
+    });
 
     // coverage
-    const row = (label, fn, cls) => {
-      let cells = '';
-      for (let t = 0; t < SLOTS; t++) cells += fn(a.slots[t], t);
-      return `<div class="dp-row dp-cov ${cls}" role="row"><div class="dp-covlabel">${label}</div>${cells}</div>`;
-    };
-    const covCell = (have, need) => {
-      const ok = have >= need;
-      return `<div class="dp-c${ok ? ' ok' : ' bad'}" role="gridcell"><span>${have}${need > 1 ? '/' + need : ''}</span><b aria-hidden="true">${ok ? '✓' : '✗'}</b></div>`;
-    };
+    const cell = (text, ok) => `<div class="dp-c${ok ? ' ok' : ' bad'}" role="gridcell"><span>${text}</span><b aria-hidden="true">${ok ? '✓' : '✗'}</b><i class="visually-hidden">${ok ? 'in Ordnung' : 'beanstandet'}</i></div>`;
+    const row = (label, fn, cls) => `<div class="dp-row dp-cov ${cls || ''}" role="row"><div class="dp-covlabel">${label}</div>${a.slots.map(fn).join('')}</div>`;
+    const cov = stn => s => cell(s.cov[stn] + (s.need[stn] > 1 ? '/' + s.need[stn] : ''), s.cov[stn] >= s.need[stn]);
     host.querySelector('#dpCover').innerHTML =
-        row('LEITSTAND', s => covCell(s.cov.L, s.need.L), '')
-      + row('WARTUNG', s => covCell(s.cov.W, s.need.W), '')
-      + row('STÜHLE', s => {
-          const ok = s.away <= CHAIRS;
-          return `<div class="dp-c${ok ? ' ok' : ' bad'}" role="gridcell"><span>${s.away}/2</span><b aria-hidden="true">${ok ? '✓' : '✗'}</b></div>`;
-        }, 'dp-chairs');
+        row('LEITSTAND', cov('L')) + row('WARTUNG', cov('W'))
+      + row('STÜHLE', s => cell(s.away + '/' + CHAIRS, s.away <= CHAIRS), 'dp-chairs');
 
+    // the selected unit
     const u = UNITS[sel];
-    host.querySelector('#dpSel').innerHTML = `
-      <span class="dp-selname">${u.id}</span>
-      <span class="dp-selnote">${u.note} Pause ${u.len * STEP} Minuten: ${time(starts[sel])}–${time(starts[sel] + u.len)}.</span>
-      <span class="dp-selbtns">
-        <button type="button" class="ka-btn small" id="dpLeft" aria-label="${u.id} früher" ${done || starts[sel] <= u.w[0] ? 'disabled' : ''}>[ ◀ ]</button>
-        <button type="button" class="ka-btn small" id="dpRight" aria-label="${u.id} später" ${done || starts[sel] + u.len >= u.w[1] ? 'disabled' : ''}>[ ▶ ]</button>
-      </span>`;
-    host.querySelector('#dpLeft').addEventListener('click', () => move(sel, starts[sel] - 1));
-    host.querySelector('#dpRight').addEventListener('click', () => move(sel, starts[sel] + 1));
+    host.querySelector('#dpSelName').textContent = u.id;
+    host.querySelector('#dpSelNote').textContent = `${u.note} Pause ${u.len * STEP} Minuten: ${time(starts[sel])}–${time(starts[sel] + u.len)}.`;
+    // aria-disabled, not disabled: at the end of the row the button would
+    // otherwise drop the keyboard focus it is holding.
+    const arrow = (id, word, can) => {
+      const b = host.querySelector(id);
+      b.setAttribute('aria-label', `${u.id} ${word}`);
+      b.setAttribute('aria-disabled', String(!can));
+    };
+    arrow('#dpLeft', 'früher', !done && starts[sel] > u.w[0]);
+    arrow('#dpRight', 'später', !done && starts[sel] + u.len < u.w[1]);
 
     const j = a.joint * STEP;
     host.querySelector('#dpJoint').innerHTML = `GEMEINSAME PAUSE R-3MI + V-TGM: <b>${j} MIN</b> <span class="${j >= 30 ? 'ok' : 'bad'}">${j >= 30 ? '✓ AUSREICHEND' : '✗ MINDESTENS 30'}</span>`;
@@ -233,38 +259,69 @@ const PPDienstplan = (() => {
     }
   }
 
-  function select(i) {
-    sel = i; persist(); paint();
-    host.querySelector(`.dp-unit[data-u="${i}"]`)?.focus({ preventScroll: true });
-  }
+  function select(i) { if (done || i === sel) return; sel = i; persist(); paint(); }
 
-  /* A tap on a slot moves the break so that it covers that slot,
-     starting there if it can. */
+  /* A break moves so that it covers slot t, starting there if it can. */
   function move(i, t, how) {
     if (done) return;
-    const before = starts[i];
-    const s = clampStart(i, t);
-    if (s === before) {
-      if (how === 'tap' && (t < UNITS[i].w[0] || t >= UNITS[i].w[1])) {
-        host.querySelector('#dpResult').textContent = `${UNITS[i].id}: dieser Zeitraum ist gesperrt.`;
-        try { PPAudio.deny(); } catch (_) {}
-      }
+    const u = UNITS[i], s = clampStart(i, t);
+    if (how === 'tap' && (t < u.w[0] || t >= u.w[1])) {
+      host.querySelector('#dpResult').textContent = `${u.id}: dieser Zeitraum ist gesperrt.`;
+      try { PPAudio.deny(); } catch (_) {}
       return;
     }
+    if (s === starts[i]) return;
     starts = starts.slice(); starts[i] = s;
     persist();
     try { PPAudio.slide(); } catch (_) {}
     host.querySelector('#dpResult').textContent = '';
     paint();
-    host.querySelector(`.dp-unit[data-u="${i}"]`)?.focus({ preventScroll: true });
   }
 
-  function onUnitKey(ev) {
-    const i = +ev.currentTarget.dataset.u;
-    if (ev.key === 'ArrowLeft')  { ev.preventDefault(); if (i !== sel) select(i); move(i, starts[i] - 1); }
-    if (ev.key === 'ArrowRight') { ev.preventDefault(); if (i !== sel) select(i); move(i, starts[i] + 1); }
-    if (ev.key === 'ArrowUp' && i > 0)   { ev.preventDefault(); select(i - 1); }
-    if (ev.key === 'ArrowDown' && i < UNITS.length - 1) { ev.preventDefault(); select(i + 1); }
+  /* Tapping a free time puts that row's break there, whichever row was
+     selected before. Tapping a break in another row only selects it. */
+  function onSlot(e) {
+    if (performance.now() - pushedAt < 250) return;      // the end of a push is not a tap (a new press is, see onGrab)
+    const i = +e.currentTarget.dataset.u, t = +e.currentTarget.dataset.t;
+    const fresh = i !== sel;
+    if (fresh) select(i);
+    if (fresh && off(starts, i, t)) return;
+    move(i, t, 'tap');
+  }
+
+  /* Pushing a break along its row. The slots stay where they are; the
+     break steps from one to the next as the pointer passes them. */
+  function onGrab(e) {
+    pushedAt = -1000;
+    const i = +e.currentTarget.dataset.u, t = +e.currentTarget.dataset.t;
+    if (done || e.button > 0 || !off(starts, i, t)) return;
+    const at = k => host.querySelector(`.dp-slot[data-u="${i}"][data-t="${k}"]`).getBoundingClientRect().left;
+    push = { i, x: e.clientX, from: starts[i], step: (at(SLOTS - 1) - at(0)) / (SLOTS - 1), id: e.pointerId, moved: false };
+  }
+  function onPush(e) {
+    if (!push || e.pointerId !== push.id || !host) return;
+    const dx = e.clientX - push.x;
+    if (!push.moved && Math.abs(dx) < 8) return;
+    push.moved = true;
+    select(push.i);
+    move(push.i, push.from + Math.round(dx / push.step), 'push');
+  }
+  function onLetGo(e) {
+    if (!push || (e && e.pointerId !== push.id)) return;
+    if (push.moved) pushedAt = performance.now();
+    push = null;
+  }
+
+  function onKey(ev) {
+    const row = ev.target.closest('[data-u]');
+    if (!row || done) return;
+    const i = +row.dataset.u;
+    const go = n => { select(n); host.querySelector(`.dp-unit[data-u="${n}"]`).focus({ preventScroll: true }); };
+    if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+      ev.preventDefault();
+      select(i); move(i, starts[i] + (ev.key === 'ArrowLeft' ? -1 : 1), 'arrow');
+    } else if (ev.key === 'ArrowUp' && i > 0) { ev.preventDefault(); go(i - 1); }
+    else if (ev.key === 'ArrowDown' && i < UNITS.length - 1) { ev.preventDefault(); go(i + 1); }
   }
 
   function submit() {
@@ -286,11 +343,17 @@ const PPDienstplan = (() => {
     api.onRejected(a.problems.length);
   }
 
-  function unmount() { host = null; api = null; }
+  function unmount() {
+    window.removeEventListener('pointermove', onPush);
+    window.removeEventListener('pointerup', onLetGo);
+    window.removeEventListener('pointercancel', onLetGo);
+    push = null;
+    host = null; api = null;
+  }
 
   return {
     id: 'dienstplan', UNITS, SLOTS, CHAIRS, TOGETHER, PROPOSAL, NEED,
-    analyse, allPlans, time,
+    analyse, allPlans, clampStart, time,
     mount, unmount,
   };
 })();

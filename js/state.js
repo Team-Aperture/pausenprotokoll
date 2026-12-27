@@ -1,6 +1,6 @@
 /**
  * ═══════════════════════════════════════════════════════════════
- * PAUSENPROTOKOLL — LOCAL STATE (2.0)
+ * PAUSENPROTOKOLL — LOCAL STATE
  * Team_Aperture
  *
  * One small object in localStorage, under a NEW key. The 2.0 game has
@@ -14,7 +14,8 @@
  *   pp_state_v2  — this game.
  *
  * What is kept:
- *   settings   sound, labels on the room's objects
+ *   settings   sound, music, labels on the room's objects, and whether
+ *              the scene after the credits has been seen
  *   progress   where the protocol stands: flags, documents read,
  *              notebook entries, every puzzle's working state, hints
  *              asked for, optional things found
@@ -48,10 +49,10 @@ const PPState = (() => {
 
   const defaults = () => ({
     v: 2,
-    settings: { muted: false, labels: false },
+    settings: { muted: false, music: true, labels: false, nachspann: false },
     progress: freshProgress(),
     awards: [],
-    finished: null,         // { rank, stats, at } of the last completion
+    finished: null,         // the figures on the last Pausenbescheid
     completions: 0,
     migrated: false,
   });
@@ -66,7 +67,9 @@ const PPState = (() => {
     if (!isObj(d)) return out;
     if (isObj(d.settings)) {
       out.settings.muted = !!d.settings.muted;
+      out.settings.music = d.settings.music !== false;
       out.settings.labels = !!d.settings.labels;
+      out.settings.nachspann = !!d.settings.nachspann;
     }
     if (isObj(d.progress)) {
       const p = d.progress, q = out.progress;
@@ -81,7 +84,16 @@ const PPState = (() => {
       if (isObj(p.counters)) q.counters = { ...p.counters };
     }
     if (Array.isArray(d.awards)) out.awards = d.awards.filter(a => typeof a === 'string');
-    if (isObj(d.finished)) out.finished = d.finished;
+    if (isObj(d.finished)) {
+      const n = k => Math.max(0, Math.round(Number(d.finished[k]) || 0));
+      const f = isObj(d.finished.discoveries) ? d.finished.discoveries : {};
+      out.finished = {
+        resets: n('resets'), hints: n('hints'), playMs: n('playMs'), antragSubmits: n('antragSubmits'),
+        planSubmits: n('planSubmits'), kaffeeSteps: n('kaffeeSteps'), at: n('at'),
+        teaMadeByPlayer: d.finished.teaMadeByPlayer !== false,
+        discoveries: { found: Number(f.found) || 0, total: Number(f.total) || 0 },
+      };
+    }
     out.completions = Number(d.completions) || 0;
     out.migrated = !!d.migrated;
     return out;
@@ -221,6 +233,8 @@ const PPState = (() => {
     data.completions = (data.completions || 0) + 1;
     save();
   }
+  /* A better last ten seconds than the last time. Still the same break. */
+  function amend(record) { data.finished = { ...data.finished, ...record }; save(); }
   function finished() { return data.finished; }
   function completions() { return data.completions || 0; }
 
@@ -243,7 +257,7 @@ const PPState = (() => {
     load, save, setting,
     flag, markSeen, seen, addNote, notes, puzzle, hints, totalHints, count,
     begin, addPlayTime, progress, hasProgress, resetProgress,
-    finish, finished, completions,
+    finish, amend, finished, completions,
     grant, hasAward, awards,
     canPersist, _raw,
   };

@@ -106,6 +106,7 @@ const PPKaffee = (() => {
   /* ── UI ─────────────────────────────────────────────────────── */
   let host = null, api = null;
   let st = { a: 0, b: 0 }, history = [], done = false, busy = false;
+  let brewing = null;            // { timer, settle } while the machine runs
 
   function mount(container, apiIn) {
     host = container; api = apiIn;
@@ -113,6 +114,7 @@ const PPKaffee = (() => {
     st = { a: clampInt(saved.a, CAP.a), b: clampInt(saved.b, CAP.b) };
     history = Array.isArray(saved.history) ? saved.history.filter(h => h && typeof h.op === 'string' && OPS[h.op]) : [];
     done = !!api.solved();
+    busy = false;
     render();
   }
   function clampInt(v, max) { v = Math.round(Number(v) || 0); return Math.max(0, Math.min(max, v)); }
@@ -263,16 +265,22 @@ const PPKaffee = (() => {
     stream.classList.add('on');
     try { PPAudio.brew(); } catch (_) {}
     const ml = amount * ML_PER_KE;
-    const settle = () => {
-      if (!host) return;
-      stream.classList.remove('on');
+    /* What went into the brewing chamber is brewed, whether anybody stays
+       to watch or not: somebody who walks away from a correct brew has
+       still calibrated the machine. */
+    const settle = watched => {
+      brewing = null;
       busy = false;
       if (amount === TARGET) {
         done = true;
-        say(`<b>BRÜHVORGANG: ${amount} KE = ${ml} ML.</b> Füllstrich erreicht. Kalibrierung abgeschlossen.`);
-        paint();
+        if (watched) {
+          stream.classList.remove('on');
+          say(`<b>BRÜHVORGANG: ${amount} KE = ${ml} ML.</b> Füllstrich erreicht. Kalibrierung abgeschlossen.`);
+          paint();
+        }
         api.onSolved({ steps: history.length, shortest: SHORTEST });
-      } else {
+      } else if (watched) {
+        stream.classList.remove('on');
         const res = amount < TARGET
           ? 'Der Kaffee erreicht den Füllstrich nicht.'
           : 'Die Tasse läuft über.';
@@ -281,7 +289,7 @@ const PPKaffee = (() => {
         api.onWrongBrew(amount < TARGET ? 'low' : 'high');
       }
     };
-    setTimeout(settle, reduced() ? 150 : 1700);
+    brewing = { settle, timer: setTimeout(() => settle(true), reduced() ? 150 : 1700) };
   }
 
   function undo() {
@@ -311,7 +319,10 @@ const PPKaffee = (() => {
   }
 
   function refresh() { if (host) paint(); }
-  function unmount() { host = null; api = null; }
+  function unmount() {
+    if (brewing) { clearTimeout(brewing.timer); brewing.settle(false); }
+    host = null; api = null;
+  }
 
   return {
     id: 'kaffee', CAP, TARGET, ML_PER_KE, CUP_ML, SHORTEST,

@@ -161,7 +161,7 @@ const PPAntrag = (() => {
         <div class="pa-body">
           <div class="pa-gridwrap">
             <div class="pa-grid" id="paGrid" role="grid" aria-label="Antragsformular, 9 mal 9 Felder"></div>
-            <div class="pa-stampline" id="paStamp" role="status" aria-live="polite"></div>
+            <div class="pa-stampline" id="paStamp" role="status" aria-live="polite">Feld antippen, um es zu bearbeiten.</div>
           </div>
           <div class="pa-side">
             <section class="pa-editor" id="paEditor" aria-label="Feld bearbeiten"></section>
@@ -345,7 +345,7 @@ const PPAntrag = (() => {
       delete stamps[e.id];
       persist(); paintGrid(); paintList(); paintEditor();
     });
-    ed.querySelectorAll('.pa-chip').forEach(b => b.addEventListener('click', () => write(b.dataset.term)));
+    ed.querySelectorAll('.pa-chip').forEach(b => { b.disabled = solved; b.addEventListener('click', () => write(b.dataset.term)); });
   }
 
   function write(word) {

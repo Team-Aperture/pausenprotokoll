@@ -39,14 +39,22 @@ const PPAudio = (() => {
     return ctx;
   }
 
+  /* Not only "suspended": after a phone call, an iPhone calls it
+     "interrupted", and it stays silent until somebody asks again. */
   function resume() {
     const c = ensure();
-    if (c && c.state === 'suspended') c.resume();
+    if (!c || c.state === 'running' || c.state === 'closed') return;
+    try { const p = c.resume(); if (p && p.catch) p.catch(() => {}); } catch (_) {}
   }
+  /* The page is out of sight: a canteen in somebody's pocket is quiet. */
+  function sleep() { try { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); } catch (_) {} }
+
+  /* A context that is not running keeps its clock stopped: everything
+     asked for in the meantime would be played in one go afterwards. */
+  function live() { if (muted) return null; const c = ensure(); return c && c.state === 'running' ? c : null; }
 
   function tone(o) {
-    if (muted) return;
-    const c = ensure(); if (!c) return;
+    const c = live(); if (!c) return;
     const { freq = 440, type = 'sine', dur = 0.08, vol = 0.25, glideTo = null, delay = 0 } = o || {};
     const t0 = c.currentTime + delay;
     const osc = c.createOscillator(), g = c.createGain();
@@ -108,8 +116,7 @@ const PPAudio = (() => {
      and switches. All quiet, all optional — every one of them has a
      visible counterpart on screen. */
   function noise(o) {
-    if (muted) return;
-    const c = ensure(); if (!c) return;
+    const c = live(); if (!c) return;
     const { dur = 0.4, vol = 0.08, freq = 900, q = 0.8, sweepTo = null, delay = 0, type = 'bandpass' } = o || {};
     try {
       const len = Math.max(1, Math.floor(c.sampleRate * dur));
@@ -143,6 +150,16 @@ const PPAudio = (() => {
   function key()    { tone({ freq: 1500 + Math.random() * 200, type: 'square', dur: 0.015, vol: 0.04 }); }
   function deny()   { tone({ freq: 240, type: 'square', dur: 0.08, vol: 0.08 }); tone({ freq: 180, type: 'square', dur: 0.10, vol: 0.08, delay: 0.09 }); }
   function cup()    { tone({ freq: 1250, type: 'triangle', dur: 0.06, vol: 0.09 }); tone({ freq: 1650, type: 'sine', dur: 0.09, vol: 0.05, delay: 0.03 }); }
+  /* The radio, once: the switch that nobody touched, and the air between
+     two stations. */
+  function radioOn() {
+    tone({ freq: 740, type: 'square', dur: 0.018, vol: 0.06 });
+    noise({ dur: 0.7, vol: 0.05, freq: 2600, sweepTo: 5200, q: 0.7, type: 'highpass', delay: 0.05 });
+  }
+  function air(seconds) {
+    noise({ dur: seconds, vol: 0.016, freq: 1900, q: 1.2 });
+    tone({ freq: 523, type: 'sine', dur: seconds, vol: 0.012 });
+  }
   function slide()  { noise({ dur: 0.09, vol: 0.05, freq: 1400, q: 1.5 }); }
   function lamp(v)  { if (v === 1) tone({ freq: 880, type: 'sine', dur: 0.03, vol: 0.05 }); else if (v === 2) tone({ freq: 520, type: 'sine', dur: 0.025, vol: 0.04 }); else tone({ freq: 400, type: 'sine', dur: 0.02, vol: 0.03 }); }
 
@@ -216,9 +233,9 @@ const PPAudio = (() => {
 
   return {
     ensureCtx: ensure,
-    resume, tone, blip, click,
+    resume, sleep, tone, blip, click,
     good, wrong, award, klonk, stamp, tick,
-    pour, drain, brew, kettle, paper, key, deny, cup, slide, lamp,
+    pour, drain, brew, kettle, paper, key, deny, cup, slide, lamp, radioOn, air,
     hum, setMuted, isMuted, toggleMute,
   };
 })();
