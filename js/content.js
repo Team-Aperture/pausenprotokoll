@@ -23,6 +23,7 @@ const PPContent = (() => {
   /* ─── DOCUMENTS ────────────────────────────────────────────────
      body: paragraphs. A paragraph starting with "§" is set as a rule
      heading + text; "—" starts a list item.
+     back: what is on the other side of the paper, if anything is.
      terms: the capitalised official terms this document introduces —
      they become suggestions in the Pausenantrag once read.
      notes: notebook entries recorded on reading. */
@@ -122,6 +123,19 @@ const PPContent = (() => {
       ],
       terms: [], notes: [],
     },
+    aushang: {
+      title: 'AUSHANG 7C/40',
+      kind: 'Zettel am Schwarzen Brett, beidseitig',
+      body: [
+        'Dieser Aushang enthält keine wichtigen Informationen.',
+        'b. w.',
+      ],
+      back: [
+        'Rückseite geprüft. Befund: leer. Recht präzise leer.',
+        'Nachtrag: Durch diesen Vermerk ist sie es nicht mehr. Das ist beim nächsten Mal zu berücksichtigen.',
+      ],
+      terms: [], notes: [],
+    },
     hinsetzen: {
       title: 'ANLEITUNG ZUM HINSETZEN (AUSGABE 4, 12 SEITEN)',
       kind: 'Laminiert, an Tisch 2 befestigt',
@@ -149,7 +163,8 @@ const PPContent = (() => {
       kind: 'Kiste unter Tisch 2',
       body: [
         '— ein Regenschirm (Sektor 7C hat keine Fenster)',
-        '— eine einzelne Socke (Herkunft ungeklärt; die Anlage beschäftigt keine Einheiten mit Füßen)',
+        '— eine einzelne Socke (Herkunft ungeklärt. Keine Einheit trägt Socken. R-3MI hat sehr schnell geantwortet)',
+        '— ein Schild »BITTE NICHT FÜTTERN. ER TUT NUR SO.« (zuständiges Tier nicht auffindbar)',
         '— ein Puzzleteil',
       ],
       terms: [], notes: [],
@@ -189,7 +204,9 @@ const PPContent = (() => {
 
   /* ─── THE ROOM'S OBJECTS ───────────────────────────────────────
      Positions are percentages of the room (the wide, panning world),
-     chosen to sit over the drawn props in index.html.
+     chosen to sit over the drawn props in index.html. `dot` is where on
+     that area the "not looked at yet" mark sits, in percent of it, for
+     things that do not fill their corner.
      `docs` are readable here; `text` is the description. */
   const OBJECTS = {
     schrank: {
@@ -200,16 +217,16 @@ const PPContent = (() => {
     brett: {
       label: 'Schwarzes Brett', pos: [10.6, 17.5, 10, 23],
       text: 'Korkwand, Reißzwecken, Vorschriften. Mindestens ein Zettel ist älter als die Wand.',
-      docs: ['pausenordnung', 'warnung', 'mitteilung'],
+      docs: ['pausenordnung', 'warnung', 'mitteilung', 'aushang'],
     },
     maschine: {
-      label: 'Kaffeemaschine', pos: [13.2, 39, 10.6, 25],
+      label: 'Kaffeemaschine', pos: [13.2, 39, 10.6, 25], dot: [93, 5],
       text: 'Die Kaffeemaschine KM-7. Ihr Display meldet KALIBRIERMODUS. An der Seite klebt die Getränkeverordnung.',
       docs: ['getraenke'],
       puzzle: 'kaffee',
     },
     wasserkocher: {
-      label: 'Wasserkocher & Teedose', pos: [28.6, 44, 8, 18],
+      label: 'Wasserkocher & Teedose', pos: [28.6, 44, 8, 18], dot: [84, 27],
       text: 'Ein Wasserkocher, der keinen Antrag braucht, und R-3MIs Teedose.',
       docs: ['teedose'],
     },
@@ -218,25 +235,29 @@ const PPContent = (() => {
       text: 'Hinter den Türen der Theke: Tassen, Becher, sechs unbenutzte Gästetassen.',
     },
     tisch: {
-      label: 'Tisch 2 (Ruhezone)', pos: [38.4, 55, 15.6, 22],
-      text: 'Tisch 2, die Ruhezone. Zwei Stühle. An der Tischkante ist eine laminierte Anleitung befestigt.',
+      label: 'Tisch 2 (Ruhezone)', pos: [38.4, 55, 15.6, 20.5], dot: [50, 25],
+      text: 'Tisch 2, die Ruhezone. Zwei Stühle. An der Tischkante ist eine laminierte Anleitung befestigt. Tisch 1 wurde für einen Raum mit 400 Stühlen angefordert. Er ist dort nie angekommen.',
       docs: ['hinsetzen'],
     },
     fundkiste: {
-      label: 'Fundkiste', pos: [43.2, 77.5, 7, 8],
+      label: 'Fundkiste', pos: [43, 75.8, 5.2, 6.6], dot: [94, 6],
       text: 'Eine Kiste mit der Aufschrift FUNDSACHEN. Sie wird von niemandem vermisst.',
       docs: ['fundkiste'],
     },
+    radio: {
+      label: 'Radio', pos: [41, 32, 8.6, 14], dot: [84, 18],
+      text: 'Ein kleines Radio auf einem Wandbrett. Es spielt, was in Kantinen eben gespielt wird. Die Skala reicht von 1 bis 9. Links neben der 1 ist noch ein Strich. Ohne Zahl.',
+    },
     terminal: {
-      label: 'Terminal', pos: [56.5, 30, 15, 31],
+      label: 'Terminal', pos: [56.5, 30, 15, 31], dot: [95, 5],
       text: 'Das Terminal der Kantine. Hier werden Pausen beantragt.',
     },
     r3mi: {
-      label: 'R-3MI', pos: [50.3, 41.5, 7, 20],
+      label: 'R-3MI', pos: [50, 43, 6, 38], dot: [82, 20],
       text: 'R-3MI. Hochgewachsene Wartungseinheit mit Antenne und einem grünen Auge, das nie lange stillhält. Trinkt Tee. Hält Kaffee für ein Missverständnis.',
     },
     vtgm: {
-      label: 'V-TGM', pos: [71.8, 42.5, 7, 19],
+      label: 'V-TGM', pos: [72.2, 56, 6.4, 25], dot: [90, 22],
       text: 'V-TGM. Kugelförmige Einheit mit Messröhrchen und einem roten Auge. Ruhig, präzise, belesen. Trinkt Kaffee. Kein Spielraum für Verhandlungen.',
     },
     dienstplan: {
@@ -246,8 +267,8 @@ const PPContent = (() => {
       puzzle: 'dienstplan',
     },
     pflanze: {
-      label: 'Zimmerpflanze', pos: [86.2, 43.5, 7, 27],
-      text: 'Eine Zimmerpflanze. Sie hat mehrere Protokolle überlebt und lässt sich davon nichts anmerken. Am Topf klebt ein Etikett.',
+      label: 'Zimmerpflanze', pos: [86.2, 43.5, 7, 27], dot: [82, 12],
+      text: 'Eine Zimmerpflanze. Sie hat mehrere Protokolle überlebt und lässt sich davon nichts anmerken. Am Topf kleben ein Etikett und ein Preisschild: GRÖSSE S.',
       docs: ['beschluss'],
     },
     anzeige: {
@@ -256,8 +277,8 @@ const PPContent = (() => {
       puzzle: 'anzeige',
     },
     tuer: {
-      label: 'Tür & Raumverzeichnis', pos: [93.4, 20, 6.2, 58],
-      text: 'Die Tür zum Flur. Daneben das Raumverzeichnis des Sektors.',
+      label: 'Tür & Raumverzeichnis', pos: [93.4, 20, 6.2, 58], dot: [80, 14],
+      text: 'Die Tür zum Flur. Daneben das Raumverzeichnis des Sektors. Über dem Rahmen zählt eine Anzeige mit, wer gerade hier ist. Sie zeigt: ANWESEND 3.',
       docs: ['raumverzeichnis'],
     },
   };
@@ -265,7 +286,7 @@ const PPContent = (() => {
   /* The canteen's cups, behind the counter doors. */
   const CUPS = {
     vtgm:  'V-TGMs Tasse: schwarz, roter Rand. Aufschrift »V-TGM. NUR KAFFEE.« Innen ein Füllstrich: 240 ML.',
-    r3mi:  'R-3MIs Becher: grün, leicht angeschlagen. Aufschrift »TEE«. Fassungsvermögen 350 ml.',
+    r3mi:  'R-3MIs Becher: hell, grüner Rand, leicht angeschlagen. Aufschrift »TEE«. Fassungsvermögen 350 ml.',
     gaeste:'Sechs Gästetassen. Seit der Inbetriebnahme unbenutzt. Die Anlage empfängt keine Gäste.',
   };
 

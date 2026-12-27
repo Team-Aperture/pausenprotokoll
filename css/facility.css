@@ -43,7 +43,7 @@
   font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.24em;
-  color: var(--text-dim);
+  color: var(--text-dim-s);
   text-transform: uppercase;
   margin-bottom: var(--sp-sm);
 }
@@ -75,10 +75,10 @@
 }
 
 .boot-line.visible { opacity: 1; transform: translateX(0); }
-.boot-line.error   { color: var(--text-error); }
+.boot-line.error   { color: #e06a6a; }
 .boot-line.warn    { color: var(--accent-warn); }
 .boot-line.success { color: var(--accent-r3mi); }
-.boot-line.dim     { color: var(--text-dim); }
+.boot-line.dim     { color: var(--text-dim-s); }
 .boot-line.big {
   font-family: var(--font-display);
   font-size: clamp(20px, 4vw, 30px);
@@ -149,7 +149,7 @@
   font-size: clamp(13px, 2.4vw, 17px);
   font-weight: 500;
   letter-spacing: 0.34em;
-  color: var(--text-secondary);
+  color: var(--text-secondary-s);
 }
 .tc-title {
   font-family: var(--font-display);
@@ -177,7 +177,7 @@
   letter-spacing: 0.14em;
   text-align: left;
 }
-.tc-rows dt { color: var(--text-dim); text-transform: uppercase; }
+.tc-rows dt { color: var(--text-dim-s); text-transform: uppercase; }
 .tc-rows dd { color: var(--text-primary); text-align: right; }
 .tc-rows dd.ok   { color: var(--accent-r3mi); }
 .tc-rows dd.warn { color: var(--accent-warn); }
@@ -225,11 +225,11 @@
 .dlg-body { padding: var(--sp-md); display: flex; flex-direction: column; gap: 6px; }
 .dlg-speaker { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.2em; }
 .dlg-text { font-size: 15px; line-height: 1.55; color: var(--text-primary); min-height: 44px; }
-.dlg-sub { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); font-style: italic; }
+.dlg-sub { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary-s); font-style: italic; }
 .dlg-advance {
   font-family: var(--font-mono);
   font-size: 10px;
-  color: var(--text-dim);
+  color: var(--text-dim-s);
   text-align: right;
   animation: blinkAdv 1.2s step-end infinite;
 }
@@ -312,7 +312,7 @@
   flex: 1 1 auto; min-height: 0;
   overflow-y: auto; overscroll-behavior: contain;
 }
-.overlay-content p { font-size: 14px; line-height: 1.65; color: var(--text-secondary); margin-bottom: var(--sp-sm); }
+.overlay-content p { font-size: 14px; line-height: 1.65; color: var(--text-secondary-s); margin-bottom: var(--sp-sm); }
 .overlay-content b { color: var(--text-primary); font-weight: 400; }
 
 /* ─── ERFOLGE ────────────────────────────────────────────────────
@@ -326,14 +326,14 @@
 .award-item:last-child { border-bottom: none; }
 .aw-mark {
   font-family: var(--font-mono); font-size: 14px; width: 1em;
-  flex-shrink: 0; color: var(--text-dim); text-align: center;
+  flex-shrink: 0; color: var(--text-dim-s); text-align: center;
 }
 .award-item.got .aw-mark { color: var(--accent-r3mi); }
 .aw-body { display: flex; flex-direction: column; gap: 2px; }
 .aw-name {
   font-family: var(--font-display); font-size: 15px; font-weight: 600;
-  letter-spacing: 0.08em; color: var(--text-dim);
+  letter-spacing: 0.08em; color: var(--text-dim-s);
 }
 .award-item.got .aw-name { color: var(--accent-warn); }
-.aw-desc { font-family: var(--font-mono); font-size: 11px; line-height: 1.5; color: var(--text-secondary); }
-.award-item:not(.got) .aw-desc { color: var(--text-dim); }
+.aw-desc { font-family: var(--font-mono); font-size: 11px; line-height: 1.5; color: var(--text-secondary-s); }
+.award-item:not(.got) .aw-desc { color: var(--text-dim-s); }

@@ -1,0 +1,15 @@
+/* ═══════════════════════════════════════════════════════════════
+   PAUSENPROTOKOLL — TYPEFACES
+   The series' three typefaces, served from here instead of from a
+   third party: nobody's visit is announced to anybody, and the game
+   looks like the facility without a connection, too.
+   Licence and origin: assets/fonts/OFL.txt
+   ═══════════════════════════════════════════════════════════════ */
+@font-face { font-family: 'Share Tech Mono'; font-weight: 400; font-style: normal; font-display: swap; src: url('../assets/fonts/share-tech-mono-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Rajdhani'; font-weight: 500; font-style: normal; font-display: swap; src: url('../assets/fonts/rajdhani-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Rajdhani'; font-weight: 600; font-style: normal; font-display: swap; src: url('../assets/fonts/rajdhani-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Rajdhani'; font-weight: 700; font-style: normal; font-display: swap; src: url('../assets/fonts/rajdhani-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 300; font-style: normal; font-display: swap; src: url('../assets/fonts/barlow-latin-300-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 300; font-style: italic; font-display: swap; src: url('../assets/fonts/barlow-latin-300-italic.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 400; font-style: normal; font-display: swap; src: url('../assets/fonts/barlow-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 600; font-style: normal; font-display: swap; src: url('../assets/fonts/barlow-latin-600-normal.woff2') format('woff2'); }

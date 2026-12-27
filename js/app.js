@@ -10,7 +10,11 @@
  *   - modals (notebook, hints, menu, awards, confirmation) sit over
  *     everything;
  *   - every one of them moves focus in on opening, keeps Tab inside,
- *     closes on Escape, and hands focus back to whatever opened it.
+ *     closes on Escape or on a tap beside it, and hands focus back to
+ *     whatever opened it. (A close-up only listens to Escape and its
+ *     button: nobody should lose their place by missing a lamp.)
+ *   - everything that plays by itself can be skipped, always with the
+ *     same button in the same corner, or with Escape.
  * ═══════════════════════════════════════════════════════════════
  */
 
@@ -27,7 +31,7 @@ const PPApp = (() => {
 
   /* ─── DIALOG RULES ──────────────────────────────────────────── */
   const layers = [];             // [{ id, opener }] — sheet, close-up
-  let modal = null;              // { id, opener }
+  let modal = null;              // { id, opener, back }
 
   function focusSafe(node) {
     if (!node) return;
@@ -54,12 +58,13 @@ const PPApp = (() => {
     if (l.opener && l.opener.isConnected && l.opener.offsetParent !== null) focusSafe(l.opener);
   }
 
-  function openModal(id, focusId) {
+  /* `back`: opened from the menu, so closing it leads back to the menu. */
+  function openModal(id, focusId, back) {
     if (modal && modal.id !== id) {
       document.getElementById(modal.id).classList.add('hidden');
     }
     const opener = modal ? modal.opener : currentOpener();
-    modal = { id, opener };
+    modal = { id, opener, back: back || null };
     document.getElementById('overlayBackdrop').classList.remove('hidden');
     const node = document.getElementById(id);
     node.classList.remove('hidden');
@@ -69,6 +74,7 @@ const PPApp = (() => {
   }
   function closeModal() {
     if (!modal) return;
+    if (modal.back) { const again = modal.back; modal.back = null; again(); return; }
     const m = modal; modal = null;
     document.getElementById(m.id).classList.add('hidden');
     document.getElementById('overlayBackdrop').classList.add('hidden');
@@ -95,8 +101,17 @@ const PPApp = (() => {
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); focusSafe(first); }
   }
 
+  /* ─── SKIPPING ──────────────────────────────────────────────── */
+  let skip = null;
+  function offerSkip(fn) {
+    skip = fn || null;
+    document.getElementById('endSkip').classList.toggle('hidden', !skip);
+  }
+
   function onEscape() {
     if (modal) { closeModal(); return; }
+    if (skip) { skip(); return; }
+    if (PPStinger.running()) return;
     if (layers.length) {
       const top = layers[layers.length - 1].id;
       if (top === 'inspect') PPRoom.closeSheet();
@@ -144,14 +159,15 @@ const PPApp = (() => {
     else add('[ PAUSE BEGINNEN ]', 'primary', () => begin(true));
 
     if (record) {
-      add('[ ZIELDATEN ANZEIGEN ]', 'small', () => { leaveMenuForEnding(); PPResults.showZieldaten(back => backFromEnding(back)); });
-      add('[ ABSPANN ANSEHEN ]', 'small', () => { leaveMenuForEnding(); PPResults.replayEnding(back => backFromEnding(back)); });
+      add('[ ZIELDATEN ANZEIGEN ]', 'small', () => { leaveMenuForEnding(); PPResults.showZieldaten(toMenu); });
+      add('[ ABSPANN ANSEHEN ]', 'small', () => { leaveMenuForEnding(); PPResults.replayEnding(() => PPStinger.run(toMenu)); });
     }
     if (started) add('[ NEU BEGINNEN ]', 'small', () => confirm(
       'Alle Rätsel, gelesenen Dokumente und Notizen werden gelöscht. Erfolge'
       + (record ? ' und die bereits freigegebenen Zieldaten' : '') + ' bleiben erhalten.',
-      () => { PPState.resetProgress(); showMenu(); announce('Fortschritt gelöscht.'); }));
-    add('[ ERFOLGE ]', 'small', openAwards);
+      () => { PPState.resetProgress(); PPToasts.clear(); PPStory.refresh(); showMenu(); announce('Fortschritt gelöscht.'); }));
+    add('[ ERFOLGE ]', 'small', () => openAwards());
+    paintProgress(started && !done);
 
     setTimeout(() => {
       const a = document.activeElement;
@@ -162,13 +178,23 @@ const PPApp = (() => {
     }, 900);
   }
 
+  /* How far along the paperwork is, the way KA-II's title shows its
+     sectors: four conditions, then the cup. Only while it is under way. */
+  function paintProgress(show) {
+    const box = document.getElementById('cafProgress');
+    box.classList.toggle('hidden', !show);
+    if (!show) return;
+    const f = PPState.progress().flags;
+    const steps = [['antrag', 'Pausenantrag'], ['kaffee', 'Getränkeversorgung'], ['dienstplan', 'Dienstplan'], ['anzeige', 'Ruheanzeige']];
+    const n = steps.filter(([k]) => f[k]).length;
+    box.innerHTML = `<span class="cp-text">Pausenfreigabe: ${n} von 4 Voraussetzungen erfüllt</span>`
+      + `<span class="cp-nodes" aria-hidden="true">${steps.map(([k], i) => `<i class="${f[k] ? 'done' : ''}">${f[k] ? '✓' : i + 1}</i>`).join('<b></b>')}<b></b>`
+      + `<i class="cup${n === 4 ? ' ready' : ''}"><svg viewBox="0 0 24 24"><path d="M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z M16 10h2a2 2 0 0 1 0 5h-2 M8 3v3 M12 3v3"/></svg></i></span>`;
+  }
+
   /* The revisit screens play over the menu's room. */
   function leaveMenuForEnding() {
     document.getElementById('cafMenu').classList.add('leaving');
-  }
-  function backFromEnding() {
-    document.getElementById('cafMenu').classList.remove('leaving');
-    showMenu();
   }
 
   let starting = false;
@@ -180,25 +206,27 @@ const PPApp = (() => {
   }
 
   function toMenu() {
-    closeModal();
+    if (modal) { modal.back = null; closeModal(); }
     while (layers.length) closeLayer(layers[layers.length - 1].id);
     if (PPTerminal.isOpen()) {
       document.body.classList.remove('at-terminal');
     }
+    PPStinger.stop();
     PPStory.stop();
     PPPower.reset();
     PPRoom.showHud(false);
     PPAudio.hum.stop();
     try { PPMusic.hush(false, 1.2); PPMusic.setMuffled(true, 1.6); } catch (_) {}
     PPCafeteria.reset();
-    PPTerminal.forceClose && PPTerminal.forceClose();
+    PPTerminal.forceClose();
+    PPStory.refresh();
     showMenu();
   }
 
   /* ─── PAUSE MENU ────────────────────────────────────────────── */
-  function openPauseMenu() {
+  function openPauseMenu(at) {
     paintLabelsBtn();
-    openModal('pauseMenu', 'pmResume');
+    openModal('pauseMenu', at || 'pmResume');
   }
   function paintLabelsBtn() {
     const on = !!PPState.setting('labels');
@@ -208,7 +236,7 @@ const PPApp = (() => {
   }
 
   /* ─── ERFOLGE ───────────────────────────────────────────────── */
-  function openAwards() {
+  function openAwards(back) {
     const list = document.getElementById('awardList');
     const have = PPState.awards();
     const all = PPResults.AWARDS;
@@ -228,7 +256,7 @@ const PPApp = (() => {
     const c = PPState.completions();
     document.getElementById('awardsCount').textContent =
       `${n} von ${all.length} · ${c} ${c === 1 ? 'Pause' : 'Pausen'} verdient`;
-    openModal('awards', 'awardsClose');
+    openModal('awards', 'awardsClose', back);
   }
 
   /* ─── SOUND ─────────────────────────────────────────────────── */
@@ -238,6 +266,20 @@ const PPApp = (() => {
       b.textContent = off ? '[ TON: AUS ]' : '[ TON: AN ]';
       b.setAttribute('aria-pressed', off ? 'true' : 'false');
     });
+  }
+
+  /* The music has a switch of its own: here, and on the radio. */
+  function setMusic(on) {
+    PPState.setting('music', !!on);
+    PPMusic.setEnabled(!!on);
+    paintMusicBtn();
+    PPStory.refresh();
+  }
+  function paintMusicBtn() {
+    const on = PPState.setting('music') !== false;
+    const b = document.getElementById('pmMusic');
+    b.textContent = on ? '[ MUSIK: AN ]' : '[ MUSIK: AUS ]';
+    b.setAttribute('aria-pressed', String(on));
   }
 
   /* --screen-inset / --screen-h, for anything sized to the monitor. */
@@ -264,7 +306,9 @@ const PPApp = (() => {
     PPNotebook.init();
     PPMusic.init();
     PPAudio.setMuted(!!PPState.setting('muted'));
+    PPMusic.setEnabled(PPState.setting('music') !== false);
     paintAudioBtn();
+    paintMusicBtn();
     PPMusic.setMuffled(true, 0);
     PPMusic.start();
 
@@ -277,7 +321,7 @@ const PPApp = (() => {
     // Room HUD
     document.getElementById('hudNotes').addEventListener('click', () => PPNotebook.open());
     document.getElementById('hudHint').addEventListener('click', () => PPStory.openHint(null));
-    document.getElementById('hudMenu').addEventListener('click', openPauseMenu);
+    document.getElementById('hudMenu').addEventListener('click', () => openPauseMenu());
     // Sheet and close-up
     document.getElementById('inspectClose').addEventListener('click', () => PPRoom.closeSheet());
     document.getElementById('closeupBack').addEventListener('click', () => PPRoom.closeCloseup());
@@ -293,7 +337,8 @@ const PPApp = (() => {
       paintLabelsBtn();
       PPRoom.paintHotspots();
     });
-    document.getElementById('pmAwards').addEventListener('click', openAwards);
+    document.getElementById('pmMusic').addEventListener('click', () => setMusic(PPState.setting('music') === false));
+    document.getElementById('pmAwards').addEventListener('click', () => openAwards(() => openPauseMenu('pmAwards')));
     document.getElementById('pmTitle').addEventListener('click', toMenu);
     // Awards, confirm
     document.getElementById('awardsClose').addEventListener('click', closeModal);
@@ -303,8 +348,17 @@ const PPApp = (() => {
       closeModal();
       if (yes) yes();
     });
-    document.getElementById('overlayBackdrop').addEventListener('click', closeModal);
-    document.getElementById('endSkip').addEventListener('click', () => PPResults.skipEnding());
+    // Tapping beside a panel closes it. The panel's own wrapper covers the
+    // whole window, so that is what gets the tap, not the backdrop.
+    const beside = (id, close) => {
+      const node = document.getElementById(id);
+      let pressed = false;
+      node.addEventListener('pointerdown', e => { pressed = e.target === node; });
+      node.addEventListener('click', e => { if (pressed && e.target === node) close(); pressed = false; });
+    };
+    document.querySelectorAll('.overlay-panel').forEach(p => beside(p.id, closeModal));
+    beside('inspect', () => PPRoom.closeSheet());
+    document.getElementById('endSkip').addEventListener('click', () => { if (skip) skip(); });
 
     PPTerminal.init({ onBegin: () => PPStory.beginBreak(), onLeave: () => PPStory.backInRoom(), makeApi: id => PPStory.makeApi(id) });
     PPPower.init(() => PPStory.poweredOff(), () => PPTerminal.isOpen() && !PPFinale.running());
@@ -325,12 +379,16 @@ const PPApp = (() => {
 
     const wake = () => { PPAudio.resume(); PPMusic.retry(); };
     document.addEventListener('pointerdown', wake);
+    document.addEventListener('pointerup', wake);          // the gesture iPhones accept
     document.addEventListener('keydown', wake);
+    // Switching to another app switches the canteen off, too.
+    document.addEventListener('visibilitychange', () => { if (document.hidden) PPAudio.sleep(); else wake(); });
 
     if (!PPState.canPersist()) document.getElementById('persistNote')?.classList.remove('hidden');
 
     PPCafeteria.init();
     PPRoom.buildHotspots(id => PPStory.use(id));
+    PPRoom.startLamp();
     PPStory.refresh();
     PPCafeteria.startDrift();
     showMenu();
@@ -339,7 +397,7 @@ const PPApp = (() => {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 
-  return { announce, openLayer, closeLayer, openModal, closeModal, modalOpen, confirm, toMenu, showMenu };
+  return { announce, openLayer, closeLayer, openModal, closeModal, modalOpen, offerSkip, setMusic, confirm, toMenu, showMenu };
 })();
 
 if (typeof window !== 'undefined') window.PPApp = PPApp;

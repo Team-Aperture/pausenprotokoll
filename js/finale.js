@@ -14,8 +14,9 @@
  * restarts the ten seconds, and only the ten seconds. Nothing solved
  * is ever undone here.
  *
- * Audio is optional and the test is silent anyway; every change is
- * written on screen and announced.
+ * It is really silent, too: the radio is the last thing in the room that
+ * still wants something, and R-3MI pulls its plug. Every change is written
+ * on screen and announced.
  * ═══════════════════════════════════════════════════════════════
  */
 
@@ -27,6 +28,9 @@ const PPFinale = (() => {
 
   function now() { return performance.now(); }
 
+  /* opts: { onDone(resets), again: a recalibration of a break already
+             taken, radio: 'on' | 'off' while its plug is still in the
+             wall, onUnplug } */
   function run(opts) {
     const onDone = opts.onDone;
     let resets = 0, over = false, raf = null, timers = [];
@@ -52,14 +56,13 @@ const PPFinale = (() => {
 
     // The room settles; the two of them sit down with their drinks.
     document.body.classList.add('finale-on');
-    try { PPMusic.hush(true, 3.0); } catch (_) {}
     try { PPAudio.hum.silence(); } catch (_) {}
 
     const remarks = [
-      [{ speaker: 'R-3MI', text: '„Ich hasse das."' }, { speaker: 'V-TGM', text: 'Shh.', sub: 'Psst.' }],
-      [{ speaker: 'R-3MI', text: '„Mein Tee wird kalt, während wir hier nichts tun."' }, { speaker: 'V-TGM', text: 'That is what tea is for.', sub: 'Dafür ist Tee da.' }],
+      [{ speaker: 'R-3MI', text: '„Ich hasse das.“' }, { speaker: 'V-TGM', text: 'Shh.', sub: 'Psst.' }],
+      [{ speaker: 'R-3MI', text: '„Mein Tee wird kalt, während wir hier nichts tun.“' }, { speaker: 'V-TGM', text: 'That is what tea is for.', sub: 'Dafür ist Tee da.' }],
       [{ speaker: 'V-TGM', text: 'Just. Sit.', sub: 'Einfach. Sitzen.' }],
-      [{ speaker: 'R-3MI', text: '„Wer hat diesen Knopf da hingemacht?!"' }, { speaker: 'V-TGM', text: 'The facility. On purpose.', sub: 'Die Anlage. Absichtlich.' }],
+      [{ speaker: 'R-3MI', text: '„Wer hat diesen Knopf da hingemacht?!“' }, { speaker: 'V-TGM', text: 'The facility. On purpose.', sub: 'Die Anlage. Absichtlich.' }],
     ];
 
     function attempt() {
@@ -119,27 +122,42 @@ const PPFinale = (() => {
       slot.innerHTML = '';
       paint(0);
       PPApp.announce('Erholung verifiziert.');
-      setTimeout(() => { note.textContent = '…'; }, 1200);
-      setTimeout(() => {
+      lt(1200, () => { note.textContent = '…'; });
+      lt(2600, () => {
         note.textContent = '';
         try { PPAudio.good(); } catch (_) {}
         PPDialogue.say([{ speaker: 'SYSTEM', text: 'ERHOLUNG VERIFIZIERT.' }], { auto: true });
-      }, 2600);
-      setTimeout(() => {
+      });
+      lt(5600, () => {
         stage.classList.add('hidden');
+        document.body.classList.remove('finale-on');
         cancel = null;
         onDone(resets);
-      }, 5600);
+      });
     }
 
-    // The scene first: they sit, the facility says its piece.
-    PPDialogue.say([
-      { speaker: 'SYSTEM', text: 'PAUSENFREIGABE ERTEILT. ROUTINEANFRAGEN WERDEN ZURÜCKGEHALTEN.' },
-      { speaker: 'R-3MI',  text: '„Wir sitzen. Mit Getränken. Und niemand will etwas."' },
-      { speaker: 'V-TGM',  text: 'Mm. Perfect coffee.', sub: 'Mm. Perfekter Kaffee.' },
-      { speaker: 'SYSTEM', text: 'ABSCHLUSSKALIBRIERUNG. AUFGABE: NICHTS TUN.' },
-    ], { auto: true, pace: 0.8, onDone: () => {
+    // The scene first: they are sitting, the facility says its piece.
+    const scene = opts.again
+      ? [
+          { speaker: 'SYSTEM', text: 'NACHKALIBRIERUNG. DIE BEREITS GENOMMENE PAUSE BLEIBT GÜLTIG.' },
+          { speaker: 'R-3MI',  text: '„Noch einmal nichts tun? Das kann ich. Glaube ich.“' },
+          { speaker: 'V-TGM',  text: 'I have not moved since last time.', sub: 'Ich habe mich seit dem letzten Mal nicht bewegt.' },
+        ]
+      : [
+          { speaker: 'SYSTEM', text: 'PAUSENFREIGABE ERTEILT. ROUTINEANFRAGEN WERDEN ZURÜCKGEHALTEN.' },
+          { speaker: 'R-3MI',  text: '„Wir sitzen. Mit Getränken. Und niemand will etwas.“' },
+          ...(opts.radio ? [
+            opts.radio === 'on' ? { speaker: 'V-TGM', text: 'The radio wants something.', sub: 'Das Radio will etwas.' }
+                                : { speaker: 'V-TGM', text: 'The radio is still plugged in.', sub: 'Das Radio steckt noch in der Wand.' },
+            { speaker: 'R-3MI', text: '„Moment.“', cue: () => lt(500, unplug) },
+          ] : []),
+          { speaker: 'V-TGM',  text: 'Mm. Perfect coffee.', sub: 'Mm. Perfekter Kaffee.' },
+          { speaker: 'SYSTEM', text: 'ABSCHLUSSKALIBRIERUNG. AUFGABE: NICHTS TUN.' },
+        ];
+    function unplug() { if (opts.onUnplug) opts.onUnplug(); }
+    PPDialogue.say(scene, { auto: true, pace: 0.8, onDone: () => {
       if (over) return;
+      unplug();                    // whoever tapped through the scene gets the same silence
       stage.classList.remove('hidden');
       try { stage.focus({ preventScroll: true }); } catch (_) {}
       lt(900, attempt);

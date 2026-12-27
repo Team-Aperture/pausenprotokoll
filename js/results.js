@@ -46,8 +46,9 @@ const PPResults = (() => {
 
   /* ─── AWARDS ────────────────────────────────────────────────────
      Granted where they happen (story.js). None is needed for anything,
-     none needs a second playthrough. `hint` is what a locked entry
-     shows instead of its description. */
+     and all twelve fit into one and the same protocol: whatever the last
+     ten seconds did not yield can be made up for in a recalibration.
+     `hint` is what a locked entry shows instead of its description. */
   const AWARDS = [
     { id: 'antrag1', name: 'FORMULARFLÜSTERER',              desc: 'PAUSENANTRAG BEIM ERSTEN EINREICHEN GENEHMIGT.' },
     { id: 'kaffee9', name: 'KOFFEINKALIBRIERUNG',            desc: 'KAFFEE IN DER KLEINSTMÖGLICHEN ZAHL VON ARBEITSSCHRITTEN GEBRÜHT.' },
@@ -77,6 +78,8 @@ const PPResults = (() => {
 
   let lastRecord = null;
   let onFinished = null;
+  let backLabel = '';
+  const TO_ROOM = '[ ZURÜCK IN DIE KANTINE ]', TO_MENU = '[ HAUPTMENÜ ]';
   let onSecretBack = null;
   let beats = [];
   const beat = (fn, ms) => beats.push(setTimeout(fn, ms));
@@ -91,10 +94,14 @@ const PPResults = (() => {
     return m === 1 ? '1 MINUTE' : `${m} MINUTEN`;
   }
 
-  /* ─── THE BESCHEID ──────────────────────────────────────────── */
+  /* ─── THE BESCHEID ────────────────────────────────────────────
+     opts: { onDone(where), again: resets of a recalibration — then this
+             sheet is all there is, and [ WEITER ] leads to the room } */
   function show(record, opts) {
+    const again = opts && opts.again != null ? opts.again : null;
     lastRecord = record;
     onFinished = (opts && opts.onDone) || null;
+    backLabel = TO_ROOM;
     const rank = rankFor(record);
     const have = PPState.awards().filter(id => AWARDS.some(a => a.id === id));
     const view = document.getElementById('results');
@@ -102,7 +109,7 @@ const PPResults = (() => {
     view.classList.remove('secret');
     card.innerHTML = `
       <div class="res-col res-col-a">
-        <div class="res-head">PAUSENPROTOKOLL ABGESCHLOSSEN · VORGANG 4471</div>
+        <div class="res-head">${again === null ? 'PAUSENPROTOKOLL ABGESCHLOSSEN' : 'NACHKALIBRIERUNG ABGESCHLOSSEN'} · VORGANG 4471</div>
         <h2 class="res-title">PAUSENBESCHEID</h2>
         <dl class="res-stats">
           <dt>Dauer der Vorbereitung</dt><dd>${fmtTime(record.playMs)}</dd>
@@ -112,7 +119,8 @@ const PPResults = (() => {
           <dt>Dienstplan eingereicht</dt><dd>${record.planSubmits}×</dd>
           <dt>Hinweise angefordert</dt><dd>${record.hints}</dd>
           <dt>Entdeckungen</dt><dd>${record.discoveries.found} / ${record.discoveries.total}</dd>
-          <dt>Zurücksetzungen im Finale</dt><dd>${record.resets}</dd>
+          ${again === null ? '' : `<dt>Zurücksetzungen in diesem Versuch</dt><dd>${again}</dd>`}
+          <dt>Zurücksetzungen im ${again === null ? 'Finale' : 'besten Versuch'}</dt><dd>${record.resets}</dd>
         </dl>
       </div>
       <div class="res-col res-col-b">
@@ -134,6 +142,7 @@ const PPResults = (() => {
     view.classList.remove('hidden');
     try { PPMusic.hush(false, 2.0); PPMusic.setMuffled(true, 1.8); } catch (_) {}
     document.getElementById('resContinue').addEventListener('click', () => {
+      if (again !== null) { close('room'); return; }
       stopEnding();
       view.classList.add('hidden');
       ending(record, rank);
@@ -145,8 +154,11 @@ const PPResults = (() => {
     }, 60);
     stamp(card);
     const lines = [];
-    if (rank.id === 'D') lines.push({ speaker: 'R-3MI', text: '„HEY."' }, { speaker: 'V-TGM', text: 'Accurate.', sub: 'Zutreffend.' });
-    else if (rank.id === 'A') lines.push({ speaker: 'V-TGM', text: 'Ten seconds of nothing. Perfectly done.', sub: 'Zehn Sekunden nichts. Perfekt erledigt.' }, { speaker: 'R-3MI', text: '„Ich möchte betonen, dass ich daran beteiligt war."' });
+    if (again !== null) lines.push(again <= record.resets
+      ? { speaker: 'V-TGM', text: 'Better. You are learning to do nothing.', sub: 'Besser. Du lernst, nichts zu tun.' }
+      : { speaker: 'R-3MI', text: '„Das war weniger Pause als beim letzten Mal. Zählt zum Glück nicht.“' });
+    else if (rank.id === 'D') lines.push({ speaker: 'R-3MI', text: '„HEY.“' }, { speaker: 'V-TGM', text: 'Accurate.', sub: 'Zutreffend.' });
+    else if (rank.id === 'A') lines.push({ speaker: 'V-TGM', text: 'Ten seconds of nothing. Perfectly done.', sub: 'Zehn Sekunden nichts. Perfekt erledigt.' }, { speaker: 'R-3MI', text: '„Ich möchte betonen, dass ich daran beteiligt war.“' });
     if (lines.length) beat(() => PPDialogue.say(lines, { auto: true }), 1300);
   }
 
@@ -185,19 +197,10 @@ const PPResults = (() => {
     const box = document.getElementById('endingLines');
     view.classList.remove('hidden', 'secret');
     box.innerHTML = '';
-    document.getElementById('endSkip').classList.remove('hidden');
-
-    beat(() => addLine(box, 'PAUSENPROTOKOLL ERFOLGREICH ABGESCHLOSSEN.'), 600);
-    beat(() => addLine(box, 'SIE DÜRFEN NUN EINE PAUSE EINLEGEN.'), 2000);
-    beat(() => PPDialogue.say([
-      { speaker: 'R-3MI', text: '„Wie lange haben wir dafür gebraucht?"' },
-      { speaker: 'V-TGM', text: 'Longer than the actual break.', sub: 'Länger als die eigentliche Pause.' },
-      { speaker: 'R-3MI', text: record.teaMadeByPlayer ? '„…Wenigstens ist mein Tee noch warm."' : '„…Wer hat mir eigentlich den Tee hingestellt?"' },
-      { speaker: 'V-TGM', text: 'And my coffee is perfect.', sub: 'Und mein Kaffee ist perfekt.' },
-    ], { auto: true }), 3600);
+    PPApp.offerSkip(skipEnding);
 
     // The facility answers relaxation with a number, and starts counting.
-    beat(() => {
+    const countdown = () => {
       box.innerHTML = '';
       addLine(box, 'NÄCHSTE GENEHMIGTE PAUSE IN:');
       const clock = document.createElement('div');
@@ -206,13 +209,21 @@ const PPResults = (() => {
       requestAnimationFrame(() => clock.classList.add('visible'));
       try { PPAudio.klonk(); } catch (_) {}
       startCountdown(clock);
-    }, 17500);
+      beat(() => PPDialogue.say([
+        { speaker: 'R-3MI', text: '„SECHS STUNDEN?!“' },
+        { speaker: 'V-TGM', text: 'Then we should start on the form now.', sub: 'Dann sollten wir jetzt mit dem Antrag anfangen.' },
+      ], { auto: true, onDone: () => beat(() => finalScreen(box, false), 900) }), 1800);
+    };
+    // Every step waits for the line before it, so that a slow phone never
+    // cuts anybody off in the middle of a sentence.
+    beat(() => addLine(box, 'PAUSENPROTOKOLL ERFOLGREICH ABGESCHLOSSEN.'), 600);
+    beat(() => addLine(box, 'SIE DÜRFEN NUN EINE PAUSE EINLEGEN.'), 2000);
     beat(() => PPDialogue.say([
-      { speaker: 'R-3MI', text: '„SECHS STUNDEN?!"' },
-      { speaker: 'V-TGM', text: 'Then we should start on the form now.', sub: 'Dann sollten wir jetzt mit dem Antrag anfangen.' },
-    ], { auto: true }), 19300);
-
-    beat(() => finalScreen(box, false), 26500);
+      { speaker: 'R-3MI', text: '„Wie lange haben wir dafür gebraucht?“' },
+      { speaker: 'V-TGM', text: 'Longer than the actual break.', sub: 'Länger als die eigentliche Pause.' },
+      { speaker: 'R-3MI', text: record.teaMadeByPlayer ? '„… Wenigstens ist mein Tee noch warm.“' : '„… Wer hat mir eigentlich den Tee hingestellt?“' },
+      { speaker: 'V-TGM', text: 'And my coffee is perfect.', sub: 'Und mein Kaffee ist perfekt.' },
+    ], { auto: true, onDone: () => beat(countdown, 700) }), 3600);
   }
 
   function finalScreen(box, instant) {
@@ -237,6 +248,7 @@ const PPResults = (() => {
 
   function skipEnding() {
     stopEnding();
+    PPDialogue.silence();
     const box = document.getElementById('endingLines');
     if (document.getElementById('ending').classList.contains('secret')) { secretFinal(box, true); return; }
     finalScreen(box, true);
@@ -300,17 +312,18 @@ const PPResults = (() => {
 
   /* ─── THE WAY OUT ───────────────────────────────────────────── */
   function actionRow() {
-    document.getElementById('endSkip').classList.add('hidden');
+    PPApp.offerSkip(null);
     const row = document.createElement('div');
     row.className = 'res-actions end-actions';
+    const room = backLabel === TO_ROOM;
     row.innerHTML = `
-      <button class="ka-btn go" id="endBack" type="button">[ ZURÜCK IN DIE KANTINE ]</button>
+      <button class="ka-btn go" id="endBack" type="button">${backLabel}</button>
       <button class="ka-btn small" id="endExcerpt" type="button"
               aria-label="Protokollauszug kopieren. Enthält keine Zieldaten.">[ AUSZUG KOPIEREN ]</button>
-      <button class="ka-btn small" id="endMenu" type="button">[ HAUPTMENÜ ]</button>
+      ${room ? `<button class="ka-btn small" id="endMenu" type="button">${TO_MENU}</button>` : ''}
       <div class="ec-hint end-excerpt-hint">PROTOKOLLAUSZUG ZUM WEITERGEBEN. OHNE ZIELDATEN.</div>`;
-    row.querySelector('#endBack').addEventListener('click', () => close('room'));
-    row.querySelector('#endMenu').addEventListener('click', () => close('menu'));
+    row.querySelector('#endBack').addEventListener('click', () => close(room ? 'room' : 'menu'));
+    row.querySelector('#endMenu')?.addEventListener('click', () => close('menu'));
     const copyBtn = row.querySelector('#endExcerpt');
     const hint = row.querySelector('.end-excerpt-hint');
     copyBtn.addEventListener('click', () => {
@@ -342,10 +355,9 @@ const PPResults = (() => {
     PPDialogue.silence();
     document.getElementById('ending').classList.add('hidden');
     document.getElementById('results').classList.add('hidden');
-    document.getElementById('endSkip').classList.add('hidden');
+    PPApp.offerSkip(null);
     const cb = onFinished; onFinished = null;
-    if (where === 'menu') { PPApp.toMenu(); return; }
-    if (cb) cb(where);
+    if (cb) cb(where); else if (where === 'menu') PPApp.toMenu();
   }
 
   /* No coordinates, ever — these get passed around. */
@@ -371,6 +383,7 @@ const PPResults = (() => {
     if (!rec) return;
     lastRecord = rec;
     onFinished = onDone || null;
+    backLabel = TO_MENU;
     ending(rec, rankFor(rec));
   }
   function showZieldaten(onDone) {
@@ -378,6 +391,7 @@ const PPResults = (() => {
     if (!rec) return;
     lastRecord = rec;
     onFinished = onDone || null;
+    backLabel = TO_MENU;
     stopEnding();
     const view = document.getElementById('ending');
     view.classList.remove('hidden', 'secret');
@@ -390,33 +404,30 @@ const PPResults = (() => {
   function showSecret(flags, onBack) {
     onSecretBack = onBack;
     stopEnding();
-    const r = RANKS[0];
     const view = document.getElementById('ending');
     const box = document.getElementById('endingLines');
     view.classList.remove('hidden');
     view.classList.add('secret');
     box.innerHTML = '';
-    document.getElementById('endSkip').classList.remove('hidden');
+    PPApp.offerSkip(skipEnding);
     try { PPMusic.setMuffled(true, 1.6); } catch (_) {}
 
     beat(() => addLine(box, 'NEBENSYSTEM 7C // KEIN SIGNAL', 'dim'), 500);
     beat(() => addLine(box, 'PAUSENPROTOKOLL: UNTERBROCHEN.'), 1900);
     beat(() => addLine(box, 'PAUSE: ANGETRETEN.'), 3300);
     const lines = [
-      { speaker: 'R-3MI', text: '„Du hast ihn ausgeschaltet."' },
+      { speaker: 'R-3MI', text: '„Du hast ihn ausgeschaltet.“' },
       { speaker: 'V-TGM', text: 'I did.', sub: 'Habe ich.' },
-      { speaker: 'R-3MI', text: '„Das durfte man?"' },
+      { speaker: 'R-3MI', text: '„Das durfte man?“' },
       { speaker: 'V-TGM', text: 'It is a break, R-3MI. Nobody has to reach us.', sub: 'Es ist eine Pause, R-3MI. Niemand muss uns erreichen.' },
-      { speaker: 'R-3MI', text: '…' },
-      { speaker: 'R-3MI', text: '„Ich sitze einfach mal hier."' },
+      { speaker: 'R-3MI', text: '„…“' },
+      { speaker: 'R-3MI', text: '„Ich sitze dann einfach mal hier.“' },
     ];
     if (flags && !flags.kaffee) lines.push(
       { speaker: 'V-TGM', text: 'Although. I still have no coffee.', sub: 'Allerdings. Ich habe immer noch keinen Kaffee.' },
-      { speaker: 'R-3MI', text: '„…Ich schalte ihn wieder ein."' });
+      { speaker: 'R-3MI', text: '„… Ich schalte ihn wieder ein.“' });
     else lines.push({ speaker: 'V-TGM', text: 'There you go.', sub: 'Na also.' });
-    beat(() => PPDialogue.say(lines, { auto: true, pace: 0.85 }), 4800);
-    beat(() => secretFinal(box, false), 4800 + lines.length * 2600 + 600);
-    void r;
+    beat(() => PPDialogue.say(lines, { auto: true, pace: 0.85, onDone: () => beat(() => secretFinal(box, false), 700) }), 4800);
   }
 
   function secretFinal(box, instant) {
@@ -434,7 +445,7 @@ const PPResults = (() => {
       if (instant) n.classList.add('visible'); else beat(() => n.classList.add('visible'), 200 + k * 700);
     });
     const finish = () => {
-      document.getElementById('endSkip').classList.add('hidden');
+      PPApp.offerSkip(null);
       const row = document.createElement('div');
       row.className = 'res-actions end-actions';
       row.innerHTML = '<button class="ka-btn go" id="secretBack" type="button">[ MONITOR WIEDER EINSCHALTEN ]</button>';

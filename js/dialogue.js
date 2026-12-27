@@ -3,19 +3,14 @@
  * PAUSENPROTOKOLL — DIALOGUE
  * Team_Aperture
  *
- * KA-II's dialogue strip, with one change that matters here.
+ * KA-II's dialogue strip, with one change: lines advance on their own.
+ * Nobody in this canteen waits for permission to go on talking, and the
+ * player is usually in the middle of something. Tapping a line finishes
+ * it, tapping again moves on. Everything that matters is also written
+ * down somewhere — on the screen, or in the notebook.
  *
- * In KA-II a line of dialogue waits for the player. In Pausenprotokoll
- * the facility does not stop sending messages just because someone is
- * talking, so lines spoken DURING a round advance on their own (auto
- * mode) and the round keeps running underneath. Lines between rounds
- * wait for a real [ WEITER ] button, which is a button, focusable, and
- * announced — not a "click anywhere" region.
- *
- * Nothing said here is ever the answer. R-3MI and V-TGM comment on
- * what the player is doing; they never tell them which message is
- * genuine. (Their comments AFTER an outcome may confirm it — by then
- * the player has already committed.)
+ * Nothing said here is ever the answer to a puzzle. For that there are
+ * the hints, and those have to be asked for.
  *
  * Language: R-3MI speaks German, V-TGM speaks English with a German
  * subtitle underneath, exactly as the series does it. No voice acting
@@ -28,7 +23,7 @@ const PPDialogue = (() => {
 
   const SPEAKERS = {
     'R-3MI':  { colorVar: '--accent-r3mi',   face: 'humanoid', idle: 'face-dart' },
-    'V-TGM':  { colorVar: '--accent-vtgm',   face: 'orb',      idle: 'face-calm' },
+    'V-TGM':  { colorVar: '--accent-vtgm',   face: 'orb',      idle: 'face-calm', nameVar: '--accent-vtgm-s' },
     'SYSTEM': { colorVar: '--accent-system', face: 'system',   idle: 'face-scan' },
   };
 
@@ -61,37 +56,71 @@ const PPDialogue = (() => {
       style="--bot-color: var(${s.colorVar})">${BODY[s.face]}</svg>`;
   }
 
-  /* The same two units, whole, sitting at the desk in front of the
-     monitor and standing by the terminal in the cafeteria. Same line
-     work as the portraits, filled dark so they read as solid bodies
-     against the warm room. R-3MI's eye is off-centre on purpose: he is
-     looking at the screen. V-TGM is looking at R-3MI. */
-  const CREW = {
-    'R-3MI':
+  /* The same two units in the room, in the line work of the portraits,
+     filled dark so that they read as solid bodies against the warm wall.
+     Their build is KA-II's: R-3MI tall, narrow and one antenna taller;
+     V-TGM short and round, a sphere that stands on its own two boots with
+     the test tube on the back. R-3MI's eye is off-centre on purpose: he is
+     looking at the screen. V-TGM is looking at R-3MI.
+
+       sit    as far as a table or a desk shows them (viewBox 150 × 152)
+       stand  from antenna to boots                   (viewBox 150 × 284) */
+  const HEAD_R3MI =
         '<line class="bot-antenna crew-antenna" x1="52" y1="27" x2="55" y2="12"/>'
       + '<circle class="bot-antenna-tip crew-antenna" cx="55.5" cy="9.5" r="3"/>'
-      + '<path class="bot-frame crew-torso" d="M22 96 Q22 81 37 81 H71 Q86 81 86 96 L92 152 H16 Z"/>'
-      + '<circle class="crew-light" cx="54" cy="106" r="4"/>'
-      + '<path class="crew-arm" d="M82 94 Q101 112 104 140"/>'
-      + '<rect class="crew-neck" x="47" y="72" width="14" height="10" rx="2"/>'
+      + '<rect class="crew-neck" x="47" y="72" width="14" height="12" rx="2"/>'
       + '<rect class="bot-frame" x="27" y="27" width="54" height="47" rx="15"/>'
       + '<g class="bot-eyes"><circle class="bot-eye" cx="63" cy="46" r="8.5"/></g>'
-      + '<rect class="bot-mouth" x="44" y="62" width="18" height="3" rx="1.5"/>',
-    'V-TGM':
-        '<path class="bot-frame crew-torso" d="M46 114 Q46 100 61 100 H91 Q106 100 106 114 L112 152 H40 Z"/>'
-      + '<circle class="crew-light" cx="76" cy="124" r="4"/>'
-      + '<rect class="crew-neck" x="69" y="88" width="14" height="13" rx="2"/>'
-      + '<rect class="bot-tube" x="103" y="24" width="10" height="28" rx="4"/>'
-      + '<circle class="bot-frame" cx="76" cy="58" r="32"/>'
-      + '<g class="bot-eyes"><circle class="bot-eye" cx="64" cy="54" r="11"/></g>'
-      + '<rect class="bot-mouth" x="62" y="77" width="22" height="3" rx="1.5"/>',
+      + '<rect class="bot-mouth" x="44" y="62" width="18" height="3" rx="1.5"/>';
+  const leg = x =>
+        `<path class="bot-frame" d="M${x - 6} 150 H${x + 6} L${x + 4} 204 H${x - 4} Z"/>`
+      + `<path class="bot-frame" d="M${x - 4} 212 H${x + 4} L${x + 5} 264 H${x - 5} Z"/>`
+      + `<circle class="bot-frame" cx="${x}" cy="208" r="6.5"/>`
+      + `<path class="bot-frame" d="M${x - 8} 281 Q${x - 8} 265 ${x - 3} 263 H${x + 5} Q${x + 12} 270 ${x + 14} 281 Z"/>`;
+  const boot = x =>
+        `<path class="bot-frame" d="M${x - 6} 210 H${x + 6} V246 H${x - 6} Z"/>`
+      + `<path class="crew-rib" d="M${x - 6} 221 H${x + 6} M${x - 6} 229 H${x + 6} M${x - 6} 237 H${x + 6}"/>`
+      + `<path class="bot-frame" d="M${x - 16} 281 Q${x - 16} 268 ${x - 9} 262 V250 Q${x - 9} 244 ${x - 3} 244 H${x + 5} Q${x + 10} 244 ${x + 10} 250 V281 Z"/>`;
+  const SPHERE =
+        '<path class="crew-hose" d="M113 62 Q113 36 92 63"/>'
+      + '<rect class="bot-tube" x="107" y="62" width="13" height="36" rx="4"/>'
+      + '<circle class="bot-frame" cx="76" cy="104" r="43"/>'
+      + '<circle class="crew-visor" cx="64" cy="101" r="21"/>'
+      + '<rect class="crew-light" x="76" y="68" width="13" height="4.5" rx="2"/>'
+      + '<g class="bot-eyes"><circle class="bot-eye" cx="64" cy="101" r="11"/></g>'
+      + '<rect class="bot-mouth" x="55" y="131" width="20" height="3" rx="1.5"/>';
+  const CREW = {
+    'R-3MI': {
+      sit:
+          '<path class="bot-frame crew-torso" d="M22 96 Q22 81 37 81 H71 Q86 81 86 96 L92 152 H16 Z"/>'
+        + '<circle class="crew-light" cx="54" cy="106" r="4"/>'
+        + '<path class="crew-arm" d="M82 94 Q101 112 104 140"/>' + HEAD_R3MI,
+      stand: leg(40) + leg(67)
+        + '<path class="bot-frame crew-torso" d="M24 97 Q24 82 38 82 H70 Q84 82 84 97 L76 134 Q74 152 65 152 H43 Q34 152 32 134 Z"/>'
+        + '<circle class="crew-light" cx="54" cy="107" r="4"/>'
+        + '<path class="crew-arm" d="M27 95 Q11 112 11 142"/><path class="crew-arm" d="M81 94 Q100 112 104 140"/>' + HEAD_R3MI,
+    },
+    'V-TGM': {
+      sit: SPHERE + '<path class="crew-arm" d="M36 120 Q21 128 25 149"/><path class="crew-arm" d="M116 122 Q131 130 126 149"/>',
+      stand: boot(60) + boot(94) + `<g transform="translate(0 72)">${SPHERE}`
+        + '<path class="crew-arm" d="M36 120 Q18 132 22 158"/><path class="crew-arm" d="M116 122 Q134 134 130 160"/></g>',
+    },
   };
-  function crewSVG(unit) {
+  function crewSVG(unit, whole) {
     const s = SPEAKERS[unit];
     if (!s || !CREW[unit]) return '';
-    return `<svg class="crew-svg ${s.idle}" viewBox="0 0 150 152" preserveAspectRatio="xMidYMax meet"
-      aria-hidden="true" focusable="false" style="--bot-color: var(${s.colorVar})">${CREW[unit]}</svg>`;
+    return `<svg class="crew-svg ${s.idle}" viewBox="0 0 150 ${whole ? 284 : 152}" preserveAspectRatio="xMidYMax meet"
+      aria-hidden="true" focusable="false" style="--bot-color: var(${s.colorVar})">${CREW[unit][whole ? 'stand' : 'sit']}</svg>`;
   }
+
+  /* Both of them are quoted, each in their own language's marks; the
+     facility is not quoted, it is announced. */
+  function quote(speaker, text) {
+    const t = String(text || '');
+    if (speaker !== 'V-TGM' || !t || t[0] === '“') return t;
+    return '“' + t + '”';
+  }
+  const LANG = { 'V-TGM': 'en' };
 
   let el = {}, queue = [], index = -1;
   let typing = false, typeTimer = null, autoTimer = null;
@@ -114,12 +143,10 @@ const PPDialogue = (() => {
     el.next      = document.getElementById('dlgNext');
 
     // Whoever is drawn in the room is drawn from the same source.
-    document.querySelectorAll('[data-crew]').forEach(n => { n.innerHTML = crewSVG(n.dataset.crew); });
+    document.querySelectorAll('[data-crew]').forEach(n => { n.innerHTML = crewSVG(n.dataset.crew, 'whole' in n.dataset); });
 
     el.next.addEventListener('click', () => { advance(); });
 
-    // Tapping the line itself skips the typewriter — but never counts as
-    // a game interaction, and never advances past a line unread.
     // Tapping the line finishes the typing; tapping a finished line
     // moves on. Impatience is allowed — every line that matters is
     // also kept in the notebook or on screen.
@@ -197,7 +224,8 @@ const PPDialogue = (() => {
 
   /**
    * say(lines, opts)
-   *   lines: [{ speaker, text, sub }]
+   *   lines: [{ speaker, text, sub, cue }]
+   *     cue   — something that happens in the room as the line begins
    *   opts.auto     — true (default): each line advances itself and the
    *                   round keeps running. false: waits for [ WEITER ].
    *   opts.pace     — multiplier on how long a finished line is held.
@@ -208,7 +236,7 @@ const PPDialogue = (() => {
   function say(lines, opts) {
     opts = opts || {};
     clearTimers();
-    queue = (lines || []).filter(Boolean);
+    queue = (lines || []).filter(Boolean).map(l => ({ ...l, text: quote(l.speaker, l.text) }));
     checkAddress(queue);
     index = -1;
     autoMode = opts.auto !== false;
@@ -241,12 +269,14 @@ const PPDialogue = (() => {
   function play(line) {
     const s = SPEAKERS[line.speaker] || SPEAKERS['SYSTEM'];
     const color = `var(${s.colorVar})`;
+    if (line.cue) { try { line.cue(); } catch (_) {} }
 
+    el.text.lang = LANG[line.speaker] || 'de';
     el.box.style.setProperty('--spk-color', color);
     // The typing is visual; a screen reader gets the whole line at once.
     try { PPApp.announce(`${line.speaker}: ${line.text || ''}${line.sub ? ' — ' + line.sub : ''}`); } catch (_) {}
     el.speaker.textContent = line.speaker;
-    el.speaker.style.color = color;
+    el.speaker.style.color = s.nameVar ? `var(${s.nameVar})` : color;
     el.sub.textContent = line.sub || '';
     el.portrait.innerHTML = faceSVG(line.speaker);
 
@@ -326,17 +356,11 @@ const PPDialogue = (() => {
     hide();
   }
 
-  /* R-3MI stops fidgeting once he has finally managed to do nothing. */
-  function settle(on) {
-    const f = el.portrait?.querySelector('.face-dart');
-    if (f) f.classList.toggle('at-ease', !!on);
-  }
-
-  /* Something is being said right now. The streak remarks wait for this
-     to be false rather than talk over a line already in progress. */
+  /* Something is being said right now. Award cards wait for this to be
+     false rather than turn up in the middle of a sentence. */
   function isBusy() { return !!(el.container && el.container.classList.contains('visible')); }
 
-  return { init, say, hide, silence, settle, faceSVG, crewSVG, isBusy,
+  return { init, say, hide, silence, faceSVG, crewSVG, quote, isBusy,
            addressProblems: () => { try { return PPCanon.logged().map(p => p.text); } catch (_) { return []; } } };
 })();
 

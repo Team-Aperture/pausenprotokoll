@@ -15,8 +15,9 @@
 .cp-screen { fill: #2a1e12; }
 .cp-vent rect { fill: #3a332c; }
 
-.caf-scenery { position: absolute; inset: 0; }
-.caf-hotspots { position: absolute; inset: 0; pointer-events: none; }
+/* The drawing is one stack of its own, with everything usable above it. */
+.caf-scenery { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.caf-hotspots { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .caf-hotspots:not([inert]) { pointer-events: auto; }
 /* While exploring, the room is in focus and holds still. */
 .caf-stage.explore .caf-world { filter: none; }
@@ -78,32 +79,33 @@ body.show-labels .hs-label { opacity: 1; }
   pointer-events: none;
 }
 .hs-dot::after { content: '!'; position: absolute; inset: 0; font: 700 10px/14px var(--font-mono); color: #2a1a0c; text-align: center; }
+/* on the thing itself rather than on the corner of its hit area */
+.hotspot[style*="--dot"] .hs-dot { top: var(--dot-y); left: var(--dot-x); right: auto; translate: -50% -50%; }
 .hotspot.fresh .hs-dot { opacity: 1; animation: hsPulse 2.4s ease-in-out infinite; }
 @keyframes hsPulse { 0%,100% { box-shadow: 0 0 0 2px rgba(11,7,5,0.7), 0 0 6px rgba(255,190,110,0.5); } 50% { box-shadow: 0 0 0 2px rgba(11,7,5,0.7), 0 0 16px rgba(255,190,110,1); } }
 /* a solved object gets a small check */
 .hotspot.done .hs-dot { opacity: 1; animation: none; background: var(--accent-r3mi); box-shadow: 0 0 0 2px rgba(11,7,5,0.7); }
 .hotspot.done .hs-dot::after { content: '✓'; color: #04140a; }
 .hotspot.done.fresh .hs-dot { background: var(--accent-r3mi); }
-/* during the break nothing in the room asks for attention */
-body.finale-on .caf-hotspots { pointer-events: none; }
+/* nothing asks for attention while it cannot be used: behind the menu,
+   during the introduction, during the break */
+.caf-hotspots[inert] .hs-dot, .caf-hotspots[inert] .hs-label { opacity: 0 !important; }
 /* once they sit down, the places to talk to them sit down too */
-body.break-on .hotspot[data-id="r3mi"] { left: 36.3% !important; top: 46% !important; }
-body.break-on .hotspot[data-id="vtgm"] { left: 48.2% !important; top: 47% !important; }
-body.finale-on .hotspot .hs-dot { opacity: 0; }
+body.break-on .hotspot[data-id="r3mi"] { left: 37% !important; top: 46.5% !important; width: 5.6% !important; height: 22.5% !important; }
+body.break-on .hotspot[data-id="vtgm"] { left: 49.6% !important; top: 52% !important; width: 6.2% !important; height: 17% !important; }
 
-/* ═══ THE UNITS ═════════════════════════════════════════════════ */
-.caf-crew { transition: left 1.6s cubic-bezier(.45,0,.25,1), top 1.6s cubic-bezier(.45,0,.25,1); }
+/* ═══ THE UNITS ═════════════════════════════════════════════════
+   What they carry while they are standing. R-3MI holds his mug by the
+   handle; V-TGM's cup is held rather more carefully than that. */
 .crew-cup {
-  position: absolute; bottom: 30%; width: 22%; height: 15%;
+  position: absolute; width: 14cqw; height: 13cqw;
   opacity: 0; transition: opacity .6s ease;
 }
-.crew-r3mi .crew-cup { right: -10%; }
-.crew-vtgm .crew-cup { left: -8%; }
-.crew-cup i {
-  position: absolute; inset: 0; border-radius: 2px 2px 5px 5px;
-}
-.crew-cup.tea i    { background: #4a6b38; box-shadow: inset 0 3px 0 rgba(160,110,60,0.9); }
-.crew-cup.coffee i { background: #17100b; border: 2px solid #8a2f22; box-shadow: inset 0 3px 0 #4a2a14; }
+.crew-r3mi .crew-cup { left: 63cqw; bottom: 88cqw; }
+.crew-vtgm .crew-cup { left: 7cqw; bottom: 34cqw; }
+.crew-cup i { position: absolute; inset: 0; border-radius: 2px 2px 4px 4px; }
+.crew-cup.tea i    { background: linear-gradient(#2e8a4e 0 22%, var(--caf-cream) 22%); }
+.crew-cup.coffee i { background: linear-gradient(#a33a2e 0 22%, #17100b 22%); box-shadow: 0 0 0 1px rgba(192,50,44,.55); }
 .caf-crew.has-cup .crew-cup { opacity: 1; }
 .crew-steam { position: absolute; left: 20%; bottom: 100%; width: 60%; height: 160%; }
 .crew-steam b {
@@ -117,10 +119,72 @@ body.finale-on .hotspot .hs-dot { opacity: 0; }
 .caf-crew[data-mood="yay"] .crew-svg  { animation: crewHop .55s ease; }
 .caf-crew[data-mood="alert"] .bot-eye { animation: none; transform: scale(1.25); }
 
-/* The break: both of them at Tisch 2. */
-body.break-on #crewR3mi { left: 36.6% !important; top: 47% !important; }
-body.break-on #crewVtgm { left: 48.6% !important; top: 48% !important; }
-body.break-on .crew-r3mi .crew-svg, body.break-on .crew-r3mi .bot-eyes { animation: none; }
+/* The break: on the two regulation chairs, behind the table, the cups on
+   it. Box bottom = the seat of the chair, whatever the window looks like. */
+body.break-on #crewR3mi { left: 36.85% !important; bottom: 31.6%; }
+body.break-on #crewVtgm { left: 48.45% !important; bottom: 31.6%; }
+body.break-on .crew-stand, body.break-on .crew-cup { visibility: hidden; }
+body.break-on .caf-crew .crew-sit { visibility: visible; }
+body.break-on .caf-crew::before { display: none; }
+body.break-on #cafTable { z-index: 2; }
+body.break-on .caf-crew .crew-svg, body.break-on .crew-r3mi .bot-eyes { animation: none; }
+.tisch-tassen, .tisch-dampf { visibility: hidden; }
+body.break-on .tisch-tassen, body.break-on .tisch-dampf { visibility: visible; }
+
+/* ═══ THINGS THAT CHANGE WITH THE PROTOCOL ═════════════════════ */
+.cup-vtgm { visibility: hidden; }
+body.cup-set .cup-vtgm { visibility: visible; }
+body.tee-done .cup-r3mi { visibility: hidden; }
+.pflanze-gruen { transform-box: fill-box; transform-origin: 50% 100%; transition: transform 2.6s cubic-bezier(.3,0,.2,1); }
+body.pflanze-gross .pflanze-gruen { transform: scale(1.16, 1.24); }
+.pflanze-preis text { font: 700 8px var(--font-mono); fill: #2a1c12; }
+.plan-stempel rect { fill: rgba(233,226,207,.72); stroke: #2e8a4e; stroke-width: 2; }
+.plan-stempel text { font: 700 9.5px var(--font-mono); letter-spacing: .4px; fill: #226b3b; }
+
+/* the radio: dial lit while it plays, plug out from the break onwards */
+.radio-dial { fill: #3a2a18; transition: fill .3s ease; }
+body.radio-on .radio-dial { fill: #f0b860; filter: drop-shadow(0 0 4px rgba(255,190,110,.6)); }
+.radio-needle { fill: #8a2f22; transform: translateX(18px); }
+.plug-out { visibility: hidden; }
+body.radio-out .plug-out { visibility: visible; }
+body.radio-out .plug-in { visibility: hidden; }
+body.radio-out .radio-needle { transform: translateX(.2px); }
+
+/* who is here, according to the counter over the door */
+.caf-zaehler text { font-family: var(--font-mono); fill: #e0913a; }
+.zl-wort { font-size: 13px; letter-spacing: .6px; opacity: .8; }
+.zl-zahl { font-size: 27px; filter: drop-shadow(0 0 3px rgba(224,145,58,.7)); }
+
+/* ═══ MONTHS LATER ══════════════════════════════════════════════
+   The same room with the lights off. The night lies over every prop; the
+   glow of the radio and the counter come after it in the drawing and are
+   the only things that shine. When the radio goes on, the night gives
+   way around it — enough to see where the plug is. */
+.caf-nacht {
+  position: absolute; inset: 0; z-index: 5; display: none;
+  background: linear-gradient(180deg, rgba(5,6,10,.95), rgba(7,6,8,.93));
+}
+.caf-zaehler { z-index: 6; }
+.radio-schein { position: absolute; z-index: 6; display: none; }
+.radio-schein::before {
+  content: ''; position: absolute; inset: -70% -45%;
+  background: radial-gradient(ellipse closest-side at 58% 42%, rgba(255,196,112,.30), rgba(255,170,80,.10) 46%, transparent);
+}
+.radio-schein::after {
+  content: ''; position: absolute; left: 50%; top: 26.5%; width: 25.4%; height: 13.3%;
+  background: linear-gradient(90deg, transparent 6%, #8a2f22 6% 11%, transparent 11%), #ffd694;
+  box-shadow: 0 0 14px 2px rgba(255,200,120,.75);
+}
+body.nacht .caf-nacht { display: block; }
+body.nacht .caf-crew, body.nacht .caf-motes, body.nacht .caf-steam, body.nacht .caf-lamp-cone,
+body.nacht .caf-term-glow, body.nacht .caf-term-idle span, body.nacht .tisch-tassen { visibility: hidden !important; }
+body.nacht .caf-lamp-bulb { background: #2a1e14; }
+body.nacht .ra-mini circle.ra-on { fill: #2b221a; filter: none; }
+body.nacht.kanal0 .radio-schein { display: block; }
+body.nacht.kanal0 .caf-nacht {
+  -webkit-mask-image: radial-gradient(ellipse 9% 25% at 46.2% 41%, rgba(0,0,0,.52) 25%, rgba(0,0,0,.8) 62%, #000);
+          mask-image: radial-gradient(ellipse 9% 25% at 46.2% 41%, rgba(0,0,0,.52) 25%, rgba(0,0,0,.8) 62%, #000);
+}
 
 /* the coffee machine's status lamp: red while locked, green once calibrated */
 .km-status-lamp { fill: #8a2f22; }
@@ -181,9 +245,8 @@ body.finale-on .caf-world::after {
 .hud-pan:focus-visible::before { box-shadow: 0 0 0 2px var(--caf-lamp); }
 .hud-pan:disabled { visibility: hidden; }
 .hud-toast {
-  position: absolute; left: 50%; bottom: calc(var(--dlg-h) + 18px);
-  translate: -50% 0;
-  max-width: min(560px, calc(100% - 32px));
+  position: absolute; left: 16px; right: 16px; bottom: calc(var(--dlg-h) + 18px);
+  width: fit-content; max-width: min(560px, calc(100% - 32px)); margin: 0 auto;
   padding: 9px 14px;
   font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; line-height: 1.45; text-align: center;
   color: #fff3dc; background: rgba(23,16,11,0.94); border: 1px solid var(--caf-lamp);
@@ -235,6 +298,16 @@ body.finale-on .caf-world::after {
 .doc-sec { font-weight: 600; }
 .doc-list { margin: 0 0 var(--sp-sm) 1.1em; display: flex; flex-direction: column; gap: 4px; }
 .doc-term { font-weight: 600; letter-spacing: 0.04em; text-decoration: underline; text-decoration-color: rgba(138,47,34,0.55); text-underline-offset: 3px; }
+/* a paper with something on the back */
+.doc-turn {
+  position: relative; isolation: isolate; display: block; margin: var(--sp-md) 0 var(--sp-sm); padding: 9px 16px; min-height: 40px;
+  background: none; border: 0; cursor: pointer; touch-action: manipulation;
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; color: #2a1e12;
+}
+.doc-turn::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 1px solid #8a6b3e; background: rgba(138,107,62,.12); transition: background var(--t-fast), box-shadow var(--t-fast); }
+.doc-turn:hover::before { background: rgba(138,107,62,.24); }
+.doc-turn:focus-visible { outline: none; }
+.doc-turn:focus-visible::before { box-shadow: 0 0 0 2px #2a1e12; }
 .doc-filed { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.14em; color: #6b5536; text-transform: uppercase; margin-top: var(--sp-sm); }
 /* the same paper inside the facility's notebook */
 .nb-docbody.doc-paper { font-size: 14px; }
@@ -254,6 +327,7 @@ body.finale-on .caf-world::after {
 
 @media (prefers-reduced-motion: reduce) {
   .hotspot.fresh .hs-dot, .crew-steam b { animation: none; }
-  .caf-crew { transition: none; }
+  .crew-steam { display: none; }
+  .pflanze-gruen { transition: none; }
   .hud-toast { transition: none; }
 }

@@ -54,7 +54,11 @@
 .caf-stage {
   position: fixed; inset: 0;
   z-index: 3;
+  /* `clip`, not only `hidden`: a hidden overflow can still be scrolled, and
+     browsers do exactly that when the keyboard reaches an object outside
+     the window — on top of the pan that brings it into view. */
   overflow: hidden;
+  overflow: clip;
   background: var(--caf-black);
 }
 .caf-stage.gone { display: none; }
@@ -149,8 +153,7 @@
 .caf-lamp-bulb {
   position: absolute; left: 50%; top: 60%; width: 22%; height: 8%;
   transform: translateX(-50%);
-  background: radial-gradient(circle, #fff2d0, var(--caf-lamp) 55%, transparent 75%);
-  filter: blur(1px);
+  background: radial-gradient(ellipse closest-side, #fff2d0, var(--caf-lamp) 58%, transparent);
 }
 /* the cone of light under the shade */
 .caf-lamp-cone {
@@ -160,14 +163,13 @@
   clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
   pointer-events: none;
 }
-/* a lamp that has been flickering since long before anyone's break */
+/* A lamp that has been flickering since long before anyone's break. Its
+   rhythm is room.js's business; here it only ever has two brightnesses,
+   neither of them dark. */
 .caf-lamp-unit.flicker .caf-lamp-bulb,
-.caf-lamp-unit.flicker .caf-lamp-cone { animation: cafFlicker 7s steps(1) infinite; }
-@keyframes cafFlicker {
-  0%, 91%, 100% { opacity: 1; }
-  92% { opacity: .45; } 93% { opacity: 1; }
-  96% { opacity: .62; } 97% { opacity: 1; }
-}
+.caf-lamp-unit.flicker .caf-lamp-cone { opacity: .58; transition: opacity .07s linear; }
+.caf-lamp-unit.flicker.an .caf-lamp-bulb,
+.caf-lamp-unit.flicker.an .caf-lamp-cone { opacity: 1; }
 
 /* ─── STEAM ─────────────────────────────────────────────────── */
 .caf-steam { position: absolute; pointer-events: none; }
@@ -202,12 +204,13 @@
 
 /* ─── THE TERMINAL — the thing the camera flies into ────────── */
 .caf-terminal { position: absolute; }
+.caf-terminal > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .caf-term-screen {
   /* cqw below sizes the boot text against the SCREEN, not the window, so
      the roll stays proportioned while the camera scales it up. */
   container-type: size;
   position: absolute;
-  left: 8.5%; top: 7%; width: 83%; height: 63%;
+  left: 8.5%; top: 6.5%; width: 83%; height: 52%;
   background: var(--screen-bg);
   overflow: hidden;
   box-shadow: inset 0 0 24px rgba(0,0,0,0.9), 0 0 34px rgba(255,190,120,0.12);
@@ -263,6 +266,27 @@
 }
 .caf-term-safe .boot-line.visible { transform: none; }
 .caf-term-safe .boot-line.big { font-size: 2.1em; line-height: 1.25; letter-spacing: .16em; }
+
+/* ─── HOW FAR ALONG, AND WHICH RELEASE ──────────────────────── */
+.caf-progress { display: flex; flex-direction: column; align-items: center; gap: 8px; animation: cafFadeIn 1s ease .65s both; }
+.cp-text { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .16em; color: var(--caf-text); text-transform: uppercase; }
+.cp-nodes { display: flex; align-items: center; }
+.cp-nodes i {
+  width: 26px; height: 26px; display: grid; place-items: center; font-style: normal;
+  font-family: var(--font-mono); font-size: 11px; color: var(--caf-dim);
+  border: 1px solid var(--caf-wood-3); background: rgba(23,16,11,.8);
+}
+.cp-nodes b { width: 14px; height: 1px; background: var(--caf-wood-3); }
+.cp-nodes i.done { color: #04140a; background: var(--accent-r3mi); border-color: var(--accent-r3mi); }
+.cp-nodes i.cup { width: 32px; height: 32px; border-radius: 50%; }
+.cp-nodes i.cup svg { width: 17px; height: 17px; fill: none; stroke: var(--caf-dim); stroke-width: 1.8; stroke-linecap: round; }
+.cp-nodes i.cup.ready { border-color: var(--caf-lamp); box-shadow: 0 0 14px rgba(255,180,90,.35); }
+.cp-nodes i.cup.ready svg { stroke: var(--caf-lamp); }
+.caf-release {
+  position: fixed; right: max(var(--sp-md), env(safe-area-inset-right, 0px)); bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .16em; color: var(--caf-muted); text-transform: uppercase;
+  animation: cafFadeIn 1s ease 1.2s both;
+}
 
 /* ─── MENU OVERLAY ──────────────────────────────────────────── */
 .caf-menu {
@@ -653,18 +677,26 @@
 .crew-neck  { fill: rgba(12,8,6,0.88); stroke: var(--bot-color); stroke-width: 1.5; }
 .crew-arm   { fill: none; stroke: var(--bot-color); stroke-width: 2.2; stroke-linecap: round; }
 .crew-light { fill: var(--bot-color); opacity: .45; animation: crewLight 3.2s ease-in-out infinite; }
+.crew-visor { fill: rgba(0,0,0,.35); stroke: var(--bot-color); stroke-width: 1.6; opacity: .75; }
+.crew-hose  { fill: none; stroke: var(--bot-color); stroke-width: 3; opacity: .6; stroke-linecap: round; }
+.crew-rib   { fill: none; stroke: var(--bot-color); stroke-width: 1.4; opacity: .7; }
 @keyframes crewLight { 0%,100% { opacity: .3; } 50% { opacity: .75; } }
 
-/* R-3MI cannot sit still. V-TGM hovers, perfectly level. */
+/* R-3MI cannot sit still. V-TGM can. */
 .crew-r3mi .crew-svg { animation: crewFidget 6.5s ease-in-out infinite; }
-.crew-vtgm .crew-svg { animation: crewHover 5.2s ease-in-out infinite; }
+.crew-r3mi .crew-stand .crew-svg { animation-name: crewSway; }
+@keyframes crewSway {
+  0%, 68%, 100% { transform: none; }
+  74% { transform: rotate(-1.1deg); }
+  82% { transform: rotate(.8deg); }
+  88% { transform: none; }
+}
 @keyframes crewFidget {
   0%, 68%, 100% { transform: none; }
   74% { transform: rotate(-2.4deg); }
   82% { transform: rotate(1.6deg); }
   88% { transform: none; }
 }
-@keyframes crewHover { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 .deck-crew.at-ease .crew-r3mi .crew-svg,
 .deck-crew.at-ease .crew-r3mi .bot-eyes { animation: none; }
 
@@ -686,9 +718,16 @@ body.typing[data-speaker="V-TGM"] .crew-vtgm .bot-mouth { animation: botMouth .1
 @keyframes crewHop  { 0%,100% { transform: none; } 40% { transform: translateY(-8px); } 70% { transform: translateY(1px); } }
 
 /* ─── The same two, in the cafeteria ─────────────────────────────
-   Standing by the terminal while the menu drifts past, waiting for a
-   break they have not yet been told how to take. */
-.caf-crew { position: absolute; }
+   Standing on the floor by the terminal, waiting for a break they have
+   not yet been told how to take. The box reaches from the floor upwards
+   and the drawing fills its width, so they keep their build at any window
+   size. Sizes inside are cqw: hundredths of that width. */
+.caf-crew { position: absolute; bottom: 18.6%; height: 50%; z-index: 1; container-type: inline-size; }
+.crew-sit { visibility: hidden; }
+.caf-crew::before {
+  content: ''; position: absolute; left: 4%; right: 4%; bottom: -5cqw; height: 13cqw;
+  background: radial-gradient(ellipse closest-side, rgba(0,0,0,.62), transparent);
+}
 .caf-crew .crew-svg { filter: drop-shadow(0 0 2px var(--bot-color)) drop-shadow(0 6px 10px rgba(0,0,0,.55)); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -703,8 +742,6 @@ body.typing[data-speaker="V-TGM"] .crew-vtgm .bot-mouth { animation: botMouth .1
    the monitor, which is what stopped it hiding behind the finale. */
 .overlay-backdrop { z-index: 960; }
 .overlay-panel    { z-index: 961; }
-
-#endSkip { z-index: 941; }
 
 .dlg-container {
   z-index: 950;
@@ -723,8 +760,6 @@ body.typing[data-speaker="V-TGM"] .crew-vtgm .bot-mouth { animation: botMouth .1
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .caf-lamp-unit.flicker .caf-lamp-bulb,
-  .caf-lamp-unit.flicker .caf-lamp-cone,
   .caf-motes i, .caf-steam i, .caf-logo-wrap, .deck-plate .dp-led { animation: none !important; }
   .caf-motes, .caf-steam { display: none; }
   .caf-logo { animation: none !important; opacity: 1 !important; transform: none !important; }

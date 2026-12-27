@@ -18,6 +18,13 @@
  *                cross-fades in. Measured, so it is right at any size.
  *   retreat()    the same move backwards, out of the terminal and into
  *                the room, wherever the player had been looking.
+ *   scene        the room plays by itself (the break, the night after
+ *                the credits): the camera is told where to look and the
+ *                player's hands are off it.
+ *
+ * Every timed step of a flight is on one list, and starting any other
+ * move empties it. A flight that was called off can therefore never
+ * finish later on and leave the monitor hanging over the room.
  *
  * The facility's interface is never scaled. At the top of the push-in
  * the real, unscaled monitor fades in over the zoomed scene at the
@@ -38,10 +45,20 @@ const PPCafeteria = (() => {
   let el = {};
   let driftRaf = null, driftStart = 0, driftPaused = false;
   let panRange = 0, panX = 0;
-  let mode = 'menu';             // menu | intro | explore | terminal
-  let settledAt = 0;
+  let mode = 'menu';             // menu | intro | explore | terminal | scene
   let drag = null;
   let lastDragAt = 0;
+  let anchor = null;             // () => world x a scene wants to keep in the middle
+  let flight = 0, flightTimers = [];
+
+  /* The steps of one camera move. Anything new calls the old one off. */
+  function newFlight() { flightTimers.forEach(clearTimeout); flightTimers = []; return ++flight; }
+  function step(fn, ms) { flightTimers.push(setTimeout(fn, ms)); }
+
+  /* `inert` as an attribute, not as a property: a browser that does not
+     know it would otherwise keep the one written in the HTML for ever and
+     never let anybody touch the room. The stylesheet looks at it too. */
+  function setInert(node, on) { if (on) node.setAttribute('inert', ''); else node.removeAttribute('inert'); }
 
   function reduced() {
     try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
@@ -61,7 +78,10 @@ const PPCafeteria = (() => {
     el.hot     = document.getElementById('cafHotspots');
     scatterMotes();
     measure();
-    window.addEventListener('resize', () => { measure(); if (mode === 'explore' || mode === 'intro') setPan(panX, false); });
+    window.addEventListener('resize', onResize);
+    // For browsers without `overflow: clip` (see cafeteria.css): the room
+    // is turned by the camera and by nothing else.
+    el.stage.addEventListener('scroll', () => { el.stage.scrollLeft = 0; el.stage.scrollTop = 0; });
     wirePanning();
   }
 
@@ -83,11 +103,22 @@ const PPCafeteria = (() => {
     panRange = Math.max(0, el.world.offsetWidth - window.innerWidth);
   }
 
+  /* A turned phone or a dragged window: whatever was in the middle stays
+     there, and the room never ends before the window does. */
+  function onResize() {
+    measure();
+    if (mode === 'terminal') return;          // hidden behind the monitor; measured again on the way out
+    if (anchor) { centreOn(anchor(), false); return; }
+    if (mode === 'menu') { if (reduced()) setPan(-panRange * 0.52, false); return; }
+    setPan(panX, false);
+  }
+
   /* ─── THE DRIFT ─────────────────────────────────────────────── */
   function startDrift() {
     if (driftRaf) cancelAnimationFrame(driftRaf);
     driftRaf = null;
     driftPaused = false;
+    anchor = null;
     if (reduced()) { setPan(-panRange * 0.52, false); return; }
     driftStart = performance.now();
     el.world.style.transition = '';
@@ -118,16 +149,27 @@ const PPCafeteria = (() => {
     el.world.style.transform = `translateX(${panX.toFixed(1)}px)`;
     paintPanButtons();
   }
-  function panBy(dx) { setPan(panX + dx, true); }
+  function panBy(dx) { if (mode === 'explore') anchor = null; setPan(panX + dx, true); }
 
   /* Bring a point of the room (in world px) into the middle of the view. */
   function centreOn(worldX, animate, ms) { setPan(window.innerWidth / 2 - worldX, animate, ms); }
 
+  const middleOf = node => node.offsetLeft + node.offsetWidth / 2;
+  /* Keep something in the middle, also when the window changes. */
+  function look(node, animate, ms) {
+    if (!node) return;
+    anchor = () => middleOf(node);
+    centreOn(anchor(), animate, ms);
+  }
+
   /* Keep an element of the world fully visible, with a margin. */
   function reveal(node, animate) {
-    if (!node) return;
+    if (!node || mode !== 'explore') return;
+    anchor = null;
     const left = node.offsetLeft, right = left + node.offsetWidth;
     const vw = window.innerWidth, m = Math.min(90, vw * 0.12);
+    // Wider than the window: its middle, not one of its ends.
+    if (node.offsetWidth + m > vw) { centreOn(middleOf(node), animate !== false); return; }
     const visL = -panX, visR = -panX + vw;
     if (left - m < visL) setPan(-(left - m), animate !== false);
     else if (right + m > visR) setPan(-(right + m - vw), animate !== false);
@@ -155,6 +197,7 @@ const PPCafeteria = (() => {
       const dx = e.clientX - drag.x;
       if (!drag.moved && Math.abs(dx) < 10) return;
       drag.moved = true;
+      anchor = null;
       el.world.style.transition = 'filter 1.5s ease';
       panX = Math.max(-panRange, Math.min(0, drag.pan + dx));
       el.world.style.transform = `translateX(${panX.toFixed(1)}px)`;
@@ -168,12 +211,18 @@ const PPCafeteria = (() => {
       const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
       if (!d) return;
       e.preventDefault();
+      anchor = null;
       setPan(panX - d, false);
     }, { passive: false });
   }
 
   /* A click that ends a drag is not a click. */
   function justDragged() { return performance.now() - lastDragAt < 250; }
+
+  /* A finger or a mouse button is down on the room right now. Nothing may
+     pan by itself in that time: the object being pressed would slide away
+     between pressing and letting go, and the click would be lost. */
+  function pressing() { return !!drag; }
 
   /* ─── THE INTRO SHOT ────────────────────────────────────────── */
   const SETTLE_MS = 3200;
@@ -187,11 +236,12 @@ const PPCafeteria = (() => {
   }
   function settle(ms) {
     stopDrift();
+    anchor = framingX;
     centreOn(framingX(), !!ms, ms);
-    settledAt = performance.now() + (ms || 0);
   }
 
   function playIntro(lines, onDone) {
+    newFlight();
     mode = 'intro';
     el.menu.classList.add('leaving');
     el.stage.classList.add('intro');
@@ -208,35 +258,57 @@ const PPCafeteria = (() => {
     el.menu.classList.add('leaving');
     el.stage.classList.remove('gone', 'approaching');
     el.stage.classList.add('intro', 'explore');
-    el.hot.inert = false;
+    setInert(el.hot, false);
     measure();
     if (opts.frame) settle(reduced() ? 0 : 900);
-    else setPan(panX, false);
+    else { anchor = null; setPan(panX, false); }
   }
 
+  /* Hands off: the room stays, but it cannot be used or turned. */
   function leaveRoom() {
-    el.hot.inert = true;
+    setInert(el.hot, true);
     el.stage.classList.remove('explore');
+    drag = null;
+    if (mode === 'explore') mode = 'scene';
+  }
+
+  /* The room as a stage, from wherever the game is: camera at rest, no
+     monitor in front of it, nothing to press. */
+  function scene(node) {
+    newFlight();
+    stopDrift();
+    mode = 'scene';
+    drag = null;
+    el.menu.classList.add('leaving');
+    el.deck.classList.remove('on');
+    el.stage.classList.remove('gone', 'approaching', 'explore');
+    el.stage.classList.add('intro');
+    el.camera.style.transition = 'none';
+    el.camera.style.transform = 'none';
+    setInert(el.hot, true);
+    measure();
+    look(node, false);
   }
 
   /* ─── THE PUSH-IN ───────────────────────────────────────────── */
   function approach(onArrived) {
+    newFlight();
     mode = 'terminal';
-    el.hot.inert = true;
+    anchor = null;
+    setInert(el.hot, true);
     const done = () => finish(onArrived);
 
     if (reduced()) {
       frameBoot(el.term.getBoundingClientRect(), 1);
       showBoot();
-      setTimeout(done, 600);
+      step(done, 600);
       return;
     }
 
-    if (performance.now() < settledAt - 50) settle(0);
     stopDrift();
     el.stage.classList.add('approaching');
 
-    const r  = el.term.getBoundingClientRect();
+    const r  = restingRect(el.term);
     const vw = window.innerWidth, vh = window.innerHeight;
     const s  = Math.max((vw / r.width) * 1.25, (vh / r.height) * 1.25);
     const tx = vw / 2 - s * (r.left + r.width / 2);
@@ -249,8 +321,23 @@ const PPCafeteria = (() => {
       el.camera.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
     });
 
-    setTimeout(showBoot, BOOT_AT);
-    setTimeout(done, APPROACH_MS * HANDOVER_AT);
+    step(showBoot, BOOT_AT);
+    step(done, APPROACH_MS * HANDOVER_AT);
+  }
+
+  /* Where something will be on screen once the room has stopped moving
+     and the camera is at rest. Either may still be on its way — a keyboard
+     player opens the terminal while the room is still turning towards it,
+     or walks straight back in while the camera is flying out. */
+  function restingRect(node) {
+    const r = node.getBoundingClientRect();
+    try {
+      const cam = new DOMMatrixReadOnly(getComputedStyle(el.camera).transform);
+      const wld = new DOMMatrixReadOnly(getComputedStyle(el.world).transform);
+      const k = cam.a || 1;
+      return { left: (r.left - cam.e) / k + (panX - wld.e), top: (r.top - cam.f) / k,
+               width: r.width / k, height: r.height / k };
+    } catch (_) { return r; }
   }
 
   /* Lay the BIOS into the part of the little screen that will still be
@@ -281,7 +368,7 @@ const PPCafeteria = (() => {
   function finish(onArrived) {
     el.deck.classList.add('on');
     if (onArrived) onArrived();
-    setTimeout(() => {
+    step(() => {
       if (mode !== 'terminal') return;
       el.stage.classList.add('gone');
       PPBoot.stop();
@@ -290,6 +377,7 @@ const PPCafeteria = (() => {
 
   /* ─── THE PULL-BACK ─────────────────────────────────────────── */
   function retreat(onBack) {
+    const id = newFlight();
     el.stage.classList.remove('gone');
     el.deck.classList.remove('on');
     PPBoot.stop();
@@ -309,20 +397,22 @@ const PPCafeteria = (() => {
     }
     // One frame with the stage visible again, then fly out.
     requestAnimationFrame(() => {
+      if (id !== flight) return;
       el.camera.style.transition = `transform ${RETREAT_MS}ms cubic-bezier(0.3, 0, 0.2, 1)`;
       el.camera.style.transform = 'translate(0px, 0px) scale(1)';
-      setTimeout(back, RETREAT_MS * 0.55);
-      setTimeout(() => { if (mode === 'explore') { el.camera.style.transition = 'none'; el.camera.style.transform = 'none'; } }, RETREAT_MS + 60);
+      step(back, RETREAT_MS * 0.55);
+      step(() => { if (mode !== 'terminal') { el.camera.style.transition = 'none'; el.camera.style.transform = 'none'; } }, RETREAT_MS + 60);
     });
   }
 
   /* Back to the main menu: rebuild the room and its drift. */
   function reset() {
+    newFlight();
     mode = 'menu';
+    drag = null;
     el.deck.classList.remove('on');
     el.stage.classList.remove('gone', 'approaching', 'intro', 'explore');
-    el.hot.inert = true;
-    settledAt = 0;
+    setInert(el.hot, true);
     el.menu.classList.remove('leaving');
     el.camera.style.transition = 'none';
     el.camera.style.transform = 'none';
@@ -335,8 +425,8 @@ const PPCafeteria = (() => {
 
   function getMode() { return mode; }
 
-  return { init, startDrift, stopDrift, playIntro, enterRoom, leaveRoom, approach, retreat, reset,
-           panBy, reveal, centreOn, justDragged, getMode };
+  return { init, startDrift, stopDrift, playIntro, enterRoom, leaveRoom, scene, look, approach, retreat, reset,
+           panBy, reveal, centreOn, justDragged, pressing, getMode };
 })();
 
 if (typeof window !== 'undefined') window.PPCafeteria = PPCafeteria;

@@ -8,7 +8,7 @@
    palette, the same three typefaces and the same spacing scale —
    not an approximation of them.
 
-   What is NOT carried over: the guest-unit accents (no guests here),
+   What is NOT carried over: the guest-unit accents (no guests here yet),
    the scene/prop/hotspot system (this is not point-and-click), and
    KA-II's `.ka-btn:active { transform: … }`. See the BUTTON block.
    ═══════════════════════════════════════════════════════════════ */
@@ -37,6 +37,13 @@
   --text-dim:       #2a3a4a;
   --text-terminal:  #6ec88a;
   --text-error:     #c84444;
+  /* The same greys and reds for small print. KA-II's own values are made for
+     headlines and lines; at ten pixels they disappear. Same hue, lighter,
+     every one of them at least 4.5 : 1 on the panels. */
+  --text-secondary-s: #7d9bab;
+  --text-dim-s:       #6d8999;
+  --accent-vtgm-s:    #e2645c;
+  --accent-system-s:  #5aa6e6;
 
   /* Borders */
   --bdr-dim:    #0e1c28;
@@ -117,7 +124,7 @@ body {
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.1em;
-  color: var(--text-secondary);
+  color: var(--text-secondary-s);
   text-transform: uppercase;
 }
 
@@ -207,7 +214,7 @@ body {
   transform: scale(0.97);
 }
 
-.ka-btn.primary { color: var(--accent-vtgm); }
+.ka-btn.primary { color: var(--accent-vtgm-s); }
 .ka-btn.primary::before { border-color: var(--accent-vtgm); }
 .ka-btn.primary:hover { color: #fff; }
 .ka-btn.primary:hover::before { border-color: var(--accent-vtgm); background: var(--accent-vtgm-lo); }
