@@ -35,7 +35,8 @@ const PPSignal = (() => {
 
   /**
    * play({ pace, vol, lamps, onPulse })
-   *   pace     1 = as it comes over the radio; smaller is faster
+   *   pace     1 = the full six-second call; smaller is faster
+   *   vol      0 = only to be seen
    *   lamps    an element holding lampsHTML(): lit in time, and left lit
    *   onPulse  called with 0…5 on every tone
    * Everything the ear gets, the eye gets too. Returns the length in ms.
@@ -47,7 +48,7 @@ const PPSignal = (() => {
     dots.forEach(d => d.classList.remove('on'));
     PULSES.forEach((at, k) => {
       timers.push(setTimeout(() => {
-        try { PPAudio.tone({ freq: TONE, type: 'square', dur: 0.09, vol }); } catch (_) {}
+        if (vol) { try { PPAudio.tone({ freq: TONE, type: 'square', dur: 0.09, vol }); } catch (_) {} }
         if (dots[k]) dots[k].classList.add('on');
         if (onPulse) onPulse(k);
       }, at * pace * 1000));

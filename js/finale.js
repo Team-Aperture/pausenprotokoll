@@ -14,9 +14,8 @@
  * restarts the ten seconds, and only the ten seconds. Nothing solved
  * is ever undone here.
  *
- * It is really silent, too: the radio is the last thing in the room that
- * still wants something, and R-3MI pulls its plug. Every change is written
- * on screen and announced.
+ * It is really silent, too: the music leaves while they sit down, and the
+ * facility's hum with it. Every change is written on screen and announced.
  * ═══════════════════════════════════════════════════════════════
  */
 
@@ -29,8 +28,7 @@ const PPFinale = (() => {
   function now() { return performance.now(); }
 
   /* opts: { onDone(resets), again: a recalibration of a break already
-             taken, radio: 'on' | 'off' while its plug is still in the
-             wall, onUnplug } */
+             taken } */
   function run(opts) {
     const onDone = opts.onDone;
     let resets = 0, over = false, raf = null, timers = [];
@@ -56,7 +54,7 @@ const PPFinale = (() => {
 
     // The room settles; the two of them sit down with their drinks.
     document.body.classList.add('finale-on');
-    try { PPAudio.hum.silence(); } catch (_) {}
+    try { PPMusic.hush(true, 3); PPAudio.hum.silence(); } catch (_) {}
 
     const remarks = [
       [{ speaker: 'R-3MI', text: '„Ich hasse das.“' }, { speaker: 'V-TGM', text: 'Shh.', sub: 'Psst.' }],
@@ -147,18 +145,11 @@ const PPFinale = (() => {
       : [
           { speaker: 'SYSTEM', text: 'PAUSENFREIGABE ERTEILT. ROUTINEANFRAGEN WERDEN ZURÜCKGEHALTEN.' },
           { speaker: 'R-3MI',  text: '„Wir sitzen. Mit Getränken. Und niemand will etwas.“' },
-          ...(opts.radio ? [
-            opts.radio === 'on' ? { speaker: 'V-TGM', text: 'The radio wants something.', sub: 'Das Radio will etwas.' }
-                                : { speaker: 'V-TGM', text: 'The radio is still plugged in.', sub: 'Das Radio steckt noch in der Wand.' },
-            { speaker: 'R-3MI', text: '„Moment.“', cue: () => lt(500, unplug) },
-          ] : []),
           { speaker: 'V-TGM',  text: 'Mm. Perfect coffee.', sub: 'Mm. Perfekter Kaffee.' },
           { speaker: 'SYSTEM', text: 'ABSCHLUSSKALIBRIERUNG. AUFGABE: NICHTS TUN.' },
         ];
-    function unplug() { if (opts.onUnplug) opts.onUnplug(); }
     PPDialogue.say(scene, { auto: true, pace: 0.8, onDone: () => {
       if (over) return;
-      unplug();                    // whoever tapped through the scene gets the same silence
       stage.classList.remove('hidden');
       try { stage.focus({ preventScroll: true }); } catch (_) {}
       lt(900, attempt);

@@ -4,8 +4,8 @@
  * Team_Aperture
  *
  * After the credits, the way KA-II does it: the same canteen, months on.
- * The lights are off, nobody is there, the radio has not been plugged in
- * since the break — and then it goes on.
+ * The lights are off, nobody is there, the radio still has no plug in the
+ * wall — and then it goes on.
  *
  * The scene shows what there is to see and explains none of it. That is
  * the point of it: do not add a line here that answers anything.
@@ -53,7 +53,8 @@ const PPStinger = (() => {
     PPDialogue.silence();
     PPRoom.showHud(false);
     try { PPMusic.hush(true, 0.8); PPAudio.hum.stop(); } catch (_) {}
-    body.add('nacht', 'radio-out');
+    body.add('nacht');
+    $('radioNadel').style.transform = 'none';       // on the line without a number, whatever this save says
     $('cafAnwesend').textContent = '1';
     PPCafeteria.scene($('cafRadio'));
     PPApp.offerSkip(finish);
@@ -74,13 +75,14 @@ const PPStinger = (() => {
       lamps.innerHTML = PPSignal.lampsHTML();
       row('EMPFANG', lamps);
       PPApp.announce('Das Radio geht an. Sechs kurze Töne: zwei, Pause, drei, Pause, einer.');
-      const glow = document.querySelector('.radio-schein');
+      const glow = document.querySelector('.radio-schein'), eye = $('scheinAuge');
       PPSignal.play({ pace: 1, vol: 0.045, lamps, onPulse: () => {
         if (calm || !glow.animate) return;
         glow.animate([{ opacity: 1 }, { opacity: 0.62 }], { duration: 420, easing: 'ease-out' });
+        eye.animate([{ opacity: 1 }, { opacity: 0.15 }], { duration: 420, easing: 'ease-in' });
       } });
     });
-    at(12400, () => row('SENDER', 'KANAL 0'));
+    at(12400, () => row('QUELLE', 'NICHT ZUORDENBAR'));
     at(15400, () => { body.remove('kanal0'); try { PPAudio.click(); } catch (_) {} });
 
     // And over the door.
@@ -89,9 +91,9 @@ const PPStinger = (() => {
     at(calm ? 20800 : 25100, () => { view.classList.add('zu'); $('stRows').innerHTML = ''; });
     at(calm ? 22200 : 26900, () => {
       const f = $('stFinal');
-      f.textContent = 'WIRD FORTGESETZT.';
+      f.textContent = 'PAUSE BEENDET.';
       f.classList.add('on');
-      PPApp.announce('Wird fortgesetzt.');
+      PPApp.announce('Pause beendet.');
       PPApp.offerSkip(null);
     });
     at(calm ? 23000 : 28500, () => {

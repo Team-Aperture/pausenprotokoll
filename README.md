@@ -24,8 +24,8 @@ heißes Getränk.
 **Version 2.1** behebt die Fehler von 2.0, die im Spiel auffallen konnten
 (verlorener Kaffee beim Weggehen, ein totes Terminal, unsichtbare
 Erfolgsmeldungen, unlesbar blasse Schrift, …), und lässt die Kantine leben:
-Der Raum zeigt, was man in ihm getan hat, das Radio spielt, die beiden
-Einheiten setzen sich wirklich hin, und nach dem Abspann kommt noch etwas.
+Der Raum zeigt, was man in ihm getan hat, die beiden Einheiten setzen sich
+wirklich hin, und nach dem Abspann kommt noch etwas.
 Rätsel, Lösungen und Zeichenstil sind dieselben. Spielstände aus 2.0 gelten
 weiter.
 
@@ -84,7 +84,7 @@ Daneben tippen schließt ein Blatt wieder.
 | Wasserkocher & Teedose | R-3MIs Tee — freiwillig, formlos, ohne Antrag (und er erwähnt das) |
 | Geschirrschrank | V-TGMs Tasse (roter Rand, Füllstrich 240 ml), R-3MIs Becher (grüner Rand), sechs unbenutzte Gästetassen |
 | Tisch 2 / Ruhezone | Zwei Stühle, eine zwölfseitige Anleitung zum Hinsetzen, der Verbleib von Tisch 1 |
-| Radio | Der Musikschalter, in Form eines Radios. Die Skala reicht von 1 bis 9. Fast. |
+| Radio | Läuft nicht. Ist nicht eingesteckt. |
 | Fundkiste | Ein Regenschirm, eine Socke, ein Schild, ein Puzzleteil. R-3MI: „Nein.“ |
 | Terminal | Pausenfreigabe, Pausenantrag, Meldungsarchiv |
 | Dienstplantafel | Regeln; nach dem Antrag: Rätsel 3 |
@@ -101,7 +101,7 @@ V-TGMs Tasse wandert vom Schrank unter die Maschine, die Statuslampe springt
 von Rot auf Grün, die Pflanze wächst, die Anzeige an der Tür zeigt nach der
 Reparatur das Piktogramm, der Bildschirm meldet den Stand. R-3MI und V-TGM
 halten ihre Getränke (mit Dampf) — und sitzen am Ende an Tisch 2, die Tassen
-vor sich, den Radiostecker gezogen. „Neu beginnen“ räumt alles wieder auf.
+vor sich. „Neu beginnen“ räumt alles wieder auf.
 
 Ein paar Dinge in diesem Raum werden nie erklärt. Das ist Absicht; sie sind
 kein Hinweis auf eines der Rätsel, und hier stehen sie auch nicht.
@@ -253,12 +253,11 @@ Spaltenlogik löst sie vollständig ohne Raten.
 
 Sind alle vier Punkte erledigt, gibt es am Terminal **[ PAUSE BEGINNEN ]**.
 Die Kamera fährt zurück, R-3MI und V-TGM sitzen mit Tee und Kaffee an
-Tisch 2, R-3MI zieht noch den Stecker des Radios, der Raum wird dunkler und
-wärmer — und die Abschlusskalibrierung aus dem Original beginnt: **NICHTS
-TUN**, zehn Sekunden, wirklich still. Nach drei Sekunden erscheint ein Knopf,
-der nicht gedrückt werden muss, und wird von Sekunde zu Sekunde verlockender.
-Wer drückt, startet **nur die zehn Sekunden** neu. Nichts Gelöstes geht
-verloren.
+Tisch 2, die Musik blendet aus, der Raum wird dunkler und wärmer — und die
+Abschlusskalibrierung aus dem Original beginnt: **NICHTS TUN**, zehn
+Sekunden, wirklich still. Nach drei Sekunden erscheint ein Knopf, der nicht
+gedrückt werden muss, und wird von Sekunde zu Sekunde verlockender. Wer
+drückt, startet **nur die zehn Sekunden** neu. Nichts Gelöstes geht verloren.
 
 ---
 
@@ -438,8 +437,8 @@ geduckt unter Dialog, still im Finale. Wer lieber eine Aufnahme hat, legt sie
 als `assets/music/kantine-loop.mp3` ab: Ist die Datei da, spielt sie statt des
 Walzers, mit denselben Übergängen. Mehr ist nicht zu ändern.
 
-Ton und Musik haben je einen eigenen Schalter ([ MENÜ ]; die Musik außerdem
-am Radio). Verlässt man die Seite, verstummt alles, bis man wiederkommt.
+Ton und Musik haben im [ MENÜ ] je einen eigenen Schalter. Verlässt man die
+Seite, verstummt alles, bis man wiederkommt.
 
 ---
 

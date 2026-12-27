@@ -270,12 +270,11 @@ const PPApp = (() => {
     });
   }
 
-  /* The music has a switch of its own: here, and on the radio. */
+  /* The music has a switch of its own. */
   function setMusic(on) {
     PPState.setting('music', !!on);
     PPMusic.setEnabled(!!on);
     paintMusicBtn();
-    PPStory.refresh();
   }
   function paintMusicBtn() {
     const on = PPState.setting('music') !== false;
@@ -399,7 +398,7 @@ const PPApp = (() => {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 
-  return { announce, openLayer, closeLayer, openModal, closeModal, modalOpen, offerSkip, setMusic, confirm, toMenu, showMenu };
+  return { announce, openLayer, closeLayer, openModal, closeModal, modalOpen, offerSkip, confirm, toMenu, showMenu };
 })();
 
 if (typeof window !== 'undefined') window.PPApp = PPApp;

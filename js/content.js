@@ -246,7 +246,7 @@ const PPContent = (() => {
     },
     radio: {
       label: 'Radio', pos: [41, 32, 8.6, 14], dot: [84, 18],
-      text: 'Ein kleines Radio auf einem Wandbrett. Es spielt, was in Kantinen eben gespielt wird. Die Skala reicht von 1 bis 9. Links neben der 1 ist noch ein Strich. Ohne Zahl.',
+      text: 'Ein kleines Radio auf einem Wandbrett. Der Stecker hängt neben der Steckdose. Die Skala reicht von 1 bis 8. Links neben der 1 ist noch ein Strich. Ohne Zahl.',
     },
     terminal: {
       label: 'Terminal', pos: [56.5, 30, 15, 31], dot: [95, 5],

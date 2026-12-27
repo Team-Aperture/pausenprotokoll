@@ -108,7 +108,8 @@ const PPStory = (() => {
     PPApp.offerSkip(null);
     PPCafeteria.enterRoom({ frame: first });
     PPRoom.showHud(true);
-    PPMusic.hush(!!F().stecker, 1.4);
+    PPMusic.hush(false, 1.4);
+    PPMusic.setMuffled(false, 1.4);
     refresh();
     if (first) {
       PPRoom.toast('Gegenstände antippen, um sie zu untersuchen. ◀ ▶ oder Wischen, um sich umzusehen.', 6000);
@@ -121,6 +122,7 @@ const PPStory = (() => {
     breaking = false;
     callOff();
     stopClock();
+    PPRoom.echo(false);
     PPFinale.abort();
     PPRoom.closeSheet();
     PPRoom.closeCloseup();
@@ -278,18 +280,31 @@ const PPStory = (() => {
     ]));
   }
 
-  /* The radio. Its switch is the music switch; its scale is just a scale. */
+  /* The radio. It does nothing, and there is nothing to do with it. The
+     text says where the needle is, every time, and leaves it at that. */
+  const NUMMER = ['', 'Eins', 'Zwei', 'Drei', 'Vier', 'Fünf'];
   function radio(o) {
-    const on = PPState.setting('music') !== false;
-    sheet(o, F().stecker
-      ? { html: 'Das Radio. Der Stecker hängt neben der Steckdose; R-3MI hat ihn für die Pause herausgezogen. Seitdem ist es still. Der Zeiger steht ganz links, auf dem Strich ohne Zahl. Da stand er vorhin noch nicht.' }
-      : { html: on ? o.text : 'Ein kleines Radio auf einem Wandbrett. Es ist ausgeschaltet. Die Skala reicht von 1 bis 9. Links neben der 1 ist noch ein Strich. Ohne Zahl.',
-          actions: [{ label: on ? '[ AUSSCHALTEN ]' : '[ EINSCHALTEN ]', cls: 'small', onClick: () => { PPApp.setMusic(!on); try { PPAudio.click(); } catch (_) {} radio(o); } }] });
-    if (!F().stecker) once('radio', () => say([
-      R('„Was ist denn links von der Eins?“'),
+    const at = PPRoom.needle(F()), was = PPState.flag('radio_zahl');
+    sheet(o, { html: `${o.text} Der Zeiger steht ${at ? `auf der ${at}` : 'auf dem Strich ohne Zahl'}.` });
+    PPState.flag('radio_zahl', at);
+    if (!at) once('radio_strich', () => say([
+      R('„Jetzt steht er links von der Eins. Was ist denn links von der Eins?“'),
       V('Nothing. The scale starts at one.', 'Nichts. Die Skala fängt bei eins an.'),
       R('„Da ist aber ein Strich.“'),
-      V('It is a decorative line.', 'Das ist ein Zierstrich.'),
+      V('Then the radio is wrong.', 'Dann irrt sich das Radio.'),
+    ]));
+    else if (was === undefined) once('radio', () => say([
+      R('„Wir haben ein Radio? Warum läuft das nicht?“'),
+      V('It is not plugged in.', 'Es ist nicht eingesteckt.'),
+      R('„Dann stecke ich es ein.“'),
+      S('RADIOEMPFANG IST IN SEKTOR 7C NICHT VORGESEHEN. ES GIBT NICHTS ZU EMPFANGEN.'),
+      R('„… Das kam jetzt sehr schnell.“'),
+    ]));
+    else if (was !== at) once('radio_zeiger', () => say([
+      R(`„Stand der Zeiger vorhin nicht auf der ${NUMMER[was]}?“`),
+      V('It is still not plugged in.', 'Es ist immer noch nicht eingesteckt.'),
+      R('„Das ist keine Antwort.“'),
+      V('No.', 'Nein.'),
     ]));
   }
 
@@ -383,7 +398,7 @@ const PPStory = (() => {
       if (f.fertig) return next('r_ende', [
         [R('„Ich sitze. Ich trinke Tee. Niemand will etwas von mir. Ist das … Erholung?“')],
         [R('„Wir sollten mal ein Spiel bauen. Für den Pausenraum. Etwas Gemütliches!“'), V('With cups.', 'Mit Tassen.'), R('„Mit Tassen! Und ganz viel Licht. Was soll da schiefgehen?“')],
-        [R('„Hörst du das? Ich auch nicht.“')],
+        [R('„Das Radio hat eben geknackt.“'), V('It is not plugged in.', 'Es ist nicht eingesteckt.'), R('„Eben.“')],
       ]);
       if (f.anzeige) return [R('„Alles genehmigt. Ich traue dem Frieden nicht. Drück auf den Knopf am Terminal, bevor die Anlage es sich anders überlegt.“')];
       if (f.kaffee && f.dienstplan) return [R('„Die Anzeige an der Tür. Dann haben wir es. Glaube ich. Hoffe ich.“')];
@@ -544,18 +559,8 @@ const PPStory = (() => {
     PPCafeteria.leaveRoom();
     later(() => {
       PPCafeteria.look(document.getElementById('cafTable'), true, 900);
-      const radio = F().stecker ? null : PPState.setting('music') !== false ? 'on' : 'off';
-      PPFinale.run({ again, radio, onUnplug: unplug, onDone: finished });
+      PPFinale.run({ again, onDone: finished });
     }, 1500);
-  }
-
-  /* R-3MI pulls the plug. It stays out. */
-  function unplug() {
-    if (F().stecker) return;
-    PPState.flag('stecker', true);
-    try { PPAudio.unplug(); } catch (_) {}
-    PPMusic.hush(true, 0.25);
-    PPRoom.paintRoom(F(), true);
   }
 
   function finished(resets) {

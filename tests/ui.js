@@ -17,9 +17,9 @@ const ROOT = path.join(__dirname, '..');
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', woff2: 'font/woff2' };
 
 /* ─── SAVES ─────────────────────────────────────────────────── */
-const SAID = ['terminal', 'tisch', 'fundkiste', 'schrank', 'kaffee_open', 'plan_open', 'anzeige_open', 'maschine_locked', 'anzeige_locked', 'tuer', 'radio', 'gaeste', 'bw', 'pflanze_m'];
+const SAID = ['terminal', 'tisch', 'fundkiste', 'schrank', 'kaffee_open', 'plan_open', 'anzeige_open', 'maschine_locked', 'anzeige_locked', 'tuer', 'radio', 'radio_zeiger', 'radio_strich', 'gaeste', 'bw', 'pflanze_m'];
 const ALL = { antrag: true, kaffee: true, dienstplan: true, anzeige: true, cup: true, tee: true };
-const OVER = { ...ALL, fertig: true, stecker: true };
+const OVER = { ...ALL, fertig: true };
 const record = resets => ({ resets, hints: 2, playMs: 1380000, antragSubmits: 2, planSubmits: 1, kaffeeSteps: 9, teaMadeByPlayer: true, discoveries: { found: 22, total: 29 }, at: 1 });
 const save = (flags, more) => ({
   v: 2, settings: { muted: true, music: true, nachspann: true },
@@ -52,6 +52,7 @@ async function open(browser, W, H, state, opts) {
   }));
   p.use = async id => { await p.focus(`.hotspot[data-id="${id}"]`); await p.still(); await p.click(`.hotspot[data-id="${id}"]`); await p.zz(220); };
   p.terminal = async () => { await p.use('terminal'); await p.zz(2150); await p.quiet(); };
+  p.needle = () => p.evaluate(() => new DOMMatrixReadOnly(getComputedStyle(document.getElementById('radioNadel')).transform).e / 4);
   return p;
 }
 const cases = [];
@@ -167,6 +168,35 @@ test('raum: angesehenes verliert seine markierung', async b => {
   await p.use('brett'); is(!(await p.has('.hotspot[data-id="brett"]', 'fresh')), 'not any more');
   return p;
 });
+test('radio: niemand fasst es an, und doch', async b => {
+  const s = save({ said_radio: false, said_radio_zeiger: false, said_radio_strich: false });
+  const p = await open(b, 1280, 720, s), text = () => p.textContent('#inspectBody'), close = async () => { await p.quiet(); await p.click('#inspectClose'); await p.zz(100); };
+  await p.enter(); is(await p.needle() === 5, 'it starts on 5', await p.needle());
+  await p.use('radio'); is(/Stecker hängt neben/.test(await text()) && /auf der 5\./.test(await text()), 'no plug in the wall, needle on 5', await text());
+  is(await p.$$eval('#inspectActions button', x => x.length) === 0, 'and nothing on it to press'); await close();
+  for (const [i, k] of ['antrag', 'kaffee', 'dienstplan', 'anzeige'].entries()) {
+    await p.evaluate(k => { PPState.flag(k, true); PPStory.refresh(); }, k); is(await p.needle() === 4 - i, 'one lower after ' + k, await p.needle());
+  }
+  await p.use('radio'); await p.zz(1700); is(/vorhin nicht auf der Fünf/.test(await p.textContent('#dlgText')), 'somebody noticed', await p.textContent('#dlgText')); await close();
+  await p.evaluate(() => { PPState.flag('fertig', true); PPStory.refresh(); }); is(await p.needle() === 0, 'and in the end it is on the line without a number', await p.needle());
+  await p.use('radio'); is(/auf dem Strich ohne Zahl\./.test(await text()), 'which the text says, too', await text());
+  return p;
+});
+test('radio: das grüne auge antwortet auf [ hinweis ], ohne einen ton', async b => {
+  const p = await open(b, 1280, 720, save({ antrag: true })), blinks = () => p.evaluate(() => window.blinks), tones = () => p.evaluate(() => window.tones);
+  await p.enter(); await p.evaluate(() => {
+    window.blinks = 0; window.tones = 0;
+    const eye = document.getElementById('radioAuge'), animate = eye.animate.bind(eye); eye.animate = (...x) => { window.blinks++; return animate(...x); };
+    PPAudio.tone = () => { window.tones++; };
+    PPCafeteria.look(document.getElementById('cafRadio'), false);
+  });
+  await p.zz(2500); is(await blinks() === 0, 'dark as long as nobody asks');
+  await p.click('#hudHint'); await p.zz(2300); is(await blinks() === 0 && await tones() > 0, 'the button is heard; the eye waits until it can be seen');
+  await p.click('#hintClose'); await p.evaluate(() => { window.tones = 0; });
+  await p.zz(6500); is(await blinks() === 6 && await tones() === 0, 'six times, silently', [await blinks(), await tones()]);
+  await p.zz(2500); is(await blinks() === 6, 'and only once per question', await blinks());
+  return p;
+});
 test('ruheanzeige: scrollen mit dem finger schaltet nichts ein', async b => {
   const p = await open(b, 390, 844, save({ antrag: true, cup: true, kaffee: true, dienstplan: true }), { hasTouch: true, isMobile: true });
   await p.enter(); await p.evaluate(() => PPStory.use('anzeige')); await p.zz(300);
@@ -203,12 +233,12 @@ test('dialoge: daneben tippen schließt, erfolge führen ins menü zurück', asy
   await p.click('#hudMenu'); await p.zz(100); await p.click('#pmAwards'); await p.zz(100); await p.click('#awardsClose'); await p.zz(100); is(await p.shown('#pauseMenu'), 'back in the menu');
   return p;
 });
-test('finale: beide sitzen, der stecker ist gezogen, nichts dreht sich weg', async b => {
+test('finale: beide sitzen, alles ist still, nichts dreht sich weg', async b => {
   const p = await open(b, 1280, 720, save(ALL));
   await p.enter(); await p.terminal(); await p.click('#hubBegin'); await p.zz(700); await p.keyboard.press('Escape');
   is(!(await p.shown('#pauseMenu')), 'no menu on the way to the table');
   await p.zz(1500); is(await p.has('body', 'break-on'), 'sitting before the ten seconds'); await p.quiet(); await p.waitForSelector('#finale:not(.hidden)');
-  is(await p.flag('stecker'), 'unplugged'); const x = () => p.evaluate(() => getComputedStyle(document.getElementById('cafWorld')).transform); const a = await x();
+  is(await p.evaluate(() => PPMusic.status().hushed), 'no music'); const x =() => p.evaluate(() => getComputedStyle(document.getElementById('cafWorld')).transform); const a = await x();
   await p.keyboard.press('ArrowRight'); await p.mouse.wheel(300, 0); await p.zz(600); is(a === await x(), 'the room holds still');
   await p.waitForSelector('.final-bait:not(.hidden)'); await p.click('.final-bait'); is(await p.flag('anzeige'), 'pressing it undoes nothing');
   return p;
@@ -223,9 +253,10 @@ test('finale: die nachkalibrierung zählt nur, wenn sie besser ist', async b => 
 test('nachspann: der raum ist leer, der zähler nicht', async b => {
   const p = await open(b, 1280, 720, save(OVER, { finished: record(0) }));
   await p.click('#cafActions .caf-btn:has-text("ABSPANN")'); await p.zz(300); await p.click('#endSkip'); await p.zz(200); await p.click('#endBack'); await p.zz(8000);
-  const s = await p.evaluate(() => ({ crew: [...document.querySelectorAll('.caf-crew')].filter(e => e.getClientRects().length).length, count: document.getElementById('cafAnwesend').textContent, on: document.body.classList.contains('kanal0'), plug: document.body.classList.contains('radio-out'), lit: document.querySelectorAll('#stRows .sig i.on').length }));
-  is(s.crew === 0 && s.count === '1' && s.on && s.plug && s.lit > 0, 'dark, empty, one present, the radio on without its plug', s);
+  const s = await p.evaluate(() => ({ crew: [...document.querySelectorAll('.caf-crew')].filter(e => e.getClientRects().length).length, count: document.getElementById('cafAnwesend').textContent, on: document.body.classList.contains('kanal0'), lit: document.querySelectorAll('#stRows .sig i.on').length }));
+  is(s.crew === 0 && s.count === '1' && s.on && s.lit > 0 && await p.needle() === 0, 'dark, empty, one present, the radio on', s);
   await p.click('#endSkip'); await p.zz(500); is(!(await p.has('#cafMenu', 'leaving')) && !(await p.has('body', 'nacht')), 'and back to the menu it came from');
+  is(!(await p.evaluate(() => PPMusic.status().hushed)), 'where the music is back');
   return p;
 });
 test('nachspann: wer ihn noch nicht kennt, erfährt davon', async b => {
@@ -256,7 +287,7 @@ test('menü: zieldaten führen dahin zurück, wo es draufsteht', async b => {
 test('neu beginnen: auch der raum fängt von vorn an', async b => {
   const p = await open(b, 1280, 720, save(OVER, { finished: record(1) }));
   await p.click('#cafActions .caf-btn:has-text("NEU BEGINNEN")'); await p.zz(100); await p.click('#confirmYes'); await p.zz(300);
-  is(!(await p.has('body', 'break-on')) && !(await p.$('.ra-mini.lit')) && !(await p.has('body', 'radio-out')), 'standing, noise, plugged in');
+  is(!(await p.has('body', 'break-on')) && !(await p.$('.ra-mini.lit')) && await p.needle() === 5, 'standing, noise, needle on 5');
   is(await p.shown('#cafActions .caf-btn:has-text("ZIELDATEN")'), 'what was earned stays');
   return p;
 });
@@ -277,7 +308,7 @@ test('fenster: gedreht im menü, auch mit weniger bewegung', async b => {
 });
 test('ton: eingebaute musik, ein schalter, stille beim verlassen', async b => {
   const s = save({}); s.settings.muted = false; const p = await open(b, 1280, 720, s); const st = () => p.evaluate(() => PPMusic.status());
-  await p.enter(); await p.zz(900); const m = await st(); is(m.started && m.target > 0, 'plays', m); await p.use('radio'); await p.click('#inspectActions .caf-btn'); is((await st()).target === 0 && !(await p.evaluate(() => PPState.setting('music'))), 'the radio switches it off');
+  await p.enter(); await p.zz(900); const m = await st(); is(m.started && m.target > 0, 'plays', m); await p.click('#hudMenu'); await p.zz(120); await p.click('#pmMusic'); is((await st()).target === 0 && !(await p.evaluate(() => PPState.setting('music'))), 'the menu switches it off');
   await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true }); document.dispatchEvent(new Event('visibilitychange')); }); await p.zz(300); is(await p.evaluate(() => PPAudio.ensureCtx().state) === 'suspended', 'silent out of sight');
   return p;
 });

@@ -90,6 +90,7 @@ const PPHints = (() => {
     paint();
     PPApp.openModal('hintPane', current ? 'hintMore' : 'hintClose');
     PPSignal.play({ pace: 0.42, vol: 0.028, lamps: document.getElementById('hintSignal') });
+    PPRoom.echo();
   }
 
   function paint() {

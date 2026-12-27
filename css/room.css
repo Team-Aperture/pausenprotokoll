@@ -141,14 +141,12 @@ body.pflanze-gross .pflanze-gruen { transform: scale(1.16, 1.24); }
 .plan-stempel rect { fill: rgba(233,226,207,.72); stroke: #2e8a4e; stroke-width: 2; }
 .plan-stempel text { font: 700 9.5px var(--font-mono); letter-spacing: .4px; fill: #226b3b; }
 
-/* the radio: dial lit while it plays, plug out from the break onwards */
-.radio-dial { fill: #3a2a18; transition: fill .3s ease; }
-body.radio-on .radio-dial { fill: #f0b860; filter: drop-shadow(0 0 4px rgba(255,190,110,.6)); }
-.radio-needle { fill: #8a2f22; transform: translateX(18px); }
-.plug-out { visibility: hidden; }
-body.radio-out .plug-out { visibility: visible; }
-body.radio-out .plug-in { visibility: hidden; }
-body.radio-out .radio-needle { transform: translateX(.2px); }
+/* the radio: off, always. The needle jumps, it does not travel: nobody is
+   supposed to catch it at it. */
+.radio-dial { fill: #9c8659; }
+.radio-needle { fill: #8f2a1d; transition: none; }
+.radio-auge { fill: #22382a; }
+.radio-auge.an { fill: #8ff5b4; opacity: 0; filter: drop-shadow(0 0 3px rgba(110,240,150,.95)); }
 
 /* who is here, according to the counter over the door */
 .caf-zaehler text { font-family: var(--font-mono); fill: #e0913a; }
@@ -172,6 +170,7 @@ body.radio-out .radio-needle { transform: translateX(.2px); }
 }
 .radio-schein svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .schein-skala { fill: #ffd694; filter: drop-shadow(0 0 5px rgba(255,200,120,.8)); }
+.schein-auge { fill: #8ff5b4; filter: drop-shadow(0 0 4px rgba(110,240,150,.95)); }
 body.nacht .caf-nacht { display: block; }
 body.nacht .caf-crew, body.nacht .caf-motes, body.nacht .caf-steam, body.nacht .caf-lamp-cone,
 body.nacht .caf-term-glow, body.nacht .caf-term-idle span, body.nacht .tisch-tassen { display: none !important; }

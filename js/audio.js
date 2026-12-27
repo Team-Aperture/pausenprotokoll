@@ -150,9 +150,8 @@ const PPAudio = (() => {
   function key()    { tone({ freq: 1500 + Math.random() * 200, type: 'square', dur: 0.015, vol: 0.04 }); }
   function deny()   { tone({ freq: 240, type: 'square', dur: 0.08, vol: 0.08 }); tone({ freq: 180, type: 'square', dur: 0.10, vol: 0.08, delay: 0.09 }); }
   function cup()    { tone({ freq: 1250, type: 'triangle', dur: 0.06, vol: 0.09 }); tone({ freq: 1650, type: 'sine', dur: 0.09, vol: 0.05, delay: 0.03 }); }
-  /* The radio: the plug leaving the wall, the switch that nobody
-     touched, and the air between two stations. */
-  function unplug() { tone({ freq: 520, type: 'square', dur: 0.02, vol: 0.07 }); tone({ freq: 130, type: 'sine', dur: 0.09, vol: 0.12, glideTo: 70, delay: 0.03 }); }
+  /* The radio, once: the switch that nobody touched, and the air between
+     two stations. */
   function radioOn() {
     tone({ freq: 740, type: 'square', dur: 0.018, vol: 0.06 });
     noise({ dur: 0.7, vol: 0.05, freq: 2600, sweepTo: 5200, q: 0.7, type: 'highpass', delay: 0.05 });
@@ -236,7 +235,7 @@ const PPAudio = (() => {
     ensureCtx: ensure,
     resume, sleep, tone, blip, click,
     good, wrong, award, klonk, stamp, tick,
-    pour, drain, brew, kettle, paper, key, deny, cup, slide, lamp, unplug, radioOn, air,
+    pour, drain, brew, kettle, paper, key, deny, cup, slide, lamp, radioOn, air,
     hum, setMuted, isMuted, toggleMute,
   };
 })();

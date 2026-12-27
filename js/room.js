@@ -260,8 +260,7 @@ const PPRoom = (() => {
     b.toggle('tee-done', !!f.tee);
     b.toggle('cup-set', !!f.cup && !f.kaffee);
     b.toggle('pflanze-gross', !!f.gegossen);
-    b.toggle('radio-out', !!f.stecker);
-    b.toggle('radio-on', !f.stecker && PPState.setting('music') !== false);
+    document.getElementById('radioNadel').style.transform = `translateX(${needle(f) * 4}px)`;
     document.getElementById('crewR3mi').classList.toggle('has-cup', !!f.tee);
     document.getElementById('crewVtgm').classList.toggle('has-cup', !!f.kaffee);
     document.getElementById('pflanzeGroesse').textContent = f.gegossen ? 'M' : 'S';
@@ -273,6 +272,42 @@ const PPRoom = (() => {
     paintPlan(!!f.dienstplan);
     paintMachine();
     paintAnzeige(!!f.anzeige);
+  }
+
+  /* ─── THE RADIO ─────────────────────────────────────────────────
+     It has no plug in the wall and no button that does anything, and no
+     line in this game explains it. Two things happen to it anyway:
+
+     The needle starts on 5 and stands one number lower after every
+     approval; once the break has been taken it is on the line without a
+     number. Nobody ever sees it move.
+
+     The green eye answers [ HINWEIS ]: the next time the radio is in view
+     and nothing else is going on, it repeats the six tones. Silently. */
+  const APPROVALS = ['antrag', 'kaffee', 'dienstplan', 'anzeige'];
+  function needle(f) { return f.fertig ? 0 : 5 - APPROVALS.filter(k => f[k]).length; }
+
+  let echoTimer = null;
+  function echo(on) {
+    clearInterval(echoTimer);
+    echoTimer = null;
+    if (on === false) return;
+    let quiet = 0;
+    echoTimer = setInterval(() => {
+      quiet = radioInView() ? quiet + 1 : 0;
+      if (quiet < 4) return;
+      echo(false);
+      const eye = document.getElementById('radioAuge');
+      if (!eye.animate) return;
+      if (reduced()) { eye.animate([{ opacity: 0 }, { opacity: .9 }, { opacity: 0 }], { duration: 3500, easing: 'ease-in-out' }); return; }
+      PPSignal.play({ pace: 1, vol: 0, onPulse: () => eye.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-in' }) });
+    }, 350);
+  }
+  function radioInView() {
+    if (PPCafeteria.getMode() !== 'explore' || PPApp.modalOpen() || PPDialogue.isBusy()
+        || document.body.classList.contains('layer-open')) return false;
+    const r = document.getElementById('cafRadio').getBoundingClientRect();
+    return r.left > 0 && r.right < window.innerWidth;
   }
 
   /* ─── THE LAMP BY THE DOOR ──────────────────────────────────────
@@ -316,7 +351,7 @@ const PPRoom = (() => {
     showHud, setGoal, toast,
     inspect, refreshSheet, closeSheet,
     closeup, closeupOpen, closeCloseup,
-    paintRoom, startLamp, GREETING, setMood,
+    paintRoom, needle, echo, startLamp, GREETING, setMood,
     sheetOpen: () => !!sheetCtx,
   };
 })();

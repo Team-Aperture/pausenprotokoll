@@ -3,9 +3,9 @@
  * PAUSENPROTOKOLL — MUSIC
  * Team_Aperture
  *
- * What the little radio over Tisch 2 is playing. One loop, routed
- * through the Web Audio graph so it can be shaped rather than just
- * turned up and down:
+ * The canteen's music. (Not from the radio over Tisch 2. That one is not
+ * plugged in.) One loop, routed through the Web Audio graph so it can be
+ * shaped rather than just turned up and down:
  *
  *   muffle   A lowpass. On the menu the track sounds like it is
  *            coming through the cafeteria wall; when the break
@@ -16,9 +16,9 @@
  *            making them louder — which would make them nag — the
  *            music gets out of their way while anyone is talking.
  *
- *   hush     The final ten seconds, and everything after them: R-3MI
- *            pulls the plug. The brief is explicit that silence is
- *            gameplay there, so the track leaves entirely.
+ *   hush     The final ten seconds, and the night after the credits.
+ *            The brief is explicit that silence is gameplay there, so
+ *            the track leaves entirely.
  *
  * Where the music comes from:
  *   1. assets/music/kantine-loop.mp3, if there is one. Drop a file in
@@ -50,9 +50,8 @@ const PPMusic = (() => {
 
   /* ═══ THE CANTEEN WALTZ ═════════════════════════════════════════
      Thirty-two bars of three. [start in beats, MIDI note, length].
-     The first half is an older tune of the series; the radio plays it
-     as if it had always been on. The second half belongs to this
-     canteen. */
+     The first half is an older tune of the series, played as if it had
+     always been on. The second half belongs to this canteen. */
   const BPM = 92, BEATS = 96;
   const TUNE_A = [
     [0,69,2],[2,72,1], [3,74,1.5],[4.5,72,.5],[5,69,1], [6,67,2],[8,69,1], [9,65,3],
@@ -271,13 +270,13 @@ const PPMusic = (() => {
     applyVolume(ducked ? 0.35 : 1.1);
   }
 
-  /* The plug is out. Real silence. */
+  /* Real silence. */
   function hush(on, seconds) {
     hushed = !!on;
     applyVolume(seconds || (hushed ? 2.4 : 1.6));
   }
 
-  /* The player's own switch: at the radio, and in the menu. */
+  /* The player's own switch, in the menu. */
   function setEnabled(on) { enabled = !!on; applyVolume(0.5); }
 
   /* The global sound switch owns everything. */

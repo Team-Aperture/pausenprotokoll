@@ -154,8 +154,8 @@
           <div class="caf-steam kettle-steam" style="left:76%;top:12%;width:10px;height:38px"><i></i><i></i><i></i></div>
         </div>
 
-        <!-- the radio on its shelf. The scale runs from 1 to 9; there is one
-             more line to the left of the 1. -->
+        <!-- the radio on its shelf. Nobody has ever plugged it in. Its scale has
+             nine lines and eight numbers: the first line has none. -->
         <div class="caf-prop caf-radio" id="cafRadio" style="left:41%;top:32%;width:8.6%;height:15%">
           <svg viewBox="0 0 150 98" preserveAspectRatio="none">
             <path class="cp-wood" d="M20 73 h9 l-9 12z M121 73 h9 v12z"/>
@@ -167,15 +167,16 @@
             <rect class="cp-dark" x="25" y="26" width="45" height="31" rx="2"/>
             <g fill="#4a3420"><rect x="28" y="30" width="39" height="2"/><rect x="28" y="35" width="39" height="2"/><rect x="28" y="40" width="39" height="2"/><rect x="28" y="45" width="39" height="2"/><rect x="28" y="50" width="39" height="2"/></g>
             <rect class="radio-dial" x="75" y="26" width="38" height="13" rx="1.5"/>
-            <g fill="#2a1c12"><rect x="78" y="29" width="1" height="4"/><rect x="82.6" y="29" width="1" height="6"/><rect x="86" y="29" width="1" height="4"/><rect x="89.4" y="29" width="1" height="4"/><rect x="92.8" y="29" width="1" height="4"/><rect x="96.2" y="29" width="1" height="6"/><rect x="99.6" y="29" width="1" height="4"/><rect x="103" y="29" width="1" height="4"/><rect x="106.4" y="29" width="1" height="4"/><rect x="109.8" y="29" width="1" height="6"/></g>
-            <rect class="radio-needle" x="78" y="26.5" width="1.6" height="12"/>
-            <circle class="cp-steel2" cx="85" cy="50" r="5.5"/><circle class="cp-steel2" cx="103" cy="50" r="5.5"/>
-            <rect class="cp-dark" x="84.3" y="45.5" width="1.5" height="5"/><rect class="cp-dark" x="102.3" y="45.5" width="1.5" height="5"/>
-            <!-- the socket, the plug in it, and the plug out of it -->
+            <path fill="#2a1c12" d="M78.0 28.4h1v4.8h-1zM82.0 28.4h1v4.8h-1zM86.0 28.4h1v4.8h-1zM90.0 28.4h1v4.8h-1zM94.0 28.4h1v4.8h-1zM98.0 28.4h1v4.8h-1zM102.0 28.4h1v4.8h-1zM106.0 28.4h1v4.8h-1zM110.0 28.4h1v4.8h-1zM81.6 34.8h1.8v2.2h-1.8zM85.6 34.8h1.8v2.2h-1.8zM89.6 34.8h1.8v2.2h-1.8zM93.6 34.8h1.8v2.2h-1.8zM97.6 34.8h1.8v2.2h-1.8zM101.6 34.8h1.8v2.2h-1.8zM105.6 34.8h1.8v2.2h-1.8zM109.6 34.8h1.8v2.2h-1.8z"/>
+            <rect class="radio-needle" id="radioNadel" x="77.7" y="26.5" width="1.6" height="12"/>
+            <circle class="cp-steel2" cx="81" cy="50.5" r="5"/><circle class="cp-steel2" cx="95" cy="50.5" r="5"/>
+            <rect class="cp-dark" x="80.3" y="46.3" width="1.4" height="4.6"/><rect class="cp-dark" x="94.3" y="46.3" width="1.4" height="4.6"/>
+            <circle fill="#17100b" cx="108" cy="50.5" r="5"/><circle class="radio-auge" cx="108" cy="50.5" r="3.8"/><circle class="radio-auge an" id="radioAuge" cx="108" cy="50.5" r="3.8"/><circle fill="#0c140f" cx="108" cy="50.5" r="1.2"/>
+            <!-- an empty socket, and the plug beside it -->
             <rect class="cp-cream" x="128" y="80" width="17" height="17" rx="2" opacity=".62"/>
             <circle class="cp-dark" cx="133.5" cy="88.5" r="1.4"/><circle class="cp-dark" cx="139.5" cy="88.5" r="1.4"/>
-            <g class="plug-in"><path d="M119 56 C134 57 138 66 136.5 80" fill="none" stroke="#1a1109" stroke-width="2.2"/><rect class="cp-dark" x="131" y="80" width="11" height="12" rx="2"/></g>
-            <g class="plug-out"><path d="M119 56 C131 60 124 78 112 82" fill="none" stroke="#1a1109" stroke-width="2.2"/><g transform="rotate(24 108 85)"><rect class="cp-dark" x="102" y="80" width="11" height="9" rx="2"/><rect fill="#b9ae92" x="96" y="81.6" width="6" height="1.6"/><rect fill="#b9ae92" x="96" y="85.8" width="6" height="1.6"/></g></g>
+            <path d="M119 56 C131 60 124 78 112 82" fill="none" stroke="#1a1109" stroke-width="2.2"/>
+            <g transform="rotate(24 108 85)"><rect class="cp-dark" x="102" y="80" width="11" height="9" rx="2"/><rect fill="#b9ae92" x="96" y="81.6" width="6" height="1.6"/><rect fill="#b9ae92" x="96" y="85.8" width="6" height="1.6"/></g>
           </svg>
         </div>
 
@@ -303,11 +304,12 @@
              after this layer can still be seen in it. -->
         <div class="caf-nacht"></div>
         <div class="radio-schein" style="left:41%;top:32%;width:8.6%;height:15%">
-          <!-- the dial of #cafRadio again, lit: ten lines, the needle on the first -->
+          <!-- the dial and the eye of #cafRadio again, lit; the needle on the first line -->
           <svg viewBox="0 0 150 98" preserveAspectRatio="none">
             <rect class="schein-skala" x="75" y="26" width="38" height="13" rx="1.5"/>
-            <path fill="#3a2414" d="M78 29h1v4h-1zM82.6 29h1v6h-1zM86 29h1v4h-1zM89.4 29h1v4h-1zM92.8 29h1v4h-1zM96.2 29h1v6h-1zM99.6 29h1v4h-1zM103 29h1v4h-1zM106.4 29h1v4h-1zM109.8 29h1v6h-1z"/>
-            <rect fill="#8a2f22" x="78.2" y="26.5" width="1.6" height="12"/>
+            <path fill="#3a2414" d="M78.0 28.4h1v4.8h-1zM82.0 28.4h1v4.8h-1zM86.0 28.4h1v4.8h-1zM90.0 28.4h1v4.8h-1zM94.0 28.4h1v4.8h-1zM98.0 28.4h1v4.8h-1zM102.0 28.4h1v4.8h-1zM106.0 28.4h1v4.8h-1zM110.0 28.4h1v4.8h-1zM81.6 34.8h1.8v2.2h-1.8zM85.6 34.8h1.8v2.2h-1.8zM89.6 34.8h1.8v2.2h-1.8zM93.6 34.8h1.8v2.2h-1.8zM97.6 34.8h1.8v2.2h-1.8zM101.6 34.8h1.8v2.2h-1.8zM105.6 34.8h1.8v2.2h-1.8zM109.6 34.8h1.8v2.2h-1.8z"/>
+            <rect fill="#8a2f22" x="77.7" y="26.5" width="1.6" height="12"/>
+            <circle class="schein-auge" id="scheinAuge" cx="108" cy="50.5" r="3.8"/><circle fill="#0c140f" cx="108" cy="50.5" r="1.2"/>
           </svg>
         </div>
         <div class="caf-prop caf-zaehler" style="left:93.8%;top:11.2%;width:5.8%;height:6.4%">
