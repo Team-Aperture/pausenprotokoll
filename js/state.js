@@ -1,6 +1,6 @@
 /**
  * ═══════════════════════════════════════════════════════════════
- * PAUSENPROTOKOLL — LOCAL STATE (2.0)
+ * PAUSENPROTOKOLL — LOCAL STATE
  * Team_Aperture
  *
  * One small object in localStorage, under a NEW key. The 2.0 game has

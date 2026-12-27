@@ -129,6 +129,7 @@ const PPResults = (() => {
           <div class="res-rank-letter pre-stamp" id="resRankLetter">${rank.letter}</div>
           <div class="res-rank-name">${rank.name}</div>
           <p class="res-rank-note">${rank.note}</p>
+          ${remarksHTML(rank, record, again)}
         </div>
         <div>
           <div class="res-head">ERFOLGE · ${have.length} VON ${AWARDS.length}</div>
@@ -153,13 +154,24 @@ const PPResults = (() => {
       view.scrollTop = 0;
     }, 60);
     stamp(card);
-    const lines = [];
-    if (again !== null) lines.push(again <= record.resets
+  }
+
+  /* What the two of them have to say about it, in the margin of the sheet
+     rather than in the strip: the strip would lie over [ WEITER ] on every
+     low screen. */
+  function remarksHTML(rank, record, again) {
+    let lines = [];
+    if (again !== null) lines = [again <= record.resets
       ? { speaker: 'V-TGM', text: 'Better. You are learning to do nothing.', sub: 'Besser. Du lernst, nichts zu tun.' }
-      : { speaker: 'R-3MI', text: '„Das war weniger Pause als beim letzten Mal. Zählt zum Glück nicht.“' });
-    else if (rank.id === 'D') lines.push({ speaker: 'R-3MI', text: '„HEY.“' }, { speaker: 'V-TGM', text: 'Accurate.', sub: 'Zutreffend.' });
-    else if (rank.id === 'A') lines.push({ speaker: 'V-TGM', text: 'Ten seconds of nothing. Perfectly done.', sub: 'Zehn Sekunden nichts. Perfekt erledigt.' }, { speaker: 'R-3MI', text: '„Ich möchte betonen, dass ich daran beteiligt war.“' });
-    if (lines.length) beat(() => PPDialogue.say(lines, { auto: true }), 1300);
+      : { speaker: 'R-3MI', text: '„Das war weniger Pause als beim letzten Mal. Zählt zum Glück nicht.“' }];
+    else if (rank.id === 'D') lines = [{ speaker: 'R-3MI', text: '„HEY.“' }, { speaker: 'V-TGM', text: 'Accurate.', sub: 'Zutreffend.' }];
+    else if (rank.id === 'A') lines = [
+      { speaker: 'V-TGM', text: 'Ten seconds of nothing. Perfectly done.', sub: 'Zehn Sekunden nichts. Perfekt erledigt.' },
+      { speaker: 'R-3MI', text: '„Ich möchte betonen, dass ich daran beteiligt war.“' }];
+    else if (rank.id === 'B') lines = [{ speaker: 'V-TGM', text: 'It said ‘continue’. I understand.', sub: 'Da stand ‚Fortfahren‘. Ich verstehe das.' }];
+    else if (rank.id === 'C') lines = [{ speaker: 'R-3MI', text: '„Der Knopf war aber auch wirklich sehr gut beleuchtet.“' }];
+    return `<div class="res-remarks">${lines.map(l => `<p class="${l.speaker === 'R-3MI' ? 'r' : 'v'}"><b>${l.speaker}</b>`
+      + `<span${l.sub ? ' lang="en"' : ''}>${PPDialogue.quote(l.speaker, l.text)}</span>${l.sub ? `<i>${l.sub}</i>` : ''}</p>`).join('')}</div>`;
   }
 
   function stamp(card) {

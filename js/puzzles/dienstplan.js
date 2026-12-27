@@ -281,7 +281,7 @@ const PPDienstplan = (() => {
   /* Tapping a free time puts that row's break there, whichever row was
      selected before. Tapping a break in another row only selects it. */
   function onSlot(e) {
-    if (performance.now() - pushedAt < 250) return;      // the end of a push is not a tap
+    if (performance.now() - pushedAt < 250) return;      // the end of a push is not a tap (a new press is, see onGrab)
     const i = +e.currentTarget.dataset.u, t = +e.currentTarget.dataset.t;
     const fresh = i !== sel;
     if (fresh) select(i);
@@ -292,6 +292,7 @@ const PPDienstplan = (() => {
   /* Pushing a break along its row. The slots stay where they are; the
      break steps from one to the next as the pointer passes them. */
   function onGrab(e) {
+    pushedAt = -1000;
     const i = +e.currentTarget.dataset.u, t = +e.currentTarget.dataset.t;
     if (done || e.button > 0 || !off(starts, i, t)) return;
     const at = k => host.querySelector(`.dp-slot[data-u="${i}"][data-t="${k}"]`).getBoundingClientRect().left;

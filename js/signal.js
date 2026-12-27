@@ -6,14 +6,13 @@
  * Six short tones: two, a pause, three, a pause, one. It is what the
  * facility sounds like when somebody presses [ HINWEIS ].
  *
- * Nobody in this game says so. The button simply makes this sound, and
- * six little lamps beside it light up in the same rhythm. Whoever has
- * asked for help here a few times will know it when it comes out of
- * something else.
+ * Nobody in this game remarks on it. The button simply makes this sound,
+ * and six little lamps beside it light up in the same rhythm.
  *
- * The rhythm is KA-III's, to the hundredth (src/audio/audio.ts there):
- * do not tidy it up. At pace 1 it is the full six-second call; the
- * button plays it at more than twice the speed so as not to be in the way.
+ * The rhythm belongs to the series, not to this game, and these times are
+ * exact on purpose: do not tidy them up. At pace 1 it is the full
+ * six-second call; the button plays it at more than twice the speed so as
+ * not to be in the way.
  * ═══════════════════════════════════════════════════════════════
  */
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * PAUSENPROTOKOLL 2.0 — automated verification
+ * PAUSENPROTOKOLL — automated verification
  *
  *   node tests/verify.js
  *
@@ -13,6 +13,10 @@
  *   - Dienstplan: exactly one valid plan; every rule is necessary;
  *     the facility's starting proposal is invalid.
  *   - Ruheanzeige: exactly one solution; line logic alone solves it.
+ *   - The canteen: every document can be found, the signal and the lamp
+ *     keep their rhythm, the music fits its loop.
+ *   - The page: every file is there and carries the same stamp; nothing
+ *     is fetched from anybody else.
  *   - Canon: no out-of-universe terms, no real names, nothing rude in
  *     any player-facing string (HTML text and JS string literals).
  *
@@ -163,6 +167,44 @@ ok(hits.length === 0, `no canon problems in ${files.length} files` + (hits.lengt
   ok(Canon.problems(t).length > 0, `guard catches "${t}"`));
 ['Die Anzeige leuchtet hell.', 'Zieldaten', 'Koordinaten', 'Systemprotokoll'].forEach(t =>
   ok(Canon.problems(t).length === 0, `guard allows "${t}"`));
+
+/* ── The canteen ──────────────────────────────────────────────── */
+console.log('\nKANTINE');
+// Browser-only modules, loaded without a browser: nothing in them may
+// touch the page before it is asked to.
+const vm = require('vm');
+const load = (file, name, more) => vm.runInNewContext(fs.readFileSync(path.join(ROOT, file), 'utf8') + `\n;${name}`, { console, Math, ...(more || {}) });
+const placed = new Set(Object.values(C.OBJECTS).flatMap(o => o.docs || []));
+const lost = Object.keys(C.DOCS).filter(d => !placed.has(d)), missing = [...placed].filter(d => !C.DOCS[d]);
+ok(!lost.length && !missing.length, `all ${Object.keys(C.DOCS).length} documents lie somewhere in the room` + (lost.concat(missing).length ? ': ' + lost.concat(missing).join(', ') : ''));
+ok(Object.values(C.DOCS).every(d => (d.notes || []).every(n => C.NOTES[n])), 'every note a document leaves exists');
+ok(Object.values(C.OBJECTS).every(o => o.pos[0] >= 0 && o.pos[0] + o.pos[2] <= 100 && o.pos[1] + o.pos[3] <= 100), 'every object lies inside the room');
+const G = req('js/signal.js');
+ok(JSON.stringify(G.PULSES) === '[0,0.5,1.5,2,2.25,3.5]' && G.TONE === 1568, 'the signal keeps its exact times');
+const groups = [1]; for (let i = 1; i < G.PULSES.length; i++) (G.PULSES[i] - G.PULSES[i - 1] >= 1) ? groups.push(1) : groups[groups.length - 1]++;
+ok(groups.join() === G.GROUPS.join() && groups.join() === '2,3,1', `and its lamps are grouped the way it sounds (${groups.join('-')})`);
+const MORSE = { '.-': 'A', '....': 'H', '.-..': 'L', '---': 'O' };
+ok(load('js/room.js', 'PPRoom').GREETING.map(c => MORSE[c] || '?').join('') === 'HALLO', 'the lamp by the door is still polite');
+const M = load('js/music.js', 'PPMusic').loop;
+ok(M.SCORE.every((n, i) => n[0] >= 0 && n[0] < M.BEATS && (!i || M.SCORE[i - 1][0] <= n[0])) && M.BEATS % 3 === 0, `the built-in waltz fits its loop (${M.SCORE.length} notes, ${M.LOOP.toFixed(0)} s)`);
+const W = load('js/results.js', 'PPResults').AWARDS;
+ok(W.length === 12 && new Set(W.map(a => a.id)).size === 12 && W.every(a => a.name && a.desc), 'twelve awards, no two alike');
+
+/* ── The page ─────────────────────────────────────────────────── */
+console.log('\nSEITE');
+const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const refs = [...html.matchAll(/(?:href|src)="((?:css|js|assets)\/[^"]+|favicon\.svg)"/g)].map(m => m[1]).concat([...html.matchAll(/srcset="([^"]+)"/g)].flatMap(m => m[1].split(',').map(x => x.trim().split(' ')[0])));
+const gone = refs.filter(r => !fs.existsSync(path.join(ROOT, r.split('?')[0])));
+ok(refs.length > 30 && !gone.length, `all ${refs.length} files the page asks for are there` + (gone.length ? ': missing ' + gone.join(', ') : ''));
+const code = refs.filter(r => /^(css|js)\//.test(r)), stamps = new Set(code.map(r => (r.split('?v=')[1] || 'none')));
+ok(stamps.size === 1 && !stamps.has('none'), `one stamp on all ${code.length} scripts and styles (${[...stamps].join(', ')})`);
+const css = fs.readdirSync(path.join(ROOT, 'css')).map(f => fs.readFileSync(path.join(ROOT, 'css', f), 'utf8')).join('\n');
+const fonts = [...css.matchAll(/url\('\.\.\/([^']+)'\)/g)].map(m => m[1]);
+ok(fonts.length === 8 && fonts.every(f => fs.existsSync(path.join(ROOT, f))), 'the typefaces come from this folder');
+const loads = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<meta [^>]*>/g, '') + css.replace(/\/\*[\s\S]*?\*\//g, '');
+ok(!/https?:\/\/(?!www\.w3\.org)/.test(loads), 'nothing is fetched from anybody else');
+const scripts = fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(ROOT, 'js', f), 'utf8')).join('\n');
+ok(!/„[^“\n]*"/.test(scripts), 'every „ is closed by a “');
 
 console.log(failed ? `\n${failed} CHECK(S) FAILED` : '\nALL CHECKS PASSED');
 process.exit(failed ? 1 : 0);

@@ -50,9 +50,9 @@ const PPMusic = (() => {
 
   /* ═══ THE CANTEEN WALTZ ═════════════════════════════════════════
      Thirty-two bars of three. [start in beats, MIDI note, length].
-     The first half is not from here: it is the tune KA-III hums
-     whenever a door has been left open. The radio plays it as if it
-     had always been on. The second half belongs to this canteen. */
+     The first half is an older tune of the series; the radio plays it
+     as if it had always been on. The second half belongs to this
+     canteen. */
   const BPM = 92, BEATS = 96;
   const TUNE_A = [
     [0,69,2],[2,72,1], [3,74,1.5],[4.5,72,.5],[5,69,1], [6,67,2],[8,69,1], [9,65,3],

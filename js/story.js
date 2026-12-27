@@ -20,10 +20,9 @@
  * Coffee is V-TGM's. Tea is R-3MI's, optional, and needs no form —
  * which he will mention.
  *
- * A few things in this canteen are waiting for a later evening: a lamp,
- * a radio with one line too many on its scale, a plant with a price tag,
- * a counter above the door. Nobody explains them. They are not clues to
- * anything here, and no text in this file may turn them into one.
+ * A few things in this canteen are never explained. That is deliberate.
+ * They are not clues to any of the puzzles, and no line in this file may
+ * turn them into one.
  * ═══════════════════════════════════════════════════════════════
  */
 

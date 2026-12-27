@@ -267,7 +267,9 @@ const PPRoom = (() => {
     document.getElementById('pflanzeGroesse').textContent = f.gegossen ? 'M' : 'S';
     document.querySelector('.kettle-steam')?.classList.toggle('on', !!f.tee && !seated);
     const idle = document.getElementById('cafTermIdleSub');
-    if (idle) idle.textContent = f.fertig ? 'PAUSE LÄUFT' : f.antrag ? 'ANTRAG GENEHMIGT' : 'ANTRAG ERFORDERLICH';
+    if (idle) idle.textContent = seated ? 'PAUSE LÄUFT'
+      : f.antrag && f.kaffee && f.dienstplan && f.anzeige ? 'PAUSE FREIGEGEBEN'
+      : f.antrag ? 'ANTRAG GENEHMIGT' : 'ANTRAG ERFORDERLICH';
     paintPlan(!!f.dienstplan);
     paintMachine();
     paintAnzeige(!!f.anzeige);

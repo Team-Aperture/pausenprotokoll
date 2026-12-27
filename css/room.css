@@ -98,11 +98,11 @@ body.break-on .hotspot[data-id="vtgm"] { left: 49.6% !important; top: 52% !impor
    What they carry while they are standing. R-3MI holds his mug by the
    handle; V-TGM's cup is held rather more carefully than that. */
 .crew-cup {
-  position: absolute; width: 14cqw; height: 13cqw;
+  position: absolute; width: calc(21 * var(--u)); height: calc(19.5 * var(--u));
   opacity: 0; transition: opacity .6s ease;
 }
-.crew-r3mi .crew-cup { left: 63cqw; bottom: 88cqw; }
-.crew-vtgm .crew-cup { left: 7cqw; bottom: 34cqw; }
+.crew-r3mi .crew-cup { left: calc(50% + 19.5 * var(--u)); bottom: calc(132 * var(--u)); }
+.crew-vtgm .crew-cup { left: calc(50% - 64.5 * var(--u)); bottom: calc(51 * var(--u)); }
 .crew-cup i { position: absolute; inset: 0; border-radius: 2px 2px 4px 4px; }
 .crew-cup.tea i    { background: linear-gradient(#2e8a4e 0 22%, var(--caf-cream) 22%); }
 .crew-cup.coffee i { background: linear-gradient(#a33a2e 0 22%, #17100b 22%); box-shadow: 0 0 0 1px rgba(192,50,44,.55); }
@@ -123,8 +123,8 @@ body.break-on .hotspot[data-id="vtgm"] { left: 49.6% !important; top: 52% !impor
    it. Box bottom = the seat of the chair, whatever the window looks like. */
 body.break-on #crewR3mi { left: 36.85% !important; bottom: 31.6%; }
 body.break-on #crewVtgm { left: 48.45% !important; bottom: 31.6%; }
-body.break-on .crew-stand, body.break-on .crew-cup { visibility: hidden; }
-body.break-on .caf-crew .crew-sit { visibility: visible; }
+body.break-on .crew-stand, body.break-on .crew-cup { display: none; }
+body.break-on .caf-crew .crew-sit { display: block; }
 body.break-on .caf-crew::before { display: none; }
 body.break-on #cafTable { z-index: 2; }
 body.break-on .caf-crew .crew-svg, body.break-on .crew-r3mi .bot-eyes { animation: none; }
@@ -177,7 +177,7 @@ body.radio-out .radio-needle { transform: translateX(.2px); }
 }
 body.nacht .caf-nacht { display: block; }
 body.nacht .caf-crew, body.nacht .caf-motes, body.nacht .caf-steam, body.nacht .caf-lamp-cone,
-body.nacht .caf-term-glow, body.nacht .caf-term-idle span, body.nacht .tisch-tassen { visibility: hidden !important; }
+body.nacht .caf-term-glow, body.nacht .caf-term-idle span, body.nacht .tisch-tassen { display: none !important; }
 body.nacht .caf-lamp-bulb { background: #2a1e14; }
 body.nacht .ra-mini circle.ra-on { fill: #2b221a; filter: none; }
 body.nacht.kanal0 .radio-schein { display: block; }

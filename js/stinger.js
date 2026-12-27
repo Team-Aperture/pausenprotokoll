@@ -7,12 +7,8 @@
  * The lights are off, nobody is there, the radio has not been plugged in
  * since the break — and then it goes on.
  *
- * The scene shows three things and says nothing about any of them:
- *   - the radio has the rhythm of the [ HINWEIS ] button (js/signal.js);
- *   - its needle is on the line to the left of the 1;
- *   - the counter over the door reads ANWESEND 1 in an empty room.
- * They are where KA-III begins. Who is calling, and who is being counted,
- * is that game's business: do not add a line here that answers it.
+ * The scene shows what there is to see and explains none of it. That is
+ * the point of it: do not add a line here that answers anything.
  *
  * Played once on the way out of the ending, and again whenever the
  * ending is watched from the menu. It can be skipped at any moment.

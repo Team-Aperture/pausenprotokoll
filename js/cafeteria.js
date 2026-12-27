@@ -47,7 +47,7 @@ const PPCafeteria = (() => {
   let panRange = 0, panX = 0;
   let mode = 'menu';             // menu | intro | explore | terminal | scene
   let drag = null;
-  let lastDragAt = 0;
+  let lastDragAt = -1000;
   let anchor = null;             // () => world x a scene wants to keep in the middle
   let flight = 0, flightTimers = [];
 
@@ -189,6 +189,7 @@ const PPCafeteria = (() => {
     // Drag the room. Starting on an object is fine — a drag past the
     // slop cancels that object's click instead of opening it.
     el.stage.addEventListener('pointerdown', e => {
+      lastDragAt = -1000;                       // whatever was dragged before: this is a new press
       if (mode !== 'explore' || e.button > 0) return;
       drag = { x: e.clientX, pan: panX, moved: false, id: e.pointerId };
     });
@@ -216,7 +217,8 @@ const PPCafeteria = (() => {
     }, { passive: false });
   }
 
-  /* A click that ends a drag is not a click. */
+  /* A click that ends a drag is not a click. The next one is, however
+     quickly it follows. */
   function justDragged() { return performance.now() - lastDragAt < 250; }
 
   /* A finger or a mouse button is down on the room right now. Nothing may

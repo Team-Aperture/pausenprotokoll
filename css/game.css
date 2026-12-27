@@ -243,6 +243,12 @@
 @keyframes rankRing { from { opacity: .8; } to { opacity: 0; } }
 .res-rank-name { font-family: var(--font-display); font-size: 19px; font-weight: 600; letter-spacing: 0.14em; color: var(--text-primary); margin-top: var(--sp-xs); }
 .res-rank-note { font-family: var(--font-mono); font-size: 11px; line-height: 1.6; color: var(--text-secondary-s); margin-top: var(--sp-sm); }
+/* remarks in the margin */
+.res-remarks { display: flex; flex-direction: column; gap: 6px; margin-top: var(--sp-sm); padding-top: var(--sp-sm); border-top: 1px solid var(--bdr-dim); text-align: left; }
+.res-remarks p { display: grid; grid-template-columns: 58px 1fr; column-gap: var(--sp-sm); font-size: 14px; line-height: 1.45; color: var(--text-primary); }
+.res-remarks b { font-family: var(--font-mono); font-size: 11px; font-weight: 400; letter-spacing: .14em; line-height: 1.85; color: var(--accent-r3mi); }
+.res-remarks .v b { color: var(--accent-vtgm-s); }
+.res-remarks i { grid-column: 2; font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary-s); }
 .res-awards { display: flex; flex-direction: column; gap: var(--sp-xs); text-align: left; }
 .res-award { display: flex; flex-wrap: wrap; gap: 2px var(--sp-sm); align-items: baseline; border-bottom: 1px solid var(--bdr-dim); padding-bottom: var(--sp-xs); }
 .res-award-name { font-family: var(--font-display); font-size: 14px; font-weight: 600; letter-spacing: 0.07em; color: var(--accent-warn); }

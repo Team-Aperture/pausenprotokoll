@@ -78,6 +78,7 @@
 }
 .pa-chip::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 1px dashed var(--bdr-bright); background: var(--bg-surface); transition: border-color var(--t-fast), background var(--t-fast); }
 .pa-chip:hover::before, .pa-chip:focus-visible::before { border-color: var(--accent-system); border-style: solid; background: var(--accent-system-lo); }
+.pa-chip:disabled { opacity: .5; pointer-events: none; }
 .pa-chip:focus-visible { outline: none; }
 .pa-chip:focus-visible::before { box-shadow: 0 0 0 2px var(--accent-system); }
 
@@ -313,7 +314,12 @@
 .ra.approved .ra-cell:not(.on)::before { background: #120d09; border-color: #241c14; }
 .ra.approved .ra-cell.x { color: transparent; }
 
-@container screen (max-width: 520px) { .pa-grid { --cell: clamp(26px, 9.6cqw, 40px); } }
+@container screen (max-width: 520px) {
+  .pa-grid { --cell: clamp(26px, 9.6cqw, 40px); }
+  /* the form itself first, so that the field being edited is in view too */
+  .pa-head { margin-bottom: var(--sp-sm); }
+  .pa-head .pa-kicker, .pa-note { display: none; }
+}
 
 @media (max-width: 700px) {
   .km-machine { grid-template-columns: 0.7fr 1fr 1fr; }

@@ -80,6 +80,7 @@ const PPFinale = (() => {
       bait.setAttribute('aria-label', 'Fortfahren. Diese Schaltfläche muss nicht gedrückt werden.');
       bait.addEventListener('click', onPress);
 
+      lt(1500, () => { note.textContent = ''; });      // long enough to be read
       lt(3000, () => { slot.appendChild(bait); bait.classList.remove('hidden'); });
       lt(5000, () => { bait.textContent = resets ? '[ KAFFEE NACHFÜLLEN ]' : '[ WIRKLICH NICHT DRÜCKEN ]'; });
       lt(7000, () => { bait.classList.add('urgent'); });
@@ -111,7 +112,7 @@ const PPFinale = (() => {
       note.textContent = 'AKTIVITÄT ERKANNT. NUR DIE ZEHN SEKUNDEN BEGINNEN VON VORN.';
       PPApp.announce('Aktivität erkannt. Die zehn Sekunden beginnen von vorn. Alles andere bleibt erledigt.');
       slot.innerHTML = '';
-      lt(1600, () => { clock.classList.remove('resetting'); note.textContent = ''; attempt(); });
+      lt(1600, () => { clock.classList.remove('resetting'); attempt(); });
     }
 
     function succeed() {
