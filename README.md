@@ -289,8 +289,9 @@ bessere Versuch, der Rest des Bescheids bleibt, wie er war.
 
 **Nachspann.** Nach dem Abspann, wie in KA-II: dieselbe Kantine, Monate
 später. Eine halbe Minute, jederzeit überspringbar, erneut zu sehen über
-[ ABSPANN ANSEHEN ]. Die Szene (`js/stinger.js`) erklärt nichts, und das soll
-so bleiben.
+[ ABSPANN ANSEHEN ] (steht dort „ERGÄNZT“, hat dieser Spielstand sie noch
+nicht gesehen). Die Szene (`js/stinger.js`) erklärt nichts, und das soll so
+bleiben.
 
 [ AUSZUG KOPIEREN ] kopiert einen kurzen Protokollauszug im Ton der Anlage —
 nie mit Zieldaten.
@@ -538,7 +539,7 @@ Darüber hinaus wurde 2.1 automatisch komplett durchgespielt: in Chromium bei
 1920×1080, 1366×768, 1280×720 (mit reduzierter Bewegung), 390×844, 360×640
 und 740×360, in Firefox bei 1280×760 und 390×844 und in WebKitGTK, der
 Linux-Ausgabe von Safaris Technik, bei 1280×760. Dazu Zufallsbedienung über
-gut 2.300 Schritte ohne Fehler.
+gut 2.600 Schritte ohne Fehler.
 
 **Das ist automatische Prüfung, kein Spieltest.** Ob die Rätsel sich gut
 anfühlen, ob die Schwierigkeitswerte stimmen und ob der Humor trägt, muss ein

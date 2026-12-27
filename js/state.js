@@ -52,7 +52,7 @@ const PPState = (() => {
     settings: { muted: false, music: true, labels: false, nachspann: false },
     progress: freshProgress(),
     awards: [],
-    finished: null,         // { rank, stats, at } of the last completion
+    finished: null,         // the figures on the last Pausenbescheid
     completions: 0,
     migrated: false,
   });

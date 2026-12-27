@@ -131,7 +131,7 @@ const PPDienstplan = (() => {
         <div class="dp-top">
           <div>
             <div class="pa-kicker">DIENSTPLAN 7C · PAUSENFENSTER 12:00–13:45</div>
-            <p class="dp-lead">Zeitpunkt antippen, um die Pause dorthin zu legen. Oder die Pause verschieben, auch mit ◀ ▶.</p>
+            <p class="dp-lead">Zeitpunkt antippen oder die Pause verschieben, auch mit ◀&nbsp;▶.</p>
           </div>
           <button type="button" class="ka-btn small" id="dpRulesBtn" aria-expanded="false">[ REGELN ]</button>
         </div>

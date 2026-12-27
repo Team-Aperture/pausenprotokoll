@@ -160,7 +160,9 @@ const PPApp = (() => {
 
     if (record) {
       add('[ ZIELDATEN ANZEIGEN ]', 'small', () => { leaveMenuForEnding(); PPResults.showZieldaten(toMenu); });
-      add('[ ABSPANN ANSEHEN ]', 'small', () => { leaveMenuForEnding(); PPResults.replayEnding(() => PPStinger.run(toMenu)); });
+      // Whoever finished before there was a scene after the credits is told that there is one.
+      add(PPState.setting('nachspann') ? '[ ABSPANN ANSEHEN ]' : '[ ABSPANN ANSEHEN · ERGÄNZT ]', 'small',
+        () => { leaveMenuForEnding(); PPResults.replayEnding(() => PPStinger.run(toMenu)); });
     }
     if (started) add('[ NEU BEGINNEN ]', 'small', () => confirm(
       'Alle Rätsel, gelesenen Dokumente und Notizen werden gelöscht. Erfolge'

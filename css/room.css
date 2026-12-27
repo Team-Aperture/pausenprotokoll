@@ -170,11 +170,8 @@ body.radio-out .radio-needle { transform: translateX(.2px); }
   content: ''; position: absolute; inset: -70% -45%;
   background: radial-gradient(ellipse closest-side at 58% 42%, rgba(255,196,112,.30), rgba(255,170,80,.10) 46%, transparent);
 }
-.radio-schein::after {
-  content: ''; position: absolute; left: 50%; top: 26.5%; width: 25.4%; height: 13.3%;
-  background: linear-gradient(90deg, transparent 6%, #8a2f22 6% 11%, transparent 11%), #ffd694;
-  box-shadow: 0 0 14px 2px rgba(255,200,120,.75);
-}
+.radio-schein svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.schein-skala { fill: #ffd694; filter: drop-shadow(0 0 5px rgba(255,200,120,.8)); }
 body.nacht .caf-nacht { display: block; }
 body.nacht .caf-crew, body.nacht .caf-motes, body.nacht .caf-steam, body.nacht .caf-lamp-cone,
 body.nacht .caf-term-glow, body.nacht .caf-term-idle span, body.nacht .tisch-tassen { display: none !important; }

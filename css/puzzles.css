@@ -246,6 +246,7 @@
 .dp-selnote { flex: 1 1 220px; font-size: 13px; color: var(--caf-text); line-height: 1.4; }
 .dp-selbtns { display: flex; gap: 6px; }
 .dp-joint { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; color: var(--caf-text); }
+.dp-joint span { white-space: nowrap; }
 .dp-joint .ok { color: #8fe0a8; } .dp-joint .bad { color: #f0a090; }
 .dp-result { font-size: 14px; line-height: 1.5; color: var(--caf-text); min-height: 1.4em; }
 .dp-result b { font-family: var(--font-mono); letter-spacing: 0.14em; color: #f0a090; }

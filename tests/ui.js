@@ -44,7 +44,13 @@ async function open(browser, W, H, state, opts) {
   p.flag = k => p.evaluate(k => !!PPState.flag(k), k);
   p.quiet = async () => { for (let i = 0; i < 60 && await p.evaluate(() => PPDialogue.isBusy()); i++) { await p.click('#dlgBox', { timeout: 900 }).catch(() => {}); await p.zz(50); } };
   p.enter = async () => { await p.click('#cafActions .caf-btn.primary'); await p.zz(1000); await p.quiet(); };
-  p.use = async id => { await p.focus(`.hotspot[data-id="${id}"]`); await p.zz(560); await p.click(`.hotspot[data-id="${id}"]`); await p.zz(220); };
+  // Until the room has stopped turning, however long that takes here.
+  p.still = () => p.evaluate(() => new Promise(done => {
+    const w = document.getElementById('cafWorld'), t0 = performance.now(); let last = null, same = 0;
+    const look = () => { const x = w.getBoundingClientRect().left; same = x === last ? same + 1 : 0; last = x; same > 5 || performance.now() - t0 > 4000 ? done() : requestAnimationFrame(look); };
+    setTimeout(look, 80);
+  }));
+  p.use = async id => { await p.focus(`.hotspot[data-id="${id}"]`); await p.still(); await p.click(`.hotspot[data-id="${id}"]`); await p.zz(220); };
   p.terminal = async () => { await p.use('terminal'); await p.zz(2150); await p.quiet(); };
   return p;
 }
@@ -120,7 +126,7 @@ test('tastatur: jeder gegenstand kommt ganz ins bild', async b => {
   await p.enter(); await p.focus('.hotspot');
   const n = await p.$$eval('.hotspot', h => h.length);
   for (let i = 0; i < n; i++) {
-    await p.zz(560);
+    await p.still();
     const r = await p.evaluate(() => { const e = document.activeElement, b = e.getBoundingClientRect(); return { id: e.dataset.id, l: Math.round(b.left), r: Math.round(b.right), scroll: document.getElementById('cafStage').scrollLeft }; });
     is(r.l >= -1 && r.r <= 1281 && r.scroll === 0, 'in view, and nothing scrolled by the browser', r);
     await p.keyboard.press('Tab');
@@ -220,6 +226,25 @@ test('nachspann: der raum ist leer, der zähler nicht', async b => {
   const s = await p.evaluate(() => ({ crew: [...document.querySelectorAll('.caf-crew')].filter(e => e.getClientRects().length).length, count: document.getElementById('cafAnwesend').textContent, on: document.body.classList.contains('kanal0'), plug: document.body.classList.contains('radio-out'), lit: document.querySelectorAll('#stRows .sig i.on').length }));
   is(s.crew === 0 && s.count === '1' && s.on && s.plug && s.lit > 0, 'dark, empty, one present, the radio on without its plug', s);
   await p.click('#endSkip'); await p.zz(500); is(!(await p.has('#cafMenu', 'leaving')) && !(await p.has('body', 'nacht')), 'and back to the menu it came from');
+  return p;
+});
+test('nachspann: wer ihn noch nicht kennt, erfährt davon', async b => {
+  const old = save(OVER, { finished: record(1) }); old.settings.nachspann = false;
+  const p = await open(b, 360, 640, old), label = () => p.$eval('#cafActions .caf-btn:nth-child(3)', e => e.textContent);
+  is(/ERGÄNZT/.test(await label()), 'the button says that there is more', await label());
+  is(await p.$$eval('#cafActions .caf-btn', bs => bs.every(e => e.scrollWidth <= e.clientWidth && e.offsetHeight < 60)), 'and still fits');
+  await p.click('#cafActions .caf-btn:nth-child(3)'); await p.zz(500); await p.click('#endSkip'); await p.zz(300);
+  if (await p.shown('#endBack')) await p.click('#endBack'); await p.zz(400);
+  is(await p.evaluate(() => PPStinger.running()), 'the scene plays'); await p.click('#endSkip'); await p.zz(900);
+  is(!/ERGÄNZT/.test(await label()), 'once seen, it is not news any more', await label());
+  return p;
+});
+test('dialog: eine angetippte zeile bleibt lesbar', async b => {
+  const p = await open(b, 1280, 720, save({ antrag: true, kaffee: true }));
+  await p.enter(); await p.evaluate(() => PPDialogue.say([{ speaker: 'R-3MI', text: '„' + 'Fünf Einheiten, zwei Stühle. '.repeat(3) + '“' }], { auto: true }));
+  await p.zz(200); await p.click('#dlgBox'); await p.zz(3000);
+  is(await p.evaluate(() => PPDialogue.isBusy()), 'ninety letters take longer than two seconds'); await p.click('#dlgBox'); await p.zz(100);
+  is(!await p.evaluate(() => PPDialogue.isBusy()), 'a second tap moves on at once');
   return p;
 });
 test('menü: zieldaten führen dahin zurück, wo es draufsteht', async b => {

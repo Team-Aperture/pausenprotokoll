@@ -292,13 +292,18 @@ const PPDialogue = (() => {
       el.portrait.classList.remove('speaking');
       document.body.classList.remove('typing');
       syncSpace();
-      if (autoMode) {
-        // Long enough to read, short enough that the facility does not
-        // feel like it is waiting for permission.
-        const ms = Math.max(2200, 850 + (line.text || '').length * 45 + (line.sub ? 600 : 0));
-        autoTimer = setTimeout(() => { autoTimer = null; advance(); }, ms * pace);
-      }
+      hold(line);
     });
+  }
+
+  /* Long enough to read, short enough that the facility does not feel
+     like it is waiting for permission. The same whether the line typed
+     itself to the end or was tapped there: whoever is in a hurry taps
+     once more. */
+  function hold(line) {
+    if (!autoMode || !line) return;
+    const ms = Math.max(2200, 850 + (line.text || '').length * 45 + (line.sub ? 600 : 0));
+    autoTimer = setTimeout(() => { autoTimer = null; advance(); }, ms * pace);
   }
 
   function typeText(full, speaker, done) {
@@ -333,9 +338,7 @@ const PPDialogue = (() => {
     el.portrait.classList.remove('speaking');
     document.body.classList.remove('typing');
     syncSpace();
-    if (autoMode) {
-      autoTimer = setTimeout(() => { autoTimer = null; advance(); }, 1800);
-    }
+    hold(queue[index]);
   }
 
   function hide() {

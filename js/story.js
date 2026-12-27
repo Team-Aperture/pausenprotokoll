@@ -600,7 +600,6 @@ const PPStory = (() => {
      add. Then back into the room, where everything is solved and still
      there to look at, and the two of them are sitting down. */
   function afterEnding(where) {
-    PPState.setting('nachspann', true);
     PPStinger.run(() => { if (where === 'menu') PPApp.toMenu(); else backAtTheTable(); });
   }
   function backAtTheTable() {

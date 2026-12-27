@@ -41,6 +41,7 @@ const PPStinger = (() => {
   function run(onDone) {
     stop();
     done = onDone || (() => {});
+    PPState.setting('nachspann', true);
     const calm = reduced(), body = document.body.classList;
     const view = $('stinger');
     $('stRows').innerHTML = '';
