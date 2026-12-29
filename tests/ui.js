@@ -4,6 +4,8 @@
  *
  *   node tests/ui.js              every case, four at a time (about a minute)
  *   node tests/ui.js finale       only the cases with that word in the name
+ *   PP_ALL=1 node tests/ui.js durchlauf
+ *                                 the playthrough in four more windows
  *
  * Needs Playwright with a Chromium (`npm i playwright`), nothing else: the
  * files are served from here. Two complete playthroughs, and one case for
@@ -88,12 +90,13 @@ async function playthrough(b, W, H, opts) {
   await p.click('.dp-unit[data-u="2"]'); await p.click('#dpRight'); await p.click('#dpSubmit'); await p.zz(200); await p.quiet();
   is(await p.flag('dienstplan'), 'roster approved'); await p.click('#closeupBack');
   await p.use('anzeige'); await p.quiet();
-  for (const i of await p.evaluate(() => PPAnzeige.SOL.flat().map((v, i) => v ? i : -1).filter(i => i >= 0))) await (opts ? p.tap(`.ra-cell[data-i="${i}"]`) : p.click(`.ra-cell[data-i="${i}"]`));
+  for (const i of await p.evaluate(() => PPAnzeige.SOL.flat().map((v, i) => v ? i : -1).filter(i => i >= 0))) await (opts && opts.hasTouch ? p.tap(`.ra-cell[data-i="${i}"]`) : p.click(`.ra-cell[data-i="${i}"]`));
   await p.zz(200); await p.quiet(); is(await p.flag('anzeige'), 'display repaired'); await p.click('#closeupBack');
   is(!(await p.content()).includes('000° 00.000'), 'no Zieldaten anywhere before the end');
   await p.terminal(); await p.click('#hubBegin'); await p.zz(1900); await p.quiet();
   await p.waitForSelector('#results:not(.hidden)', { timeout: 25000 }); await p.zz(300);
   is((await p.textContent('.res-rank-letter')) === 'A', 'rank A for ten quiet seconds');
+  is(await p.evaluate(() => { const r = document.getElementById('resContinue').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), '[ WEITER ] is on the screen without scrolling');
   await p.click('#resContinue'); await p.zz(300); await p.click('#endSkip'); await p.zz(300);
   is(await p.shown('.ec-value'), 'Zieldaten released');
   await p.click('#endBack'); await p.zz(400);
@@ -104,6 +107,13 @@ async function playthrough(b, W, H, opts) {
 }
 test('durchlauf am rechner', b => playthrough(b, 1366, 768));
 test('durchlauf am telefon', b => playthrough(b, 390, 844, { hasTouch: true, isMobile: true }));
+/* The same walk through more windows, when asked for:  PP_ALL=1 node tests/ui.js durchlauf */
+if (process.env.PP_ALL) {
+  test('durchlauf in full hd', b => playthrough(b, 1920, 1080));
+  test('durchlauf am kleinen telefon', b => playthrough(b, 360, 640, { hasTouch: true, isMobile: true }));
+  test('durchlauf am telefon, quer', b => playthrough(b, 740, 360, { hasTouch: true, isMobile: true }));
+  test('durchlauf mit weniger bewegung', b => playthrough(b, 1280, 720, { reducedMotion: 'reduce' }));
+}
 
 /* ─── BUGS THAT WERE HERE ONCE ──────────────────────────────── */
 test('kaffee: weggehen während des brühens verliert nichts', async b => {
@@ -252,6 +262,14 @@ test('erfolge: die karte ist auch am terminal zu sehen', async b => {
   await p.evaluate(() => { PPDialogue.say([{ speaker: 'SYSTEM', text: 'EINEN MOMENT.' }]); PPStory.award('tee'); }); await p.zz(700);
   is(!(await p.$('.award-toast')), 'never over a conversation');
   await p.quiet(); await p.zz(900); is(await p.$eval('.award-toast.on', e => e.getBoundingClientRect().width > 100), 'visible afterwards');
+  return p;
+});
+test('erfolge: die karte liegt am telefon nicht auf den knöpfen', async b => {
+  const p = await open(b, 360, 640, save({ antrag: true, cup: true }), { hasTouch: true, isMobile: true });
+  const free = () => p.evaluate(() => { const t = document.querySelector('.award-toast.on').getBoundingClientRect(); return [...document.querySelectorAll('#roomHud button, #closeup button')].filter(b => b.offsetParent).every(b => { const q = b.getBoundingClientRect(); return q.bottom <= t.top || q.top >= t.bottom || q.right <= t.left || q.left >= t.right; }); });
+  await p.enter(); await p.evaluate(() => PPStory.award('tee')); await p.waitForSelector('.award-toast.on'); is(await free(), 'under the two rows at the top of the room');
+  await p.waitForSelector('.award-toast', { state: 'detached', timeout: 9000 }); await p.evaluate(() => PPStory.use('maschine')); await p.zz(300); await p.quiet();
+  await p.evaluate(() => PPStory.award('kaffee9')); await p.waitForSelector('.award-toast.on'); is(await free(), 'and under the head of a close-up');
   return p;
 });
 test('dialoge: daneben tippen schließt, erfolge führen ins menü zurück', async b => {

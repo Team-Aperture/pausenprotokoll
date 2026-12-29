@@ -224,7 +224,8 @@
   z-index: 930;
   background: rgba(6,10,14,0.94);
   overflow-y: auto; overscroll-behavior: contain;
-  padding: var(--sp-lg) var(--sp-md) calc(var(--sp-lg) + var(--dlg-h));
+  /* no padding below: the bar with [ WEITER ] ends the sheet and brings its own */
+  padding: var(--sp-lg) var(--sp-md) 0;
   display: flex; align-items: flex-start; justify-content: center;
   opacity: 0;
   animation: titleIn 1s ease forwards;
@@ -235,7 +236,7 @@
   .res-card { max-width: 980px; display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--sp-lg); row-gap: var(--sp-md); align-items: start; }
   .res-card .res-awards-box { grid-column: 1 / -1; }
   .res-card .res-awards { grid-template-columns: repeat(3, 1fr); }
-  .res-card .res-actions { grid-column: 1 / -1; max-width: 520px; width: 100%; justify-self: center; }
+  .res-card .res-actions { grid-column: 1 / -1; }
 }
 .res-head { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.28em; color: var(--text-dim-s); text-transform: uppercase; }
 .res-title { font-family: var(--font-display); font-size: clamp(22px, 5vw, 34px); font-weight: 700; letter-spacing: 0.16em; color: var(--text-primary); }
@@ -285,6 +286,18 @@
 .res-award-name { font-family: var(--font-display); font-size: 14px; font-weight: 600; letter-spacing: 0.07em; color: var(--accent-warn); }
 .res-award-desc { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary-s); }
 .res-actions { display: flex; flex-direction: column; gap: var(--sp-sm); align-items: stretch; margin-top: var(--sp-sm); }
+/* [ WEITER ] keeps to the bottom edge of the window while the sheet
+   scrolls under it. On a phone the sheet is three windows long, and the
+   one button that leads on was at the very end of it, out of sight. */
+.res-card > .res-actions {
+  position: sticky; bottom: 0; z-index: 1;
+  margin-top: 0;
+  padding: var(--sp-md) 0 calc(max(var(--sp-md), env(safe-area-inset-bottom, 0px)) + var(--dlg-h));
+  align-items: center;
+  /* solid behind the button: its own face is transparent */
+  background: linear-gradient(180deg, rgba(6,10,14,0), rgba(6,10,14,0.97) 14px);
+}
+.res-card > .res-actions .ka-btn { width: min(520px, 100%); }
 
 /* ═══ ENDING ════════════════════════════════════════════════════ */
 .ending {
@@ -359,7 +372,8 @@
   top: calc(max(12px, env(safe-area-inset-top, 0px)) + var(--toast-top, 52px)); right: max(12px, env(safe-area-inset-right, 0px));
   width: min(320px, calc(100% - 24px));
 }
-/* clear of the buttons in the head of the monitor and of the close-ups */
+/* Where exactly is measured when a card comes up (toasts.js); these are
+   for a browser in which that fails. */
 body.at-terminal, body.layer-open { --toast-top: clamp(76px, 13vh, 130px); }
 .award-toast {
   padding: 10px 14px 11px; background: rgba(9,15,21,.96); border: 1px solid var(--bdr-bright); border-left: 3px solid var(--accent-warn);

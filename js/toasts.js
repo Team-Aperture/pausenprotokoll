@@ -27,6 +27,25 @@ const PPToasts = (() => {
 
   function push(a) { queue.push(a); if (!timer) timer = setInterval(step, 300); }
 
+  /* Under whatever has its buttons along the top of the window right now:
+     the room's two rows on a phone, the head of a close-up, the bar of the
+     monitor. A card that cannot be touched must not lie on things that can
+     be: for four seconds nobody could see what they were pressing. */
+  const HEADS = '#roomHud:not(.hidden) .hud-goal, #roomHud:not(.hidden) .hud-btns, #closeup:not(.hidden) .closeup-head, '
+              + '#inspect:not(.hidden) .sheet-head, body.at-terminal .sys-bar';
+  function place(box) {
+    try {
+      box.style.top = '';
+      const me = box.getBoundingClientRect();
+      let top = me.top;
+      document.querySelectorAll(HEADS).forEach(n => {
+        const r = n.getBoundingClientRect();
+        if (r.width && r.right > me.left && r.left < me.right) top = Math.max(top, r.bottom + 8);
+      });
+      box.style.top = Math.round(top) + 'px';
+    } catch (_) {}
+  }
+
   function step() {
     if (showing) return;
     if (!queue.length) { clearInterval(timer); timer = null; return; }
@@ -41,6 +60,7 @@ const PPToasts = (() => {
       d.textContent = t;
       card.appendChild(d);
     });
+    place(box);
     box.appendChild(card);
     showing = true;
     try { PPAudio.award(); } catch (_) {}
