@@ -9,7 +9,8 @@
 .term {
   position: absolute;
   inset: 0;
-  padding: calc(var(--sp-xl) - 4px) var(--sp-lg) calc(var(--sp-lg) + var(--dlg-h));
+  /* --bar-h: the real height of the bar above, measured (terminal.js) */
+  padding: calc(var(--bar-h, 53px) + 8px) var(--sp-lg) calc(var(--sp-lg) + var(--dlg-h));
   overflow-y: auto;
   overscroll-behavior: contain;
   z-index: 5;
@@ -53,6 +54,10 @@
 .hub-step.locked .hub-state { color: var(--text-dim-s); }
 
 .hub-final { margin-top: var(--sp-lg); display: flex; flex-direction: column; gap: var(--sp-xs); align-items: flex-start; }
+.hub-final.ready {
+  margin: 0 0 var(--sp-md); padding: var(--sp-sm) var(--sp-md);
+  background: var(--bg-panel); border: 1px solid var(--accent-r3mi); border-left-width: 3px;
+}
 .hub-begin { min-width: min(300px, 100%); }
 .hub-finalnote { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; color: var(--text-secondary-s); }
 .hub-foot { margin-top: var(--sp-lg); padding-top: var(--sp-md); border-top: 1px solid var(--bdr-dim); }
@@ -133,16 +138,27 @@
 .pm-list .ka-btn { width: 100%; }
 .pm-note { text-align: center; }
 
-/* ═══ ENDLICH RUHE — the ten seconds, over the room ═══════════════ */
+/* ═══ ENDLICH RUHE — the ten seconds, over the room ═══════════════
+   The count stands in the top of the window and the two of them sit
+   under it: these ten seconds are about watching R-3MI and V-TGM do
+   nothing, so nothing here may stand in front of them.
+
+   Everything is laid out from the top, with fixed heights, and none of
+   it depends on --dlg-h. Centred in whatever the dialogue strip left
+   free, the whole block (button included) jumped up by 36 to 72px at
+   the moment the two started talking, seven seconds in. */
 .finale {
   position: fixed; inset: 0;
   z-index: 900;
   display: flex; flex-direction: column;
-  align-items: center; justify-content: center;
-  gap: var(--sp-md);
-  padding: var(--sp-lg) var(--sp-md) calc(var(--sp-lg) + var(--dlg-h));
+  align-items: center; justify-content: flex-start;
+  gap: clamp(4px, 1.3vh, 12px);
+  padding: max(env(safe-area-inset-top, 0px), clamp(8px, 4vh, 46px)) var(--sp-md) 0;
   text-align: center;
-  background: radial-gradient(ellipse 60% 55% at 50% 45%, rgba(11,7,5,0.55), rgba(11,7,5,0.82) 70%);
+  /* dark where the writing is, a pool of lamp light on the table */
+  background:
+    linear-gradient(180deg, rgba(11,7,5,0.9) 0%, rgba(11,7,5,0.84) 36%, rgba(11,7,5,0) 50%),
+    radial-gradient(ellipse 60% 42% at 50% 66%, rgba(11,7,5,0.04), rgba(11,7,5,0.8) 100%);
   opacity: 0;
   animation: titleIn 1.4s ease forwards;
 }
@@ -150,13 +166,15 @@
 .final-label { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.3em; color: var(--caf-dim); text-transform: uppercase; }
 .final-task {
   font-family: var(--font-display);
-  font-size: clamp(30px, 8vw, 64px);
-  font-weight: 700; letter-spacing: 0.2em;
+  font-size: clamp(24px, min(6vh, 9.4vw), 64px);
+  font-weight: 700; letter-spacing: 0.2em; line-height: 1.1;
+  /* the spacing after the last letter would push the word off centre */
+  margin-right: -0.2em;
   color: var(--caf-cream);
 }
 .final-clock {
   font-family: var(--font-mono);
-  font-size: clamp(48px, 14vw, 100px);
+  font-size: clamp(40px, min(11vh, 20vw), 100px);
   letter-spacing: 0.06em; line-height: 1;
   color: var(--caf-lamp);
   text-shadow: 0 0 34px rgba(255,190,110,0.32);
@@ -164,7 +182,8 @@
 .final-clock.resetting { color: var(--text-error); text-shadow: 0 0 34px rgba(200,68,68,0.4); }
 .final-ring { width: min(240px, 62vw); height: 3px; background: rgba(0,0,0,.4); border: 1px solid rgba(255,201,122,.25); position: relative; overflow: hidden; }
 .final-ring i { position: absolute; inset: 0 auto 0 0; background: var(--caf-lamp); width: 100%; transform-origin: left center; }
-.final-slot { min-height: 88px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-sm); }
+/* as high as the button, whether it is there yet or not */
+.final-slot { height: 52px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
 /* The temptation. Fixed width: the label escalates while the player is
    staring at it, and a button that resized under the pointer would be
    the same class of bug as KA-II's Schleusenring. */
@@ -191,8 +210,13 @@
 .final-bait:active::before { transform: scale(0.98); }
 .final-bait.urgent::before { animation: baitPulse 0.72s ease-in-out infinite; }
 .final-bait.urgent:focus-visible::before, .final-bait.urgent:active::before { animation: none; }
-.final-hint { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; color: var(--caf-muted); }
-.final-reset-note { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.14em; color: #e08a7a; min-height: 1.4em; max-width: 34em; }
+/* One line under the button for two texts: what the facility has to say
+   about a press takes the place of the standing remark while it is there. */
+.final-foot { display: grid; justify-items: center; align-items: start; }
+.final-foot > * { grid-area: 1 / 1; }
+.final-hint { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.16em; line-height: 1.5; color: var(--caf-muted); }
+.final-reset-note { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.14em; line-height: 1.4; color: #e08a7a; max-width: 34em; }
+.final-reset-note:not(:empty) + .final-hint { visibility: hidden; }
 
 /* ═══ PAUSENBESCHEID ════════════════════════════════════════════ */
 .results {
@@ -209,6 +233,8 @@
 .res-col  { display: flex; flex-direction: column; gap: var(--sp-md); }
 @media (min-width: 960px) and (min-height: 640px) {
   .res-card { max-width: 980px; display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--sp-lg); row-gap: var(--sp-md); align-items: start; }
+  .res-card .res-awards-box { grid-column: 1 / -1; }
+  .res-card .res-awards { grid-template-columns: repeat(3, 1fr); }
   .res-card .res-actions { grid-column: 1 / -1; max-width: 520px; width: 100%; justify-self: center; }
 }
 .res-head { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.28em; color: var(--text-dim-s); text-transform: uppercase; }
@@ -249,8 +275,13 @@
 .res-remarks b { font-family: var(--font-mono); font-size: 11px; font-weight: 400; letter-spacing: .14em; line-height: 1.85; color: var(--accent-r3mi); }
 .res-remarks .v b { color: var(--accent-vtgm-s); }
 .res-remarks i { grid-column: 2; font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary-s); }
-.res-awards { display: flex; flex-direction: column; gap: var(--sp-xs); text-align: left; }
-.res-award { display: flex; flex-wrap: wrap; gap: 2px var(--sp-sm); align-items: baseline; border-bottom: 1px solid var(--bdr-dim); padding-bottom: var(--sp-xs); }
+/* The awards: name over description, always. Side by side where both
+   fitted and stacked where they did not, the list read as two lists. On a
+   wide sheet they run across the bottom in three columns, which also
+   keeps [ WEITER ] on the screen with all twelve of them. */
+.res-awards-box { display: flex; flex-direction: column; gap: var(--sp-sm); }
+.res-awards { display: grid; grid-template-columns: 1fr; gap: var(--sp-xs) var(--sp-md); text-align: left; }
+.res-award { display: flex; flex-direction: column; gap: 2px; border-bottom: 1px solid var(--bdr-dim); padding-bottom: var(--sp-xs); }
 .res-award-name { font-family: var(--font-display); font-size: 14px; font-weight: 600; letter-spacing: 0.07em; color: var(--accent-warn); }
 .res-award-desc { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary-s); }
 .res-actions { display: flex; flex-direction: column; gap: var(--sp-sm); align-items: stretch; margin-top: var(--sp-sm); }

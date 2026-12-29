@@ -341,6 +341,9 @@ const PPDienstplan = (() => {
     res.innerHTML = `<b>BEANSTANDET.</b><ul>${first}${more}</ul>`;
     try { PPAudio.stamp(); } catch (_) {}
     api.onRejected(a.problems.length);
+    /* The units answer at once, and their strip takes the bottom of the
+       window: exactly where the objection has just been written. */
+    requestAnimationFrame(() => { try { res.scrollIntoView({ block: 'nearest' }); } catch (_) {} });
   }
 
   function unmount() {

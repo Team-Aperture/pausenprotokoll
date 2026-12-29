@@ -96,11 +96,13 @@ const PPStory = (() => {
     if (f.fertig) return pick([
       [V('We are still on our break.', 'Wir haben immer noch Pause.')],
       [R('„Setz dich. Also: such dir etwas zum Hinsetzen. Beide Stühle sind belegt.“')],
+      [R('„Wir sitzen immer noch. Ich glaube, ich kann das jetzt.“'), V('Do not jinx it.', 'Beschrei es nicht.')],
     ]);
     if (f.antrag && f.kaffee && f.dienstplan && f.anzeige) return [V('One button. We were one button away.', 'Ein Knopf. Es hat nur noch ein Knopf gefehlt.')];
     return pick([
       [R('„Wo waren wir? Ah ja. Bürokratie.“')],
       [R('„Zurück an die Pause. Also: an die Arbeit für die Pause.“')],
+      [R('„Du warst weg! War das etwa eine Pause? Ohne Antrag?“'), V('We will not report it.', 'Wir melden es nicht.')],
     ]);
   }
 
@@ -270,7 +272,11 @@ const PPStory = (() => {
     sheet(o, {
       actions: [{ label: '[ IN DEN FLUR GEHEN ]', cls: 'small', onClick: () => {
         PPRoom.closeSheet();
-        say([R('„Ich mache die Pause einfach im Flur.“'), S('DER FLUR IST KEIN PAUSENORT. AUFENTHALT NICHT VORGESEHEN.'), R('„… Natürlich nicht.“')]);
+        say(next('flur', [
+          [R('„Ich mache die Pause einfach im Flur.“'), S('DER FLUR IST KEIN PAUSENORT. AUFENTHALT NICHT VORGESEHEN.'), R('„… Natürlich nicht.“')],
+          [R('„Und wenn ich im Flur nur ganz kurz stehe?“'), S('STEHEN IST AUFENTHALT.'), R('„Gehen?“'), S('GEHEN IST VERKEHR. VERKEHR IST KEINE PAUSE.')],
+          [R('„Ich frage nicht noch einmal.“'), S('DIE TÜR NIMMT DAS ZUR KENNTNIS.'), V('It is the most polite thing in this sector.', 'Sie ist das Höflichste in diesem Sektor.')],
+        ]));
       } }],
     });
     once('tuer', () => say([
@@ -426,6 +432,7 @@ const PPStory = (() => {
       if (f.fertig) return next('v_ende', [
         [V('This coffee is exactly right. Do not touch anything.', 'Dieser Kaffee ist genau richtig. Bitte nichts anfassen.')],
         [V('Six hours until the next break. I have started on the form.', 'Sechs Stunden bis zur nächsten Pause. Ich habe mit dem Antrag schon angefangen.')],
+        [V('I have counted the ceiling tiles. There are still forty-one.', 'Ich habe die Deckenplatten gezählt. Es sind immer noch einundvierzig.'), R('„Das ist nicht nichts tun!“'), V('It is very close.', 'Es ist sehr nah dran.')],
       ]);
       if (f.kaffee) return next('v_kaffee', [
         [V('This is the best thing that has happened in this sector.', 'Das ist das Beste, was in diesem Sektor je passiert ist.'), R('„Es ist Kaffee.“'), V('Exactly.', 'Eben.')],
@@ -476,9 +483,15 @@ const PPStory = (() => {
       noCup: () => say([V('My cup. Cupboard. Under the counter. Now, please.', 'Meine Tasse. Geschirrschrank. Unter der Theke. Jetzt, bitte.')]),
       onSolved: info => solved(id, info || {}),
       onRejected: n => rejected(id, n),
-      onWrongBrew: kind => say([kind === 'low'
-        ? V('That is not a cup of coffee. That is a suggestion.', 'Das ist keine Tasse Kaffee. Das ist ein Vorschlag.')
-        : V('It is running over my cup. My cup, R-3MI.', 'Er läuft über meine Tasse. Meine Tasse, R-3MI.')]),
+      onWrongBrew: kind => say(kind === 'low' ? next('brew_low', [
+        [V('That is not a cup of coffee. That is a suggestion.', 'Das ist keine Tasse Kaffee. Das ist ein Vorschlag.')],
+        [V('I can see the bottom of my cup. I should never see the bottom of my cup.', 'Ich sehe den Boden meiner Tasse. Den sollte ich nie sehen.')],
+        [V('Closer. The way the moon is closer than the sun.', 'Schon näher dran. So wie der Mond näher ist als die Sonne.')],
+      ]) : next('brew_high', [
+        [V('It is running over my cup. My cup, R-3MI.', 'Er läuft über meine Tasse. Meine Tasse, R-3MI.')],
+        [V('Coffee belongs in the cup. I did not think that needed a regulation.', 'Kaffee gehört in die Tasse. Ich dachte nicht, dass es dafür eine Vorschrift braucht.'), R('„Gib der Anlage fünf Minuten.“')],
+        [R('„Ich wische das auf.“'), V('You do.', 'Das tust du.')],
+      ])),
     };
   }
 
@@ -490,7 +503,8 @@ const PPStory = (() => {
         : R(n === 1 ? '„Ein Feld beanstandet. Ein einziges. Die Anlage hat Spaß daran.“' : '„Beanstandet. Das Wort klingt sogar gestempelt.“')]);
     } else if (id === 'dienstplan') {
       say([c >= 3 ? V('Look at who is away at the same time, not at the order.', 'Schau, wer gleichzeitig weg ist — nicht auf die Reihenfolge.')
-                  : R('„Unterbesetzt. Also: zu viele Pausen auf einmal. Das Problem kenne ich sonst nicht.“')]);
+                  : R(c === 2 ? '„Die Anlage zählt Stühle. Ich hätte nie gedacht, dass mich das einmal persönlich trifft.“'
+                              : '„Unterbesetzt. Also: zu viele Pausen auf einmal. Das Problem kenne ich sonst nicht.“')]);
     }
   }
 

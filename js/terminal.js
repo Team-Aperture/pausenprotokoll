@@ -35,6 +35,16 @@ const PPTerminal = (() => {
       if (view === 'antrag' && !PPState.flag('antrag')) PPStory.openHint('antrag');
       else PPStory.openHint(null);
     });
+
+    /* The pages begin under the bar with the three buttons, and that bar
+       is not always one row high: on a narrow monitor it wraps. They are
+       told how high it really is. A fixed guess per window size had the
+       first line of every page behind the bar on a phone lying on its
+       side, and two lines of it on a small one. */
+    const bar = document.querySelector('.sys-bar'), pages = document.getElementById('term');
+    const fit = () => { if (bar.offsetHeight) pages.style.setProperty('--bar-h', bar.offsetHeight + 'px'); };
+    try { new ResizeObserver(fit).observe(bar); } catch (_) {}
+    fit();
   }
 
   function isOpen() { return open; }
@@ -114,6 +124,18 @@ const PPTerminal = (() => {
     ];
     const allDone = steps.every(s => f[s.k]);
     const box = document.getElementById('termHub');
+    /* The one button that matters. While something is still open it waits
+       under the list; once all four are met it moves above it, because on
+       a laptop the end of the list is below the edge of the monitor, and
+       the moment the whole game was working towards read as "nothing
+       happened". Same order in the document as on screen. */
+    const final = `
+      <div class="hub-final${allDone ? ' ready' : ''}">
+        <button type="button" class="ka-btn go hub-go hub-begin" id="hubBegin" ${allDone ? '' : 'disabled'}>${f.fertig ? '[ NACHKALIBRIERUNG ]' : '[ PAUSE BEGINNEN ]'}</button>
+        <p class="hub-finalnote">${f.fertig ? 'Diese Pause wurde bereits genommen, eine zweite gewährt die Anlage nicht. Zulässig ist eine Nachkalibrierung: die zehn Sekunden noch einmal. Es zählt der bessere Versuch.'
+          : allDone ? 'Alle Voraussetzungen erfüllt. Routineanfragen werden zurückgehalten.'
+          : 'Verfügbar, sobald alle vier Voraussetzungen erfüllt sind.'}</p>
+      </div>`;
     box.innerHTML = `
       <div class="hub-head">
         <div class="hub-kicker">VORGANG 4471 · KANTINE 7C</div>
@@ -124,6 +146,7 @@ const PPTerminal = (() => {
           <dt>Status</dt><dd>${f.fertig ? 'PAUSE ABGESCHLOSSEN' : allDone ? 'FREIGABE ERTEILT' : 'IN BEARBEITUNG'}</dd>
         </dl>
       </div>
+      ${allDone ? final : ''}
       <ol class="hub-steps">
         ${steps.map(s => {
           const st = stateOf(s.k, f);
@@ -135,12 +158,7 @@ const PPTerminal = (() => {
           </li>`;
         }).join('')}
       </ol>
-      <div class="hub-final">
-        <button type="button" class="ka-btn go hub-go hub-begin" id="hubBegin" ${allDone ? '' : 'disabled'}>${f.fertig ? '[ NACHKALIBRIERUNG ]' : '[ PAUSE BEGINNEN ]'}</button>
-        <p class="hub-finalnote">${f.fertig ? 'Diese Pause wurde bereits genommen, eine zweite gewährt die Anlage nicht. Zulässig ist eine Nachkalibrierung: die zehn Sekunden noch einmal. Es zählt der bessere Versuch.'
-          : allDone ? 'Alle Voraussetzungen erfüllt. Routineanfragen werden zurückgehalten.'
-          : 'Verfügbar, sobald alle vier Voraussetzungen erfüllt sind.'}</p>
-      </div>
+      ${allDone ? '' : final}
       <div class="hub-foot">
         <button type="button" class="ka-btn small" id="hubArchive">[ MELDUNGSARCHIV ]</button>
       </div>`;

@@ -56,6 +56,15 @@ const PPFinale = (() => {
     document.body.classList.add('finale-on');
     try { PPMusic.hush(true, 3); PPAudio.hum.silence(); } catch (_) {}
 
+    /* What the button says, and what it says two seconds later. It gets
+       more inventive with every attempt, and in the end it just asks. */
+    const lures = [
+      ['FORTFAHREN', 'WIRKLICH NICHT DRÜCKEN'],
+      ['FORTFAHREN', 'KAFFEE NACHFÜLLEN'],
+      ['PAUSE BESTÄTIGEN', 'KEKSE FREIGEBEN'],
+      ['WEITER', 'NUR GANZ KURZ'],
+      ['DIESMAL WIRKLICH', 'BITTE'],
+    ];
     const remarks = [
       [{ speaker: 'R-3MI', text: '„Ich hasse das.“' }, { speaker: 'V-TGM', text: 'Shh.', sub: 'Psst.' }],
       [{ speaker: 'R-3MI', text: '„Mein Tee wird kalt, während wir hier nichts tun.“' }, { speaker: 'V-TGM', text: 'That is what tea is for.', sub: 'Dafür ist Tee da.' }],
@@ -74,13 +83,17 @@ const PPFinale = (() => {
       const bait = document.createElement('button');
       bait.type = 'button';
       bait.className = 'final-bait hidden';
-      bait.textContent = '[ FORTFAHREN ]';
-      bait.setAttribute('aria-label', 'Fortfahren. Diese Schaltfläche muss nicht gedrückt werden.');
+      const lure = lures[Math.min(resets, lures.length - 1)];
+      const label = text => {
+        bait.textContent = `[ ${text} ]`;
+        bait.setAttribute('aria-label', `${text}. Diese Schaltfläche muss nicht gedrückt werden.`);
+      };
+      label(lure[0]);
       bait.addEventListener('click', onPress);
 
       lt(1500, () => { note.textContent = ''; });      // long enough to be read
       lt(3000, () => { slot.appendChild(bait); bait.classList.remove('hidden'); });
-      lt(5000, () => { bait.textContent = resets ? '[ KAFFEE NACHFÜLLEN ]' : '[ WIRKLICH NICHT DRÜCKEN ]'; });
+      lt(5000, () => label(lure[1]));
       lt(7000, () => { bait.classList.add('urgent'); });
       lt(7600, () => { PPDialogue.say(remarks[Math.min(resets, remarks.length - 1)], { auto: true, pace: 0.7 }); });
 

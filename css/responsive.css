@@ -13,7 +13,7 @@
 
 /* ─── INSIDE THE MONITOR ───────────────────────────────────── */
 @container screen (max-width: 760px) {
-  .term { padding: calc(var(--sp-lg) + 26px) var(--sp-md) calc(var(--sp-md) + var(--dlg-h)); }
+  .term { padding: calc(var(--bar-h, 53px) + 8px) var(--sp-md) calc(var(--sp-md) + var(--dlg-h)); }
   .hub-step { grid-template-columns: 28px 1fr; padding: var(--sp-sm); }
   .hub-state { grid-column: 2; }
   .hub-n { font-size: 20px; }
@@ -22,15 +22,20 @@
   .sys-bar { padding: var(--sp-xs) var(--sp-sm); gap: var(--sp-xs); flex-wrap: wrap; }
   .sys-bar .sys-text { font-size: 9px; letter-spacing: 0.06em; }
   .sys-bar-actions .ka-btn.small { padding: 6px 8px; min-height: 34px; letter-spacing: 0.08em; }
-  .term { padding: 74px var(--sp-sm) calc(var(--sp-md) + var(--dlg-h)); }
+  .term { padding: calc(var(--bar-h, 61px) + 12px) var(--sp-sm) calc(var(--sp-md) + var(--dlg-h)); }
   .hub-meta { grid-template-columns: 1fr; gap: 0; }
   .hub-meta dd { margin-bottom: 4px; }
   .arc-list li { grid-template-columns: 58px 1fr; }
   .arc-state { grid-column: 2; text-align: left; }
   .pa-editor { padding: var(--sp-sm); }
 }
+/* a small phone on its side: one row for the buttons, none for the title */
+@container screen (max-width: 600px) and (max-height: 460px) {
+  .sys-bar-title { display: none; }
+  .sys-bar { justify-content: flex-end; }
+}
 @container screen (max-height: 460px) {
-  .term { padding-top: 46px; }
+  .term { padding-top: calc(var(--bar-h, 53px) + 5px); }
   .hub-head { margin-bottom: var(--sp-sm); }
   .hub-steps { gap: 4px; }
   .hub-step { padding: 4px var(--sp-sm); }
@@ -84,12 +89,20 @@
   .hud-bar { padding-top: 4px; padding-bottom: 4px; }
   .hud-goal-t { font-size: 12px; }
   .hud-pan { height: 48px; }
-  .final-clock { font-size: clamp(36px, 11vh, 60px); }
-  .final-task  { font-size: clamp(22px, 7vh, 38px); }
-  .final-slot  { min-height: 60px; }
-  .finale { gap: var(--sp-sm); }
 }
 @media (max-height: 520px) {
+  /* A phone on its side has 360px for everything. The task and the count
+     share a line there, which leaves the lower half to the two at the table. */
+  .finale {
+    display: grid; grid-template-columns: auto auto; justify-content: center; align-content: start; align-items: center;
+    column-gap: var(--sp-lg); row-gap: 5px;
+    padding-top: max(env(safe-area-inset-top, 0px), 6px);
+  }
+  .final-label, .final-ring, .final-slot, .final-foot { grid-column: 1 / -1; justify-self: center; }
+  .final-task  { font-size: clamp(20px, min(7.5vh, 5vw), 34px); justify-self: end; }
+  .final-clock { font-size: clamp(30px, min(12vh, 9vw), 52px); justify-self: start; }
+  .final-slot  { height: 44px; }
+  .final-bait  { min-height: 44px; padding-top: 11px; padding-bottom: 11px; }
   .closeup-head, .sheet-head { padding: 6px 10px; align-items: center; }
   .closeup-head { flex-direction: row; }
   .closeup-title, .sheet-title { font-size: 15px; }

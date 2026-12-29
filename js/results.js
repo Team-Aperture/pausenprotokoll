@@ -109,7 +109,7 @@ const PPResults = (() => {
     view.classList.remove('secret');
     card.innerHTML = `
       <div class="res-col res-col-a">
-        <div class="res-head">${again === null ? 'PAUSENPROTOKOLL ABGESCHLOSSEN' : 'NACHKALIBRIERUNG ABGESCHLOSSEN'} · VORGANG 4471</div>
+        <div class="res-head">${again === null ? 'PAUSENPROTOKOLL ABGESCHLOSSEN' : 'NACHKALIBRIERUNG ABGESCHLOSSEN'} · VORGANG&nbsp;4471</div>
         <h2 class="res-title">PAUSENBESCHEID</h2>
         <dl class="res-stats">
           <dt>Dauer der Vorbereitung</dt><dd>${fmtTime(record.playMs)}</dd>
@@ -131,11 +131,11 @@ const PPResults = (() => {
           <p class="res-rank-note">${rank.note}</p>
           ${remarksHTML(rank, record, again)}
         </div>
-        <div>
-          <div class="res-head">ERFOLGE · ${have.length} VON ${AWARDS.length}</div>
-          <div class="res-awards">${AWARDS.filter(a => have.indexOf(a.id) >= 0).map(a =>
-            `<div class="res-award"><span class="res-award-name">${a.name}</span><span class="res-award-desc">${a.desc}</span></div>`).join('')}</div>
-        </div>
+      </div>
+      <div class="res-awards-box">
+        <div class="res-head">ERFOLGE · ${have.length} VON ${AWARDS.length}</div>
+        <div class="res-awards">${AWARDS.filter(a => have.indexOf(a.id) >= 0).map(a =>
+          `<div class="res-award"><span class="res-award-name">${a.name}</span><span class="res-award-desc">${a.desc}</span></div>`).join('')}</div>
       </div>
       <div class="res-actions">
         <button class="ka-btn primary" id="resContinue" type="button">[ WEITER ]</button>

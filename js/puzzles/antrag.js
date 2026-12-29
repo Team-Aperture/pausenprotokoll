@@ -155,8 +155,8 @@ const PPAntrag = (() => {
             <div class="pa-kicker">VORDRUCK 7C/P-1 · PAUSENFREIGABE VORGANG 4471</div>
             <h2 class="pa-title">PAUSENANTRAG</h2>
           </div>
-          <p class="pa-note">Gitterformular. Kreuzende Felder teilen sich einen Buchstaben.
-             Großbuchstaben, keine Leerzeichen.</p>
+          <p class="pa-note">Gitterformular. Zur Papierersparnis teilen sich kreuzende Felder
+             einen Buchstaben. Großbuchstaben, keine Leerzeichen.</p>
         </header>
         <div class="pa-body">
           <div class="pa-gridwrap">

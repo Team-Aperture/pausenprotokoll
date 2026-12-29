@@ -216,6 +216,22 @@ test('dienstplan: antippen und schieben', async b => {
   await p.click('.dp-slot[data-u="2"][data-t="1"]'); is(/gesperrt/.test(await p.textContent('#dpResult')), 'a blocked time says so');
   return p;
 });
+test('dienstplan: die beanstandung ist zu lesen, auch wenn die beiden antworten', async b => {
+  const p = await open(b, 1366, 768, save({ antrag: true }));
+  await p.enter(); await p.use('dienstplan'); await p.quiet(); await p.click('#dpSubmit'); await p.zz(500);
+  const o = await p.evaluate(() => { const r = document.getElementById('dpResult').getBoundingClientRect(), box = document.querySelector('#closeup .closeup-body').getBoundingClientRect(); return { talk: PPDialogue.isBusy(), top: Math.round(r.top), bottom: Math.round(r.bottom), from: Math.round(box.top), to: Math.round(box.bottom) }; });
+  is(o.talk && o.top >= o.from && o.bottom <= o.to + 1, 'the whole objection is in the part of the board that can be seen', o);
+  return p;
+});
+test('terminal: die erste zeile steht unter der leiste, auch auf der seite', async b => {
+  const p = await open(b, 740, 360, save({}), { hasTouch: true, isMobile: true });
+  await p.enter(); await p.terminal();
+  const gap = () => p.evaluate(() => Math.round(document.querySelector('#termHub .hub-kicker').getBoundingClientRect().top - document.querySelector('.sys-bar').getBoundingClientRect().bottom));
+  is(await gap() >= 0, 'at 740×360', await gap());
+  await p.setViewportSize({ width: 568, height: 320 }); await p.zz(400); is(await gap() >= 0, 'at 568×320, where the bar wrapped', await gap());
+  await p.setViewportSize({ width: 360, height: 640 }); await p.zz(400); is(await gap() >= 0, 'and upright', await gap());
+  return p;
+});
 test('erfolge: die karte ist auch am terminal zu sehen', async b => {
   const p = await open(b, 1280, 720, save({}));
   await p.enter(); await p.terminal();
@@ -240,9 +256,27 @@ test('finale: beide sitzen, alles ist still, nichts dreht sich weg', async b => 
   await p.waitForSelector('.final-bait:not(.hidden)'); await p.click('.final-bait'); is(await p.flag('anzeige'), 'pressing it undoes nothing');
   return p;
 });
+test('finale: der knopf steht still und verdeckt die beiden nicht', async b => {
+  const p = await open(b, 360, 640, save(ALL), { hasTouch: true, isMobile: true });
+  await p.enter(); await p.evaluate(() => PPStory.beginBreak()); await p.zz(1900); await p.quiet();
+  await p.waitForSelector('.final-bait:not(.hidden)', { timeout: 15000 });
+  const look = () => p.evaluate(() => {
+    const r = e => e.getBoundingClientRect(), box = e => e ? (q => [q.left, q.top, q.width, q.height].map(Math.round).join())(r(e)) : '';
+    const heads = [...document.querySelectorAll('.caf-crew .crew-sit svg *')].map(r).filter(q => q.width && q.height).map(q => q.top);
+    return { slot: box(document.getElementById('finalSlot')), bait: box(document.querySelector('.final-bait')), foot: Math.round(r(document.querySelector('.final-foot')).bottom), crew: Math.round(Math.min(...heads)) };
+  });
+  const a = await look(); is(a.foot <= a.crew, 'the count stands above the two, not in front of them', a);
+  await p.waitForFunction(() => PPDialogue.isBusy(), null, { timeout: 9000 }); await p.zz(600);
+  const c = await look(); is(c.bait === a.bait && c.slot === a.slot, 'the button is where it was once they start talking, longer label and all', [a.bait, c.bait]);
+  await p.setViewportSize({ width: 740, height: 360 }); await p.zz(500);
+  const d = await look(); is(d.foot <= d.crew, 'the same on a phone lying on its side', d);
+  return p;
+});
 test('finale: die nachkalibrierung zählt nur, wenn sie besser ist', async b => {
   const p = await open(b, 1280, 720, save(OVER, { finished: record(3) }));
   await p.enter(); await p.terminal(); is(/NACHKALIBRIERUNG/.test(await p.textContent('#hubBegin')), 'offered at the terminal');
+  const o = await p.evaluate(() => { const r = document.getElementById('hubBegin').getBoundingClientRect(), s = document.getElementById('deckScreen').getBoundingClientRect(); return { seen: r.top >= s.top && r.bottom <= s.bottom, focus: document.activeElement.id }; });
+  is(o.seen && o.focus === 'hubBegin', 'above the list, in view and in focus', o);
   await p.click('#hubBegin'); await p.zz(1900); await p.quiet(); await p.waitForSelector('#results:not(.hidden)', { timeout: 25000 });
   const r = await p.evaluate(() => [PPState.finished().resets, PPState.finished().hints, PPState.completions(), PPState.hasAward('selbst')]); is(JSON.stringify(r) === '[0,2,1,true]', 'better attempt filed, nothing else touched', r);
   return p;

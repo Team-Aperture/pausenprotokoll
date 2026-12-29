@@ -221,7 +221,7 @@ const PPContent = (() => {
     },
     maschine: {
       label: 'Kaffeemaschine', pos: [13.2, 39, 10.6, 25], dot: [93, 5],
-      text: 'Die Kaffeemaschine KM-7. Ihr Display meldet KALIBRIERMODUS. An der Seite klebt die Getränkeverordnung.',
+      text: 'Die Kaffeemaschine KM-7. Ihr Display meldet KALIBRIERMODUS, und zwar mit einer gewissen Genugtuung. An der Seite klebt die Getränkeverordnung.',
       docs: ['getraenke'],
       puzzle: 'kaffee',
     },
@@ -250,7 +250,7 @@ const PPContent = (() => {
     },
     terminal: {
       label: 'Terminal', pos: [56.5, 30, 15, 31], dot: [95, 5],
-      text: 'Das Terminal der Kantine. Hier werden Pausen beantragt.',
+      text: 'Das Terminal der Kantine. Hier werden Pausen beantragt, geprüft, genehmigt und in seltenen Fällen sogar genommen.',
     },
     r3mi: {
       label: 'R-3MI', pos: [50, 43, 6, 38], dot: [82, 20],
@@ -262,7 +262,7 @@ const PPContent = (() => {
     },
     dienstplan: {
       label: 'Dienstplantafel', pos: [73.8, 16.5, 11.4, 22.5],
-      text: 'Die Dienstplantafel. Fünf Einheiten, ein Pausenfenster, mehrere Regeln.',
+      text: 'Die Dienstplantafel. Fünf Einheiten, ein Pausenfenster, mehrere Regeln und Magnete, die schon bessere Pläne gesehen haben.',
       docs: ['planregeln'],
       puzzle: 'dienstplan',
     },
@@ -273,7 +273,7 @@ const PPContent = (() => {
     },
     anzeige: {
       label: 'Ruheanzeige', pos: [86.4, 18, 6.2, 14],
-      text: 'Die Statusanzeige neben der Tür. Sie soll anzeigen, dass die Kantine nicht gestört werden darf. Derzeit zeigt sie Rauschen.',
+      text: 'Die Statusanzeige neben der Tür. Sie soll anzeigen, dass die Kantine nicht gestört werden darf. Derzeit zeigt sie Rauschen. Gestört wird trotzdem.',
       puzzle: 'anzeige',
     },
     tuer: {
