@@ -21,13 +21,22 @@ heißes Getränk.
   Build, kein Backend, kein Konto, keine Downloads. Deutsch; R-3MI spricht
   Deutsch, V-TGM Englisch mit deutschen Untertiteln, die Anlage Deutsch.
 
+**Version 2.2** ist der Feinschliff. Am Tisch haben R-3MI und V-TGM jetzt
+Beine, und im Finale steht ihnen nichts mehr im Bild: Die zehn Sekunden
+zählen oben im Fenster, darunter sitzen die beiden im Lampenlicht. Die Musik
+ist ein Programm von gut fünf Minuten mit Pausen statt einer Minute in
+Schleife. Dazu mehr Pointen, ein aufgeräumter Pausenbescheid und ein gutes
+Dutzend behobener Fehler (der Knopf im Finale sprang, sobald die beiden
+redeten; am quer gehaltenen Telefon lag die erste Zeile des Terminals hinter
+der Kopfleiste; Erfolgskarten lagen auf den Knöpfen; …). Die Szene nach dem
+Abspann aus 2.1 gibt es nicht mehr. Rätsel, Lösungen und Zeichenstil sind
+dieselben. Spielstände aus 2.0 und 2.1 gelten weiter.
+
 **Version 2.1** behebt die Fehler von 2.0, die im Spiel auffallen konnten
 (verlorener Kaffee beim Weggehen, ein totes Terminal, unsichtbare
 Erfolgsmeldungen, unlesbar blasse Schrift, …), und lässt die Kantine leben:
-Der Raum zeigt, was man in ihm getan hat, die beiden Einheiten setzen sich
-wirklich hin, und nach dem Abspann kommt noch etwas.
-Rätsel, Lösungen und Zeichenstil sind dieselben. Spielstände aus 2.0 gelten
-weiter.
+Der Raum zeigt, was man in ihm getan hat, und die beiden Einheiten setzen
+sich wirklich hin.
 
 **Version 2.0** hat das frühere Spielprinzip vollständig ersetzt. Die alte
 Achtrunden-Meldungssimulation („lerne, nichts zu tun“) ist weg; ihr Archiv
@@ -48,14 +57,14 @@ alte Version steht in der Git-Historie.
 | 3 | **Der Dienstplan** | Dienstplantafel | Überlappende Pausen, lückenlose Besetzung |
 | 4 | **Die Ruheanzeige** | Anzeige an der Tür | Bild aus Zeilen- und Spaltenzahlen rekonstruieren |
 | 5 | **Endlich Ruhe** | Terminal → Tisch 2 | Zehn Sekunden nichts tun. Ein Knopf will gedrückt werden. |
-| — | Abspann, Nachspann | überall und nirgends | Zieldaten. Und dann: Monate später. |
+| — | Abspann | Kantine | Zieldaten. Danach bleibt die Kantine offen, und die beiden bleiben sitzen. |
 
 Der Antrag kommt zuerst, weil er die Maschine und die Tafel freischaltet.
 Kaffee und Dienstplan sind danach in beliebiger Reihenfolge lösbar; die
 Ruheanzeige folgt, wenn beide genehmigt sind. Das Terminal führt die
 **Pausenfreigabe** als Checkliste mit vier Punkten (✓ erledigt, ○ offen,
-✕ gesperrt), oben im Raum steht immer das aktuelle Ziel — was zu tun ist,
-nie wie.
+✕ gesperrt); sind alle vier erfüllt, steht [ PAUSE BEGINNEN ] über der Liste.
+Oben im Raum steht immer das aktuelle Ziel — was zu tun ist, nie wie.
 
 ---
 
@@ -101,10 +110,14 @@ V-TGMs Tasse wandert vom Schrank unter die Maschine, die Statuslampe springt
 von Rot auf Grün, die Pflanze wächst, die Anzeige an der Tür zeigt nach der
 Reparatur das Piktogramm, der Bildschirm meldet den Stand. R-3MI und V-TGM
 halten ihre Getränke (mit Dampf) — und sitzen am Ende an Tisch 2, die Tassen
-vor sich. „Neu beginnen“ räumt alles wieder auf.
+vor sich. R-3MIs Füße reichen nicht bis zum Boden und schaukeln; V-TGM hat
+keine Knie und streckt die Stiefel unter den Tisch. „Neu beginnen“ räumt
+alles wieder auf.
 
 Ein paar Dinge in diesem Raum werden nie erklärt. Das ist Absicht; sie sind
-kein Hinweis auf eines der Rätsel, und hier stehen sie auch nicht.
+kein Hinweis auf eines der Rätsel, und hier stehen sie auch nicht. Wer daran
+etwas einstellen möchte, findet die Stellen im Code kommentiert
+(`js/story.js`, `js/room.js`).
 
 ### Notizbuch
 
@@ -255,9 +268,13 @@ Sind alle vier Punkte erledigt, gibt es am Terminal **[ PAUSE BEGINNEN ]**.
 Die Kamera fährt zurück, R-3MI und V-TGM sitzen mit Tee und Kaffee an
 Tisch 2, die Musik blendet aus, der Raum wird dunkler und wärmer — und die
 Abschlusskalibrierung aus dem Original beginnt: **NICHTS TUN**, zehn
-Sekunden, wirklich still. Nach drei Sekunden erscheint ein Knopf, der nicht
-gedrückt werden muss, und wird von Sekunde zu Sekunde verlockender. Wer
-drückt, startet **nur die zehn Sekunden** neu. Nichts Gelöstes geht verloren.
+Sekunden, wirklich still. Die Zählung steht oben im Fenster, die beiden
+sitzen darunter im Lampenlicht, und R-3MIs Füße halten ausnahmsweise still.
+Nach drei Sekunden erscheint ein Knopf, der nicht gedrückt werden muss, und
+wird von Sekunde zu Sekunde verlockender; bei jedem neuen Versuch lockt er
+mit etwas anderem. Er steht dabei immer an derselben Stelle, auch wenn die
+beiden zu reden anfangen. Wer drückt, startet **nur die zehn Sekunden** neu.
+Nichts Gelöstes geht verloren.
 
 ---
 
@@ -274,7 +291,8 @@ Hinweise, beanstandete Anträge oder falsch gebrühter Kaffee kosten nichts.
 | **D** | **R-3MI** | 5 oder mehr — die Anlage hat dafür eigens einen Namen vergeben |
 | **S** | BITTE NICHT STÖREN | siehe Netzschalter |
 
-Was R-3MI und V-TGM davon halten, steht am Rand des Bescheids. Danach der
+Was R-3MI und V-TGM davon halten, steht am Rand des Bescheids; [ WEITER ]
+bleibt am unteren Fensterrand stehen, so lang das Blatt auch ist. Danach der
 Abspann: R-3MI fragt, wie lange das gedauert hat („Länger als die eigentliche
 Pause“), die Anlage nennt die nächste genehmigte Pause (in sechs Stunden, und
 zählt herunter), dann die **Zieldaten**. **Eine normale Fertigstellung gibt
@@ -285,12 +303,6 @@ wiederholen; die Kantine bleibt mit allem Gelösten begehbar.
 **Nachkalibrierung.** Eine zweite Pause gewährt die Anlage nicht, wohl aber
 die zehn Sekunden noch einmal: nach dem Abschluss am Terminal. Es zählt der
 bessere Versuch, der Rest des Bescheids bleibt, wie er war.
-
-**Nachspann.** Nach dem Abspann, wie in KA-II: dieselbe Kantine, Monate
-später. Eine halbe Minute, jederzeit überspringbar, erneut zu sehen über
-[ ABSPANN ANSEHEN ] (steht dort „ERGÄNZT“, hat dieser Spielstand sie noch
-nicht gesehen). Die Szene (`js/stinger.js`) erklärt nichts, und das soll so
-bleiben.
 
 [ AUSZUG KOPIEREN ] kopiert einen kurzen Protokollauszug im Ton der Anlage —
 nie mit Zieldaten.
@@ -310,7 +322,8 @@ PAUSE (ohne Hinweis), D-RANG und — undokumentiert — BITTE NICHT STÖREN.
 
 Ein neuer Erfolg meldet sich mit einer Karte, auch am Terminal und in jeder
 Nahansicht. Eine nach der anderen, nie über einem Gespräch, einem Dialog oder
-dem Ende; was gleichzeitig kommt, wartet.
+dem Ende; was gleichzeitig kommt, wartet. Die Karte legt sich unter die
+Knöpfe am oberen Rand, nie darauf.
 
 ---
 
@@ -385,8 +398,8 @@ und der letzte abgeschlossene Bescheid. Ein Neuladen setzt genau dort fort.
 * **Sichtbarer Fokus** überall; Dialoge holen den Fokus hinein, halten Tab
   darin, schließen mit Escape und geben den Fokus an den Auslöser zurück.
   Escape im Raum öffnet das Menü, im Terminal geht es eine Ebene zurück.
-* **Alles, was von selbst abläuft, ist überspringbar:** Einführung, Abspann,
-  Nachspann, immer mit demselben Knopf in derselben Ecke oder mit Escape.
+* **Alles, was von selbst abläuft, ist überspringbar:** Einführung und
+  Abspann, immer mit demselben Knopf in derselben Ecke oder mit Escape.
 * **Lesbar:** Schrift hat mindestens 4,5 : 1 Kontrast, große Überschriften
   mindestens 3 : 1. Ausgenommen sind gesperrte Schaltflächen und die Gravur
   auf dem Schild des Terminals.
@@ -433,9 +446,15 @@ Brummen der Anlage verstummt für die Abschlusskalibrierung.
 
 **Musik:** ein eingebauter Kantinenwalzer, der im Browser entsteht
 (`js/music.js`) — gedämpft im Menü (wie durch die Wand), offen in der Kantine,
-geduckt unter Dialog, still im Finale. Wer lieber eine Aufnahme hat, legt sie
-als `assets/music/kantine-loop.mp3` ab: Ist die Datei da, spielt sie statt des
-Walzers, mit denselben Übergängen. Mehr ist nicht zu ändern.
+geduckt unter Dialog, still im Finale. Er läuft als Programm von gut fünf
+Minuten: vier Durchgänge, von denen keiner dem anderen gleicht (andere
+Besetzung, einmal einen Ton höher, einmal nur die halbe Kapelle), und
+dazwischen zwei Pausen, in denen die Kantine einfach still ist. Ein Viertel
+der Zeit ist Ruhe. Wer lieber eine Aufnahme hat, legt sie als
+`assets/music/kantine-loop.mp3` ab: Ist die Datei da, spielt sie statt des
+Walzers, mit denselben Übergängen. Mehr ist nicht zu ändern. Eine kurze
+Schleife nutzt sich schnell ab; eine Aufnahme von mehreren Minuten, gern mit
+Stille am Ende, hält länger.
 
 Ton und Musik haben im [ MENÜ ] je einen eigenen Schalter. Verlässt man die
 Seite, verstummt alles, bis man wiederkommt.
@@ -477,7 +496,6 @@ js/hints.js           Hinweisleitern
 js/notebook.js        Notizbuch
 js/finale.js          Endlich Ruhe — die zehn Sekunden
 js/results.js         Ränge, Erfolge, Bescheid, Abspann, Zieldaten, geheimes Ende
-js/stinger.js         Nachspann
 js/toasts.js          Erfolgskarten
 js/signal.js          der Klang von [ HINWEIS ]
 js/power.js           Netzschalter (halten)
@@ -519,6 +537,8 @@ Seite einmal umzieht.
 node tests/verify.js
 node tests/ui.js              alle Fälle, gut eine Minute
 node tests/ui.js finale       nur Fälle mit diesem Wort im Namen
+PP_ALL=1 node tests/ui.js durchlauf
+                              der ganze Durchlauf in vier weiteren Fenstern
 ```
 
 **`verify.js`** braucht nur Node und prüft aus den Spielmodulen selbst:
@@ -532,17 +552,21 @@ kommt.
 **`ui.js`** braucht zusätzlich Playwright mit Chromium (`npm i playwright`).
 Es spielt das Spiel zweimal ganz durch (Rechner und Telefon) und prüft danach
 jeden Fehler einzeln, der schon einmal im Spiel war und nicht wiederkommen
-soll.
+soll: 31 Fälle. Mit `PP_ALL=1` kommen vier Durchläufe dazu (Full HD, kleines
+Telefon, Telefon quer, weniger Bewegung).
 
-Darüber hinaus wurde 2.1 automatisch komplett durchgespielt: in Chromium bei
+Darüber hinaus wurde 2.2 automatisch komplett durchgespielt: in Chromium bei
 1920×1080, 1366×768, 1280×720 (mit reduzierter Bewegung), 390×844, 360×640
-und 740×360, in Firefox bei 1280×760 und 390×844 und in WebKitGTK, der
-Linux-Ausgabe von Safaris Technik, bei 1280×760. Dazu Zufallsbedienung über
-gut 2.600 Schritte ohne Fehler.
+und 740×360, in Firefox 162 bei 1280×760 (und das Finale bei 390×844) und in
+WebKitGTK 2.52, der Linux-Ausgabe von Safaris Technik, bei 1280×760 (und das
+Finale in einem schmalen Fenster). Dazu Zufallsbedienung in acht
+Fenstergrößen, 2.654 Schritte ohne Fehler.
 
 **Das ist automatische Prüfung, kein Spieltest.** Ob die Rätsel sich gut
 anfühlen, ob die Schwierigkeitswerte stimmen und ob der Humor trägt, muss ein
-echter Durchlauf mit Menschen zeigen. Nicht geprüft: ein echtes iPhone.
+echter Durchlauf mit Menschen zeigen. Nicht geprüft: ein echtes iPhone, und
+wie die Musik klingt — die Noten sind nachgerechnet (kein Ton reibt sich an
+seinem Akkord), gehört hat sie noch niemand.
 
 ---
 

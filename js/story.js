@@ -96,11 +96,13 @@ const PPStory = (() => {
     if (f.fertig) return pick([
       [V('We are still on our break.', 'Wir haben immer noch Pause.')],
       [R('„Setz dich. Also: such dir etwas zum Hinsetzen. Beide Stühle sind belegt.“')],
+      [R('„Wir sitzen immer noch. Ich glaube, ich kann das jetzt.“'), V('Do not jinx it.', 'Beschrei es nicht.')],
     ]);
     if (f.antrag && f.kaffee && f.dienstplan && f.anzeige) return [V('One button. We were one button away.', 'Ein Knopf. Es hat nur noch ein Knopf gefehlt.')];
     return pick([
       [R('„Wo waren wir? Ah ja. Bürokratie.“')],
       [R('„Zurück an die Pause. Also: an die Arbeit für die Pause.“')],
+      [R('„Du warst weg! War das etwa eine Pause? Ohne Antrag?“'), V('We will not report it.', 'Wir melden es nicht.')],
     ]);
   }
 
@@ -122,7 +124,7 @@ const PPStory = (() => {
     breaking = false;
     callOff();
     stopClock();
-    PPRoom.echo(false);
+    PPRoom.radioQuiet();
     PPFinale.abort();
     PPRoom.closeSheet();
     PPRoom.closeCloseup();
@@ -135,7 +137,7 @@ const PPStory = (() => {
     lastTick = performance.now();
     playClock = setInterval(() => {
       const t = performance.now();
-      if (!document.hidden) PPState.addPlayTime(t - lastTick);
+      if (!document.hidden) { PPState.addPlayTime(t - lastTick); radioTick(); }
       lastTick = t;
     }, 5000);
   }
@@ -248,7 +250,8 @@ const PPStory = (() => {
     const f = F();
     if (f.anzeige && !f.fertig) PPState.markSeen('active:terminal');
     PPTerminal.enter();
-    once('terminal', () => later(() => { if (PPTerminal.isOpen()) say([R('„Vordruck 7C/P-1. Natürlich gibt es einen Vordruck.“')]); }, 2600));
+    // Not if the monitor has been switched off in the meantime: nobody reads a form on a dark screen.
+    once('terminal', () => later(() => { if (PPTerminal.isOpen() && !PPPower.isOff()) say([R('„Vordruck 7C/P-1. Natürlich gibt es einen Vordruck.“')]); }, 2600));
   }
 
   function lockedMachine(o) {
@@ -270,7 +273,11 @@ const PPStory = (() => {
     sheet(o, {
       actions: [{ label: '[ IN DEN FLUR GEHEN ]', cls: 'small', onClick: () => {
         PPRoom.closeSheet();
-        say([R('„Ich mache die Pause einfach im Flur.“'), S('DER FLUR IST KEIN PAUSENORT. AUFENTHALT NICHT VORGESEHEN.'), R('„… Natürlich nicht.“')]);
+        say(next('flur', [
+          [R('„Ich mache die Pause einfach im Flur.“'), S('DER FLUR IST KEIN PAUSENORT. AUFENTHALT NICHT VORGESEHEN.'), R('„… Natürlich nicht.“')],
+          [R('„Und wenn ich im Flur nur ganz kurz stehe?“'), S('STEHEN IST AUFENTHALT.'), R('„Gehen?“'), S('GEHEN IST VERKEHR. VERKEHR IST KEINE PAUSE.')],
+          [R('„Ich frage nicht noch einmal.“'), S('DIE TÜR NIMMT DAS ZUR KENNTNIS.'), V('It is the most polite thing in this sector.', 'Sie ist das Höflichste in diesem Sektor.')],
+        ]));
       } }],
     });
     once('tuer', () => say([
@@ -280,31 +287,41 @@ const PPStory = (() => {
     ]));
   }
 
-  /* The radio. It does nothing, and there is nothing to do with it. The
-     text says where the needle is, every time, and leaves it at that. */
-  const NUMMER = ['', 'Eins', 'Zwei', 'Drei', 'Vier', 'Fünf'];
+  /* The radio. A normal radio; it is not even plugged in. Every twenty
+     minutes or so it beeps anyway (PPRoom.radioBeep), for the first time
+     after ten. Nothing points at it and nobody brings it up. Only whoever
+     goes and looks afterwards is told, in writing, how normal it is. */
+  const RADIO_FIRST = 10 * 60000, RADIO_EVERY = 20 * 60000;
+  const RADIO_NORMAL = [
+    'Ein ganz normales Radio. Der Stecker hängt neben der Steckdose. Auf dem Gehäuse klebt ein frischer Prüfaufkleber: »GEPRÜFT. NORMAL.«',
+    'Ein ganz normales Radio. Der Stecker hängt weiterhin neben der Steckdose. Inzwischen kleben zwei Prüfaufkleber darauf: »GEPRÜFT. NORMAL.« und »ERNEUT GEPRÜFT. WEITERHIN NORMAL.«',
+    'Ein ganz normales Radio. Drei Prüfaufkleber: »GEPRÜFT. NORMAL.«, »ERNEUT GEPRÜFT. WEITERHIN NORMAL.« und »BITTE NICHT MEHR NACHFRAGEN.«',
+  ];
+  function radioTick() {
+    const p = PPState.progress();
+    let due = p.flags.radio_next;
+    if (typeof due !== 'number') due = PPState.flag('radio_next', Math.max(RADIO_FIRST, p.playMs + RADIO_EVERY / 4));
+    if (p.playMs < due || breaking || !PPRoom.radioFree()) return;
+    PPState.flag('radio_next', p.playMs + RADIO_EVERY);
+    PPState.flag('radio_piep', (p.flags.radio_piep || 0) + 1);
+    PPRoom.radioBeep();
+  }
   function radio(o) {
-    const at = PPRoom.needle(F()), was = PPState.flag('radio_zahl');
-    sheet(o, { html: `${o.text} Der Zeiger steht ${at ? `auf der ${at}` : 'auf dem Strich ohne Zahl'}.` });
-    PPState.flag('radio_zahl', at);
-    if (!at) once('radio_strich', () => say([
-      R('„Jetzt steht er links von der Eins. Was ist denn links von der Eins?“'),
-      V('Nothing. The scale starts at one.', 'Nichts. Die Skala fängt bei eins an.'),
-      R('„Da ist aber ein Strich.“'),
-      V('Then the radio is wrong.', 'Dann irrt sich das Radio.'),
+    const f = F(), n = Math.min(f.radio_piep || 0, RADIO_NORMAL.length);
+    const justNow = PPState.progress().playMs - ((Number(f.radio_next) || 0) - RADIO_EVERY) < 60000;
+    PPRoom.radioQuiet();           // it never does it while anybody is looking closely
+    // The sticker it mentions is on the radio by the time the sheet is put down.
+    if (n) PPState.flag('radio_geprueft', n);
+    sheet(o, n ? { html: RADIO_NORMAL[n - 1], onClose: refresh } : null);
+    if (n) once('radio_normal', () => say([
+      R(justNow ? '„Das hat eben gepiept! Es ist nicht mal eingesteckt!“' : '„Das hat vorhin gepiept! Es ist nicht mal eingesteckt!“'),
+      S('BEI DEM RADIO HANDELT ES SICH UM EIN NORMALES RADIO.'),
+      R('„Normale Radios piepen nicht von allein.“'),
+      V('Then this one is exceptionally normal.', 'Dann ist dieses eben außergewöhnlich normal.'),
     ]));
-    else if (was === undefined) once('radio', () => say([
-      R('„Wir haben ein Radio? Warum läuft das nicht?“'),
-      V('It is not plugged in.', 'Es ist nicht eingesteckt.'),
-      R('„Dann stecke ich es ein.“'),
-      S('RADIOEMPFANG IST IN SEKTOR 7C NICHT VORGESEHEN. ES GIBT NICHTS ZU EMPFANGEN.'),
-      R('„… Das kam jetzt sehr schnell.“'),
-    ]));
-    else if (was !== at) once('radio_zeiger', () => say([
-      R(`„Stand der Zeiger vorhin nicht auf der ${NUMMER[was]}?“`),
-      V('It is still not plugged in.', 'Es ist immer noch nicht eingesteckt.'),
-      R('„Das ist keine Antwort.“'),
-      V('No.', 'Nein.'),
+    else once('radio', () => say([
+      R('„Musik! Wir könnten einfach … nein. Dafür gibt es bestimmt auch einen Vordruck.“'),
+      V('Form 7C/R-1. Eleven pages.', 'Vordruck 7C/R-1. Elf Seiten.'),
     ]));
   }
 
@@ -318,7 +335,7 @@ const PPStory = (() => {
       : C.vtgm;
     PPRoom.inspect({
       title: 'GESCHIRRSCHRANK', kind: 'KANTINE 7C · UNTER DER THEKE',
-      html: `${o.text}<ul class="sheet-list"><li>${cupLine}</li><li>${f.tee ? 'R-3MIs Becher: in Benutzung. Mit Tee.' : C.r3mi}</li><li>${C.gaeste}</li></ul>`,
+      html: `${o.text}<ul class="sheet-list"><li>${cupLine}</li><li>${f.teeAmEnde ? 'R-3MIs Becher: in Benutzung. Inzwischen leer.' : f.tee ? 'R-3MIs Becher: in Benutzung. Mit Tee.' : C.r3mi}</li><li>${C.gaeste}</li></ul>`,
       actions: (!f.cup && !f.kaffee) ? [{ label: '[ V-TGMS TASSE NEHMEN ]', cls: 'primary', onClick: takeCup }] : [],
     });
     once('gaeste', () => say([
@@ -398,7 +415,7 @@ const PPStory = (() => {
       if (f.fertig) return next('r_ende', [
         [R('„Ich sitze. Ich trinke Tee. Niemand will etwas von mir. Ist das … Erholung?“')],
         [R('„Wir sollten mal ein Spiel bauen. Für den Pausenraum. Etwas Gemütliches!“'), V('With cups.', 'Mit Tassen.'), R('„Mit Tassen! Und ganz viel Licht. Was soll da schiefgehen?“')],
-        [R('„Das Radio hat eben geknackt.“'), V('It is not plugged in.', 'Es ist nicht eingesteckt.'), R('„Eben.“')],
+        [R('„Meine Füße kommen nicht bis auf den Boden. Diese Stühle sind für jemand Größeren gebaut.“'), V('Mine have never reached anything.', 'Meine sind noch nie irgendwo angekommen.')],
       ]);
       if (f.anzeige) return [R('„Alles genehmigt. Ich traue dem Frieden nicht. Drück auf den Knopf am Terminal, bevor die Anlage es sich anders überlegt.“')];
       if (f.kaffee && f.dienstplan) return [R('„Die Anzeige an der Tür. Dann haben wir es. Glaube ich. Hoffe ich.“')];
@@ -418,6 +435,7 @@ const PPStory = (() => {
       if (f.fertig) return next('v_ende', [
         [V('This coffee is exactly right. Do not touch anything.', 'Dieser Kaffee ist genau richtig. Bitte nichts anfassen.')],
         [V('Six hours until the next break. I have started on the form.', 'Sechs Stunden bis zur nächsten Pause. Ich habe mit dem Antrag schon angefangen.')],
+        [V('I have counted the ceiling tiles. There are still forty-one.', 'Ich habe die Deckenplatten gezählt. Es sind immer noch einundvierzig.'), R('„Das ist nicht nichts tun!“'), V('It is very close.', 'Es ist sehr nah dran.')],
       ]);
       if (f.kaffee) return next('v_kaffee', [
         [V('This is the best thing that has happened in this sector.', 'Das ist das Beste, was in diesem Sektor je passiert ist.'), R('„Es ist Kaffee.“'), V('Exactly.', 'Eben.')],
@@ -468,9 +486,15 @@ const PPStory = (() => {
       noCup: () => say([V('My cup. Cupboard. Under the counter. Now, please.', 'Meine Tasse. Geschirrschrank. Unter der Theke. Jetzt, bitte.')]),
       onSolved: info => solved(id, info || {}),
       onRejected: n => rejected(id, n),
-      onWrongBrew: kind => say([kind === 'low'
-        ? V('That is not a cup of coffee. That is a suggestion.', 'Das ist keine Tasse Kaffee. Das ist ein Vorschlag.')
-        : V('It is running over my cup. My cup, R-3MI.', 'Er läuft über meine Tasse. Meine Tasse, R-3MI.')]),
+      onWrongBrew: kind => say(kind === 'low' ? next('brew_low', [
+        [V('That is not a cup of coffee. That is a suggestion.', 'Das ist keine Tasse Kaffee. Das ist ein Vorschlag.')],
+        [V('I can see the bottom of my cup. I should never see the bottom of my cup.', 'Ich sehe den Boden meiner Tasse. Den sollte ich nie sehen.')],
+        [V('Closer. The way the moon is closer than the sun.', 'Schon näher dran. So wie der Mond näher ist als die Sonne.')],
+      ]) : next('brew_high', [
+        [V('It is running over my cup. My cup, R-3MI.', 'Er läuft über meine Tasse. Meine Tasse, R-3MI.')],
+        [V('Coffee belongs in the cup. I did not think that needed a regulation.', 'Kaffee gehört in die Tasse. Ich dachte nicht, dass es dafür eine Vorschrift braucht.'), R('„Gib der Anlage fünf Minuten.“')],
+        [R('„Ich wische das auf.“'), V('You do.', 'Das tust du.')],
+      ])),
     };
   }
 
@@ -482,7 +506,8 @@ const PPStory = (() => {
         : R(n === 1 ? '„Ein Feld beanstandet. Ein einziges. Die Anlage hat Spaß daran.“' : '„Beanstandet. Das Wort klingt sogar gestempelt.“')]);
     } else if (id === 'dienstplan') {
       say([c >= 3 ? V('Look at who is away at the same time, not at the order.', 'Schau, wer gleichzeitig weg ist — nicht auf die Reihenfolge.')
-                  : R('„Unterbesetzt. Also: zu viele Pausen auf einmal. Das Problem kenne ich sonst nicht.“')]);
+                  : R(c === 2 ? '„Die Anlage zählt Stühle. Ich hätte nie gedacht, dass mich das einmal persönlich trifft.“'
+                              : '„Unterbesetzt. Also: zu viele Pausen auf einmal. Das Problem kenne ich sonst nicht.“')]);
     }
   }
 
@@ -551,9 +576,8 @@ const PPStory = (() => {
     const again = !!f.fertig;
     breaking = true;
     callOff();
-    // Both drinks on the table, whatever happened with the kettle.
-    if (!f.tee) { PPState.flag('tee', true); PPState.flag('teeAmEnde', true); }
-    PPRoom.paintRoom(F(), true);          // they are sitting by the time the room is back in view
+    PPRoom.radioQuiet();
+    PPRoom.paintRoom(f, true);            // they are sitting by the time the room is back in view
     PPTerminal.leave();
     PPRoom.showHud(false);
     PPCafeteria.leaveRoom();
@@ -577,6 +601,11 @@ const PPStory = (() => {
     }
     stopClock();
     PPState.flag('fertig', true);
+    /* Both had a drink on the table, whatever happened with the kettle. A
+       tea nobody made is filed only now, with the break: somebody who shuts
+       the window during the ten seconds comes back to a canteen in which
+       R-3MI still has no tea, and can still make him one. */
+    if (!F().tee) { PPState.flag('tee', true); PPState.flag('teeAmEnde', true); }
     const p = PPState.progress();
     const record = {
       resets,
@@ -601,11 +630,10 @@ const PPStory = (() => {
     return { found: ids.filter(i => PPState.seen(i)).length, total: ids.length };
   }
 
-  /* After the credits, the first time round, the canteen has something to
-     add. Then back into the room, where everything is solved and still
-     there to look at, and the two of them are sitting down. */
+  /* After the credits: back into the room, where everything is solved and
+     still there to look at, and the two of them are sitting down. */
   function afterEnding(where) {
-    PPStinger.run(() => { if (where === 'menu') PPApp.toMenu(); else backAtTheTable(); });
+    if (where === 'menu') PPApp.toMenu(); else backAtTheTable();
   }
   function backAtTheTable() {
     enter(false);

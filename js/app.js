@@ -111,7 +111,6 @@ const PPApp = (() => {
   function onEscape() {
     if (modal) { closeModal(); return; }
     if (skip) { skip(); return; }
-    if (PPStinger.running()) return;
     if (layers.length) {
       const top = layers[layers.length - 1].id;
       if (top === 'inspect') PPRoom.closeSheet();
@@ -160,9 +159,7 @@ const PPApp = (() => {
 
     if (record) {
       add('[ ZIELDATEN ANZEIGEN ]', 'small', () => { leaveMenuForEnding(); PPResults.showZieldaten(toMenu); });
-      // Whoever finished before there was a scene after the credits is told that there is one.
-      add(PPState.setting('nachspann') ? '[ ABSPANN ANSEHEN ]' : '[ ABSPANN ANSEHEN · ERGÄNZT ]', 'small',
-        () => { leaveMenuForEnding(); PPResults.replayEnding(() => PPStinger.run(toMenu)); });
+      add('[ ABSPANN ANSEHEN ]', 'small', () => { leaveMenuForEnding(); PPResults.replayEnding(toMenu); });
     }
     if (started) add('[ NEU BEGINNEN ]', 'small', () => confirm(
       'Alle Rätsel, gelesenen Dokumente und Notizen werden gelöscht. Erfolge'
@@ -213,7 +210,6 @@ const PPApp = (() => {
     if (PPTerminal.isOpen()) {
       document.body.classList.remove('at-terminal');
     }
-    PPStinger.stop();
     PPStory.stop();
     PPPower.reset();
     PPRoom.showHud(false);

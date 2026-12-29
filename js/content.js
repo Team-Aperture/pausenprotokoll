@@ -221,7 +221,7 @@ const PPContent = (() => {
     },
     maschine: {
       label: 'Kaffeemaschine', pos: [13.2, 39, 10.6, 25], dot: [93, 5],
-      text: 'Die Kaffeemaschine KM-7. Ihr Display meldet KALIBRIERMODUS. An der Seite klebt die Getränkeverordnung.',
+      text: 'Die Kaffeemaschine KM-7. Ihr Display meldet KALIBRIERMODUS, und zwar mit einer gewissen Genugtuung. An der Seite klebt die Getränkeverordnung.',
       docs: ['getraenke'],
       puzzle: 'kaffee',
     },
@@ -240,17 +240,17 @@ const PPContent = (() => {
       docs: ['hinsetzen'],
     },
     fundkiste: {
-      label: 'Fundkiste', pos: [43, 75.8, 5.2, 6.6], dot: [94, 6],
+      label: 'Fundkiste', pos: [44.4, 75.8, 5.2, 6.6], dot: [94, 6],
       text: 'Eine Kiste mit der Aufschrift FUNDSACHEN. Sie wird von niemandem vermisst.',
       docs: ['fundkiste'],
     },
     radio: {
       label: 'Radio', pos: [41, 32, 8.6, 14], dot: [84, 18],
-      text: 'Ein kleines Radio auf einem Wandbrett. Der Stecker hängt neben der Steckdose. Die Skala reicht von 1 bis 8. Links neben der 1 ist noch ein Strich. Ohne Zahl.',
+      text: 'Ein kleines Radio auf einem Wandbrett. Es läuft nicht: Der Stecker hängt neben der Steckdose.',
     },
     terminal: {
       label: 'Terminal', pos: [56.5, 30, 15, 31], dot: [95, 5],
-      text: 'Das Terminal der Kantine. Hier werden Pausen beantragt.',
+      text: 'Das Terminal der Kantine. Hier werden Pausen beantragt, geprüft, genehmigt und in seltenen Fällen sogar genommen.',
     },
     r3mi: {
       label: 'R-3MI', pos: [50, 43, 6, 38], dot: [82, 20],
@@ -262,7 +262,7 @@ const PPContent = (() => {
     },
     dienstplan: {
       label: 'Dienstplantafel', pos: [73.8, 16.5, 11.4, 22.5],
-      text: 'Die Dienstplantafel. Fünf Einheiten, ein Pausenfenster, mehrere Regeln.',
+      text: 'Die Dienstplantafel. Fünf Einheiten, ein Pausenfenster, mehrere Regeln und Magnete, die schon bessere Pläne gesehen haben.',
       docs: ['planregeln'],
       puzzle: 'dienstplan',
     },
@@ -273,7 +273,7 @@ const PPContent = (() => {
     },
     anzeige: {
       label: 'Ruheanzeige', pos: [86.4, 18, 6.2, 14],
-      text: 'Die Statusanzeige neben der Tür. Sie soll anzeigen, dass die Kantine nicht gestört werden darf. Derzeit zeigt sie Rauschen.',
+      text: 'Die Statusanzeige neben der Tür. Sie soll anzeigen, dass die Kantine nicht gestört werden darf. Derzeit zeigt sie Rauschen. Gestört wird trotzdem.',
       puzzle: 'anzeige',
     },
     tuer: {

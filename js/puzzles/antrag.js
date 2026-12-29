@@ -155,8 +155,8 @@ const PPAntrag = (() => {
             <div class="pa-kicker">VORDRUCK 7C/P-1 · PAUSENFREIGABE VORGANG 4471</div>
             <h2 class="pa-title">PAUSENANTRAG</h2>
           </div>
-          <p class="pa-note">Gitterformular. Kreuzende Felder teilen sich einen Buchstaben.
-             Großbuchstaben, keine Leerzeichen.</p>
+          <p class="pa-note">Gitterformular. Zur Papierersparnis teilen sich kreuzende Felder
+             einen Buchstaben. Großbuchstaben, keine Leerzeichen.</p>
         </header>
         <div class="pa-body">
           <div class="pa-gridwrap">
@@ -401,6 +401,11 @@ const PPAntrag = (() => {
       + 'Alle übrigen Einträge bleiben stehen.';
     try { PPAudio.stamp(); } catch (_) {}
     api.onRejected(res.wrong.length);
+    /* On a phone the list is longer than the window and the units' strip
+       takes the bottom of it: bring the first field that was objected to
+       into what is left. */
+    const box = host;
+    requestAnimationFrame(() => { try { box.querySelector('.pa-flag').closest('li').scrollIntoView({ block: 'nearest' }); } catch (_) {} });
   }
 
   function paintSolved() {

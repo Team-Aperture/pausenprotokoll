@@ -223,6 +223,12 @@ body {
 .ka-btn.go::before { border-color: var(--accent-r3mi); }
 .ka-btn.go:hover { color: #fff; }
 .ka-btn.go:hover::before { border-color: var(--accent-r3mi); background: var(--accent-r3mi-lo); }
+/* Focus keeps each button's own colour: a red frame inside a blue ring
+   looked like two buttons, and the lettering stayed red against the rule
+   above that turns it white. */
+.ka-btn.primary:focus-visible, .ka-btn.go:focus-visible { color: #fff; }
+.ka-btn.primary:focus-visible::before { border-color: var(--accent-vtgm); box-shadow: 0 0 0 2px var(--accent-vtgm); }
+.ka-btn.go:focus-visible::before { border-color: var(--accent-r3mi); box-shadow: 0 0 0 2px var(--accent-r3mi); }
 
 .ka-btn.small { font-size: 10px; padding: 8px 14px; min-height: 36px; letter-spacing: 0.14em; }
 

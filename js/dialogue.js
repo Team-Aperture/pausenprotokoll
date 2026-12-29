@@ -63,8 +63,13 @@ const PPDialogue = (() => {
      the test tube on the back. R-3MI's eye is off-centre on purpose: he is
      looking at the screen. V-TGM is looking at R-3MI.
 
-       sit    as far as a table or a desk shows them (viewBox 150 × 152)
-       stand  from antenna to boots                   (viewBox 150 × 284) */
+       sit    as far as a desk shows them             (viewBox 150 × 152)
+       seat   on a chair, legs and all: the box stands on the seat and the
+              legs hang out of it below                (viewBox 150 × 152)
+       stand  from antenna to boots                   (viewBox 150 × 284)
+
+     On the canteen's chairs R-3MI's feet do not reach the floor, and they
+     cannot keep still. V-TGM has no knees: the boots just stick out. */
   const HEAD_R3MI =
         '<line class="bot-antenna crew-antenna" x1="52" y1="27" x2="55" y2="12"/>'
       + '<circle class="bot-antenna-tip crew-antenna" cx="55.5" cy="9.5" r="3"/>'
@@ -81,6 +86,16 @@ const PPDialogue = (() => {
         `<path class="bot-frame" d="M${x - 6} 210 H${x + 6} V246 H${x - 6} Z"/>`
       + `<path class="crew-rib" d="M${x - 6} 221 H${x + 6} M${x - 6} 229 H${x + 6} M${x - 6} 237 H${x + 6}"/>`
       + `<path class="bot-frame" d="M${x - 16} 281 Q${x - 16} 268 ${x - 9} 262 V250 Q${x - 9} 244 ${x - 3} 244 H${x + 5} Q${x + 10} 244 ${x + 10} 250 V281 Z"/>`;
+  /* A leg over the edge of a chair: thigh from under the torso to a knee
+     at x, y; from there it hangs, and swings (cafeteria.css). */
+  const seatLeg = (x, y, far) =>
+        `<g${far ? ' class="crew-far"' : ''}><g class="crew-swing" style="transform-origin:${x}px ${y}px">`
+      + `<path class="bot-frame" d="M${x - 4} ${y + 4} H${x + 4} L${x + 5} ${y + 54} H${x - 5} Z"/>`
+      + `<path class="bot-frame" d="M${x - 8} ${y + 71} Q${x - 8} ${y + 55} ${x - 3} ${y + 53} H${x + 5} Q${x + 12} ${y + 60} ${x + 14} ${y + 71} Z"/></g>`
+      + `<path class="bot-frame" d="M88 ${y - 7} L${x - 3} ${y - 5} V${y + 5} L88 ${y + 6} Z"/>`
+      + `<circle class="bot-frame" cx="${x}" cy="${y}" r="6.5"/></g>`;
+  /* The same boot as standing, stuck out forwards: sole away, toe up. */
+  const stub = (x, y, far) => `<g${far ? ' class="crew-far"' : ''} transform="translate(${x} ${y}) rotate(60) translate(0 -210)">${boot(0)}</g>`;
   const SPHERE =
         '<path class="crew-hose" d="M113 62 Q113 36 92 63"/>'
       + '<rect class="bot-tube" x="107" y="62" width="13" height="36" rx="4"/>'
@@ -95,6 +110,10 @@ const PPDialogue = (() => {
           '<path class="bot-frame crew-torso" d="M22 96 Q22 81 37 81 H71 Q86 81 86 96 L92 152 H16 Z"/>'
         + '<circle class="crew-light" cx="54" cy="106" r="4"/>'
         + '<path class="crew-arm" d="M82 94 Q101 112 104 140"/>' + HEAD_R3MI,
+      seat: seatLeg(110, 143, true) + seatLeg(120, 146)
+        + '<path class="bot-frame crew-torso" d="M22 96 Q22 81 37 81 H71 Q86 81 86 96 L92 152 H16 Z"/>'
+        + '<circle class="crew-light" cx="54" cy="106" r="4"/>'
+        + '<path class="crew-arm" d="M82 94 Q101 112 104 138"/>' + HEAD_R3MI,
       stand: leg(40) + leg(67)
         + '<path class="bot-frame crew-torso" d="M24 97 Q24 82 38 82 H70 Q84 82 84 97 L76 134 Q74 152 65 152 H43 Q34 152 32 134 Z"/>'
         + '<circle class="crew-light" cx="54" cy="107" r="4"/>'
@@ -102,15 +121,17 @@ const PPDialogue = (() => {
     },
     'V-TGM': {
       sit: SPHERE + '<path class="crew-arm" d="M36 120 Q21 128 25 149"/><path class="crew-arm" d="M116 122 Q131 130 126 149"/>',
+      seat: `<g transform="translate(0 5)">${stub(53, 133, true)}${stub(58, 138)}${SPHERE}`
+        + '<path class="crew-arm" d="M37 116 Q30 108 24 106"/><path class="crew-arm" d="M116 122 Q131 130 126 146"/></g>',
       stand: boot(60) + boot(94) + `<g transform="translate(0 72)">${SPHERE}`
         + '<path class="crew-arm" d="M36 120 Q18 132 22 158"/><path class="crew-arm" d="M116 122 Q134 134 130 160"/></g>',
     },
   };
-  function crewSVG(unit, whole) {
+  function crewSVG(unit, pose) {
     const s = SPEAKERS[unit];
-    if (!s || !CREW[unit]) return '';
-    return `<svg class="crew-svg ${s.idle}" viewBox="0 0 150 ${whole ? 284 : 152}" preserveAspectRatio="xMidYMax meet"
-      aria-hidden="true" focusable="false" style="--bot-color: var(${s.colorVar})">${CREW[unit][whole ? 'stand' : 'sit']}</svg>`;
+    if (!s || !CREW[unit] || !CREW[unit][pose]) return '';
+    return `<svg class="crew-svg ${s.idle}" viewBox="0 0 150 ${pose === 'stand' ? 284 : 152}" preserveAspectRatio="xMidYMax meet"
+      aria-hidden="true" focusable="false" style="--bot-color: var(${s.colorVar})">${CREW[unit][pose]}</svg>`;
   }
 
   /* Both of them are quoted, each in their own language's marks; the
@@ -143,7 +164,7 @@ const PPDialogue = (() => {
     el.next      = document.getElementById('dlgNext');
 
     // Whoever is drawn in the room is drawn from the same source.
-    document.querySelectorAll('[data-crew]').forEach(n => { n.innerHTML = crewSVG(n.dataset.crew, 'whole' in n.dataset); });
+    document.querySelectorAll('[data-crew]').forEach(n => { n.innerHTML = crewSVG(n.dataset.crew, n.dataset.pose || 'sit'); });
 
     el.next.addEventListener('click', () => { advance(); });
 

@@ -128,6 +128,12 @@ body.break-on .caf-crew .crew-sit { display: block; }
 body.break-on .caf-crew::before { display: none; }
 body.break-on #cafTable { z-index: 2; }
 body.break-on .caf-crew .crew-svg, body.break-on .crew-r3mi .bot-eyes { animation: none; }
+/* The leg behind the other one. And R-3MI's feet, which do not reach the
+   floor and cannot keep still. During the ten seconds they do: he is trying. */
+.crew-far { opacity: .8; }
+body.break-on:not(.finale-on) .crew-swing { animation: crewSwing 2.3s ease-in-out infinite alternate; }
+body.break-on:not(.finale-on) .crew-far .crew-swing { animation-direction: alternate-reverse; }
+@keyframes crewSwing { from { transform: rotate(8deg); } to { transform: rotate(-6deg); } }
 .tisch-tassen, .tisch-dampf { visibility: hidden; }
 body.break-on .tisch-tassen, body.break-on .tisch-dampf { visibility: visible; }
 
@@ -141,46 +147,23 @@ body.pflanze-gross .pflanze-gruen { transform: scale(1.16, 1.24); }
 .plan-stempel rect { fill: rgba(233,226,207,.72); stroke: #2e8a4e; stroke-width: 2; }
 .plan-stempel text { font: 700 9.5px var(--font-mono); letter-spacing: .4px; fill: #226b3b; }
 
-/* the radio: off, always. The needle jumps, it does not travel: nobody is
-   supposed to catch it at it. */
-.radio-dial { fill: #9c8659; }
-.radio-needle { fill: #8f2a1d; transition: none; }
+/* the radio: a normal radio, not plugged in. While it beeps (room.js) the
+   dial is lit and the green eye keeps time. */
+.radio-dial { fill: #9c8659; transition: fill .25s ease; }
+.radio-needle { fill: #8f2a1d; }
 .radio-auge { fill: #22382a; }
 .radio-auge.an { fill: #8ff5b4; opacity: 0; filter: drop-shadow(0 0 3px rgba(110,240,150,.95)); }
+body.radio-an .radio-dial { fill: #ffd694; filter: drop-shadow(0 0 5px rgba(255,200,120,.85)); }
+.radio-pruef { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .radio-dial { transition: none; }
+  body.radio-an .radio-auge.an { opacity: .9; }
+}
 
 /* who is here, according to the counter over the door */
 .caf-zaehler text { font-family: var(--font-mono); fill: #e0913a; }
 .zl-wort { font-size: 13px; letter-spacing: .6px; opacity: .8; }
 .zl-zahl { font-size: 27px; filter: drop-shadow(0 0 3px rgba(224,145,58,.7)); }
-
-/* ═══ MONTHS LATER ══════════════════════════════════════════════
-   The same room with the lights off. The night lies over every prop; the
-   glow of the radio and the counter come after it in the drawing and are
-   the only things that shine. When the radio goes on, the night gives
-   way around it — enough to see where the plug is. */
-.caf-nacht {
-  position: absolute; inset: 0; z-index: 5; display: none;
-  background: linear-gradient(180deg, rgba(5,6,10,.95), rgba(7,6,8,.93));
-}
-.caf-zaehler { z-index: 6; }
-.radio-schein { position: absolute; z-index: 6; display: none; }
-.radio-schein::before {
-  content: ''; position: absolute; inset: -70% -45%;
-  background: radial-gradient(ellipse closest-side at 58% 42%, rgba(255,196,112,.30), rgba(255,170,80,.10) 46%, transparent);
-}
-.radio-schein svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.schein-skala { fill: #ffd694; filter: drop-shadow(0 0 5px rgba(255,200,120,.8)); }
-.schein-auge { fill: #8ff5b4; filter: drop-shadow(0 0 4px rgba(110,240,150,.95)); }
-body.nacht .caf-nacht { display: block; }
-body.nacht .caf-crew, body.nacht .caf-motes, body.nacht .caf-steam, body.nacht .caf-lamp-cone,
-body.nacht .caf-term-glow, body.nacht .caf-term-idle span, body.nacht .tisch-tassen { display: none !important; }
-body.nacht .caf-lamp-bulb { background: #2a1e14; }
-body.nacht .ra-mini circle.ra-on { fill: #2b221a; filter: none; }
-body.nacht.kanal0 .radio-schein { display: block; }
-body.nacht.kanal0 .caf-nacht {
-  -webkit-mask-image: radial-gradient(ellipse 9% 25% at 46.2% 41%, rgba(0,0,0,.52) 25%, rgba(0,0,0,.8) 62%, #000);
-          mask-image: radial-gradient(ellipse 9% 25% at 46.2% 41%, rgba(0,0,0,.52) 25%, rgba(0,0,0,.8) 62%, #000);
-}
 
 /* the coffee machine's status lamp: red while locked, green once calibrated */
 .km-status-lamp { fill: #8a2f22; }
@@ -322,7 +305,7 @@ body.finale-on .caf-world::after {
 .closeup-body { padding: var(--sp-md); overflow-y: auto; overscroll-behavior: contain; flex: 1 1 auto; min-height: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .hotspot.fresh .hs-dot, .crew-steam b { animation: none; }
+  .hotspot.fresh .hs-dot, .crew-steam b, .crew-swing { animation: none !important; }
   .crew-steam { display: none; }
   .pflanze-gruen { transition: none; }
   .hud-toast { transition: none; }

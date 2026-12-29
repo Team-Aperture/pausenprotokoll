@@ -14,8 +14,7 @@
  *   pp_state_v2  — this game.
  *
  * What is kept:
- *   settings   sound, music, labels on the room's objects, and whether
- *              the scene after the credits has been seen
+ *   settings   sound, music, labels on the room's objects
  *   progress   where the protocol stands: flags, documents read,
  *              notebook entries, every puzzle's working state, hints
  *              asked for, optional things found
@@ -49,7 +48,7 @@ const PPState = (() => {
 
   const defaults = () => ({
     v: 2,
-    settings: { muted: false, music: true, labels: false, nachspann: false },
+    settings: { muted: false, music: true, labels: false },
     progress: freshProgress(),
     awards: [],
     finished: null,         // the figures on the last Pausenbescheid
@@ -69,7 +68,6 @@ const PPState = (() => {
       out.settings.muted = !!d.settings.muted;
       out.settings.music = d.settings.music !== false;
       out.settings.labels = !!d.settings.labels;
-      out.settings.nachspann = !!d.settings.nachspann;
     }
     if (isObj(d.progress)) {
       const p = d.progress, q = out.progress;
