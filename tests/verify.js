@@ -185,10 +185,16 @@ const groups = [1]; for (let i = 1; i < G.PULSES.length; i++) (G.PULSES[i] - G.P
 ok(groups.join() === G.GROUPS.join() && groups.join() === '2,3,1', `and its lamps are grouped the way it sounds (${groups.join('-')})`);
 const MORSE = { '.-': 'A', '....': 'H', '.-..': 'L', '---': 'O' };
 ok(load('js/room.js', 'PPRoom').GREETING.map(c => MORSE[c] || '?').join('') === 'HALLO', 'the lamp by the door is still polite');
-const needle = load('js/room.js', 'PPRoom').needle, F4 = { antrag: 1, kaffee: 1, dienstplan: 1, anzeige: 1 };
-ok([{}, { antrag: 1 }, { antrag: 1, dienstplan: 1 }, { ...F4, anzeige: 0 }, F4, { ...F4, fertig: 1 }].map(needle).join('') === '543210', 'nobody touches the radio, and it knows where it is going');
 const M = load('js/music.js', 'PPMusic').loop;
-ok(M.SCORE.every((n, i) => n[0] >= 0 && n[0] < M.BEATS && (!i || M.SCORE[i - 1][0] <= n[0])) && M.BEATS % 3 === 0, `the built-in waltz fits its loop (${M.SCORE.length} notes, ${M.LOOP.toFixed(0)} s)`);
+const laps = M.LAPS.filter(Boolean), pauses = M.PROGRAMME.filter(o => o.rest).reduce((n, o) => n + o.rest, 0) * 60 / M.BPM;
+ok(laps.every(l => l.every(n => n[0] >= 0 && n[0] < M.BEATS)) && M.BEATS % 3 === 0 && M.SCORE.every((n, i) => n[0] < M.CYCLE && (!i || M.SCORE[i - 1][0] <= n[0])),
+  `the canteen's music fits its programme (${M.SCORE.length} notes in ${(M.CYCLE / 60).toFixed(1)} minutes)`);
+ok(new Set(laps.map(l => JSON.stringify(l.map(n => n.slice(0, 3))))).size === laps.length && laps.length >= 4 && pauses / M.CYCLE > 0.2,
+  `no two rounds of it are alike, and ${Math.round(100 * pauses / M.CYCLE)} % of the time it is quiet`);
+// A tune note that is held and sits a semitone above a note of its chord is a wrong note.
+const rubs = bar => ([t, m, d]) => d >= 1 && (bar || M.HARMONY[Math.floor(t / 3)]).some(c => (m - c) % 12 === 1 || (m - c) % 12 === -11);
+const sour = [].concat(...M.TUNES).filter(rubs()).concat(M.CLOSE.tune.filter(rubs(M.CLOSE.bar)));
+ok(!sour.length, 'and there is no wrong note in it' + (sour.length ? ': ' + JSON.stringify(sour) : ''));
 const W = load('js/results.js', 'PPResults').AWARDS;
 ok(W.length === 12 && new Set(W.map(a => a.id)).size === 12 && W.every(a => a.name && a.desc), 'twelve awards, no two alike');
 

@@ -67,6 +67,7 @@ const PPHints = (() => {
 
   let current = null;            // ladder id while the pane is open
   let onReveal = null;
+  let hush = () => {};           // calls off a signal that is still sounding
 
   function revealed(id) { return Math.min(PPState.hints(id), LADDERS[id].steps.length); }
 
@@ -89,8 +90,8 @@ const PPHints = (() => {
     current = id && LADDERS[id] ? id : null;
     paint();
     PPApp.openModal('hintPane', current ? 'hintMore' : 'hintClose');
-    PPSignal.play({ pace: 0.42, vol: 0.028, lamps: document.getElementById('hintSignal') });
-    PPRoom.echo();
+    hush();
+    hush = PPSignal.play({ pace: 0.42, vol: 0.028, lamps: document.getElementById('hintSignal') });
   }
 
   function paint() {

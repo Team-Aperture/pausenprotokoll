@@ -122,7 +122,7 @@ const PPStory = (() => {
     breaking = false;
     callOff();
     stopClock();
-    PPRoom.echo(false);
+    PPRoom.radioQuiet();
     PPFinale.abort();
     PPRoom.closeSheet();
     PPRoom.closeCloseup();
@@ -135,7 +135,7 @@ const PPStory = (() => {
     lastTick = performance.now();
     playClock = setInterval(() => {
       const t = performance.now();
-      if (!document.hidden) PPState.addPlayTime(t - lastTick);
+      if (!document.hidden) { PPState.addPlayTime(t - lastTick); radioTick(); }
       lastTick = t;
     }, 5000);
   }
@@ -280,31 +280,39 @@ const PPStory = (() => {
     ]));
   }
 
-  /* The radio. It does nothing, and there is nothing to do with it. The
-     text says where the needle is, every time, and leaves it at that. */
-  const NUMMER = ['', 'Eins', 'Zwei', 'Drei', 'Vier', 'Fünf'];
+  /* The radio. A normal radio; it is not even plugged in. Every twenty
+     minutes or so it beeps anyway (PPRoom.radioBeep), for the first time
+     after ten. Nothing points at it and nobody brings it up. Only whoever
+     goes and looks afterwards is told, in writing, how normal it is. */
+  const RADIO_FIRST = 10 * 60000, RADIO_EVERY = 20 * 60000;
+  const RADIO_NORMAL = [
+    'Ein ganz normales Radio. Der Stecker hängt neben der Steckdose. Auf dem Gehäuse klebt ein frischer Prüfaufkleber: »GEPRÜFT. NORMAL.«',
+    'Ein ganz normales Radio. Der Stecker hängt weiterhin neben der Steckdose. Inzwischen kleben zwei Prüfaufkleber darauf: »GEPRÜFT. NORMAL.« und »ERNEUT GEPRÜFT. WEITERHIN NORMAL.«',
+    'Ein ganz normales Radio. Drei Prüfaufkleber: »GEPRÜFT. NORMAL.«, »ERNEUT GEPRÜFT. WEITERHIN NORMAL.« und »BITTE NICHT MEHR NACHFRAGEN.«',
+  ];
+  function radioTick() {
+    const p = PPState.progress();
+    let due = p.flags.radio_next;
+    if (typeof due !== 'number') due = PPState.flag('radio_next', Math.max(RADIO_FIRST, p.playMs + RADIO_EVERY / 4));
+    if (p.playMs < due || breaking || !PPRoom.radioFree()) return;
+    PPState.flag('radio_next', p.playMs + RADIO_EVERY);
+    PPState.flag('radio_piep', (p.flags.radio_piep || 0) + 1);
+    PPRoom.radioBeep();
+  }
   function radio(o) {
-    const at = PPRoom.needle(F()), was = PPState.flag('radio_zahl');
-    sheet(o, { html: `${o.text} Der Zeiger steht ${at ? `auf der ${at}` : 'auf dem Strich ohne Zahl'}.` });
-    PPState.flag('radio_zahl', at);
-    if (!at) once('radio_strich', () => say([
-      R('„Jetzt steht er links von der Eins. Was ist denn links von der Eins?“'),
-      V('Nothing. The scale starts at one.', 'Nichts. Die Skala fängt bei eins an.'),
-      R('„Da ist aber ein Strich.“'),
-      V('Then the radio is wrong.', 'Dann irrt sich das Radio.'),
+    const n = Math.min(F().radio_piep || 0, RADIO_NORMAL.length);
+    // The sticker it mentions is on the radio by the time the sheet is put down.
+    if (n) PPState.flag('radio_geprueft', n);
+    sheet(o, n ? { html: RADIO_NORMAL[n - 1], onClose: refresh } : null);
+    if (n) once('radio_normal', () => say([
+      R('„Das hat vorhin gepiept! Es ist nicht mal eingesteckt!“'),
+      S('BEI DEM RADIO HANDELT ES SICH UM EIN NORMALES RADIO.'),
+      R('„Normale Radios piepen nicht von allein.“'),
+      V('Then this one is exceptionally normal.', 'Dann ist dieses eben außergewöhnlich normal.'),
     ]));
-    else if (was === undefined) once('radio', () => say([
-      R('„Wir haben ein Radio? Warum läuft das nicht?“'),
-      V('It is not plugged in.', 'Es ist nicht eingesteckt.'),
-      R('„Dann stecke ich es ein.“'),
-      S('RADIOEMPFANG IST IN SEKTOR 7C NICHT VORGESEHEN. ES GIBT NICHTS ZU EMPFANGEN.'),
-      R('„… Das kam jetzt sehr schnell.“'),
-    ]));
-    else if (was !== at) once('radio_zeiger', () => say([
-      R(`„Stand der Zeiger vorhin nicht auf der ${NUMMER[was]}?“`),
-      V('It is still not plugged in.', 'Es ist immer noch nicht eingesteckt.'),
-      R('„Das ist keine Antwort.“'),
-      V('No.', 'Nein.'),
+    else once('radio', () => say([
+      R('„Musik! Wir könnten einfach … nein. Dafür gibt es bestimmt auch einen Vordruck.“'),
+      V('Form 7C/R-1. Eleven pages.', 'Vordruck 7C/R-1. Elf Seiten.'),
     ]));
   }
 
@@ -398,7 +406,7 @@ const PPStory = (() => {
       if (f.fertig) return next('r_ende', [
         [R('„Ich sitze. Ich trinke Tee. Niemand will etwas von mir. Ist das … Erholung?“')],
         [R('„Wir sollten mal ein Spiel bauen. Für den Pausenraum. Etwas Gemütliches!“'), V('With cups.', 'Mit Tassen.'), R('„Mit Tassen! Und ganz viel Licht. Was soll da schiefgehen?“')],
-        [R('„Das Radio hat eben geknackt.“'), V('It is not plugged in.', 'Es ist nicht eingesteckt.'), R('„Eben.“')],
+        [R('„Meine Füße kommen nicht bis auf den Boden. Diese Stühle sind für jemand Größeren gebaut.“'), V('Mine have never reached anything.', 'Meine sind noch nie irgendwo angekommen.')],
       ]);
       if (f.anzeige) return [R('„Alles genehmigt. Ich traue dem Frieden nicht. Drück auf den Knopf am Terminal, bevor die Anlage es sich anders überlegt.“')];
       if (f.kaffee && f.dienstplan) return [R('„Die Anzeige an der Tür. Dann haben wir es. Glaube ich. Hoffe ich.“')];
@@ -551,6 +559,7 @@ const PPStory = (() => {
     const again = !!f.fertig;
     breaking = true;
     callOff();
+    PPRoom.radioQuiet();
     // Both drinks on the table, whatever happened with the kettle.
     if (!f.tee) { PPState.flag('tee', true); PPState.flag('teeAmEnde', true); }
     PPRoom.paintRoom(F(), true);          // they are sitting by the time the room is back in view
@@ -601,11 +610,10 @@ const PPStory = (() => {
     return { found: ids.filter(i => PPState.seen(i)).length, total: ids.length };
   }
 
-  /* After the credits, the first time round, the canteen has something to
-     add. Then back into the room, where everything is solved and still
-     there to look at, and the two of them are sitting down. */
+  /* After the credits: back into the room, where everything is solved and
+     still there to look at, and the two of them are sitting down. */
   function afterEnding(where) {
-    PPStinger.run(() => { if (where === 'menu') PPApp.toMenu(); else backAtTheTable(); });
+    if (where === 'menu') PPApp.toMenu(); else backAtTheTable();
   }
   function backAtTheTable() {
     enter(false);

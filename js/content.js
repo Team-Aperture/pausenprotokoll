@@ -240,13 +240,13 @@ const PPContent = (() => {
       docs: ['hinsetzen'],
     },
     fundkiste: {
-      label: 'Fundkiste', pos: [43, 75.8, 5.2, 6.6], dot: [94, 6],
+      label: 'Fundkiste', pos: [44.4, 75.8, 5.2, 6.6], dot: [94, 6],
       text: 'Eine Kiste mit der Aufschrift FUNDSACHEN. Sie wird von niemandem vermisst.',
       docs: ['fundkiste'],
     },
     radio: {
       label: 'Radio', pos: [41, 32, 8.6, 14], dot: [84, 18],
-      text: 'Ein kleines Radio auf einem Wandbrett. Der Stecker hängt neben der Steckdose. Die Skala reicht von 1 bis 8. Links neben der 1 ist noch ein Strich. Ohne Zahl.',
+      text: 'Ein kleines Radio auf einem Wandbrett. Es läuft nicht: Der Stecker hängt neben der Steckdose.',
     },
     terminal: {
       label: 'Terminal', pos: [56.5, 30, 15, 31], dot: [95, 5],

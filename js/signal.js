@@ -10,9 +10,9 @@
  * and six little lamps beside it light up in the same rhythm.
  *
  * The rhythm belongs to the series, not to this game, and these times are
- * exact on purpose: do not tidy them up. At pace 1 it is the full
- * six-second call; the button plays it at more than twice the speed so as
- * not to be in the way.
+ * exact on purpose: do not tidy them up. At pace 1 it is the full call;
+ * the button plays it at more than twice the speed so as not to be in the
+ * way.
  * ═══════════════════════════════════════════════════════════════
  */
 
@@ -21,11 +21,7 @@ const PPSignal = (() => {
 
   const PULSES = [0, 0.5, 1.5, 2, 2.25, 3.5];     // seconds
   const GROUPS = [2, 3, 1];
-  const SECONDS = 6;                              // the call on the air, noise included
   const TONE = 1568;                              // Hz
-
-  let timers = [];
-  function stop() { timers.forEach(clearTimeout); timers = []; }
 
   /* Six lamps, grouped the way the tones are. */
   function lampsHTML(cls) {
@@ -34,29 +30,27 @@ const PPSignal = (() => {
   }
 
   /**
-   * play({ pace, vol, lamps, onPulse })
-   *   pace     1 = the full six-second call; smaller is faster
-   *   vol      0 = only to be seen
+   * play({ pace, vol, wait, lamps, onPulse })
+   *   pace     1 = the full call; smaller is faster
+   *   wait     ms before the first tone
    *   lamps    an element holding lampsHTML(): lit in time, and left lit
    *   onPulse  called with 0…5 on every tone
-   * Everything the ear gets, the eye gets too. Returns the length in ms.
+   * Everything the ear gets, the eye gets too. Returns a function that
+   * calls off whatever has not sounded yet.
    */
   function play(o) {
-    const { pace = 1, vol = 0.05, lamps = null, onPulse = null } = o || {};
-    stop();
+    const { pace = 1, vol = 0.05, wait = 0, lamps = null, onPulse = null } = o || {};
     const dots = lamps ? [...lamps.querySelectorAll('i')] : [];
     dots.forEach(d => d.classList.remove('on'));
-    PULSES.forEach((at, k) => {
-      timers.push(setTimeout(() => {
-        if (vol) { try { PPAudio.tone({ freq: TONE, type: 'square', dur: 0.09, vol }); } catch (_) {} }
-        if (dots[k]) dots[k].classList.add('on');
-        if (onPulse) onPulse(k);
-      }, at * pace * 1000));
-    });
-    return (PULSES[PULSES.length - 1] * pace + 0.4) * 1000;
+    const timers = PULSES.map((at, k) => setTimeout(() => {
+      try { PPAudio.tone({ freq: TONE, type: 'square', dur: 0.09, vol }); } catch (_) {}
+      if (dots[k]) dots[k].classList.add('on');
+      if (onPulse) onPulse(k);
+    }, wait + at * pace * 1000));
+    return () => timers.forEach(clearTimeout);
   }
 
-  return { PULSES, GROUPS, SECONDS, TONE, lampsHTML, play, stop };
+  return { PULSES, GROUPS, TONE, lampsHTML, play };
 })();
 
 if (typeof window !== 'undefined') window.PPSignal = PPSignal;

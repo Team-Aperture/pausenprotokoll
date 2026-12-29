@@ -260,7 +260,7 @@ const PPRoom = (() => {
     b.toggle('tee-done', !!f.tee);
     b.toggle('cup-set', !!f.cup && !f.kaffee);
     b.toggle('pflanze-gross', !!f.gegossen);
-    document.getElementById('radioNadel').style.transform = `translateX(${needle(f) * 4}px)`;
+    document.querySelectorAll('.radio-pruef').forEach((g, i) => { g.style.visibility = i < (Number(f.radio_geprueft) || 0) ? 'visible' : 'hidden'; });
     document.getElementById('crewR3mi').classList.toggle('has-cup', !!f.tee);
     document.getElementById('crewVtgm').classList.toggle('has-cup', !!f.kaffee);
     document.getElementById('pflanzeGroesse').textContent = f.gegossen ? 'M' : 'S';
@@ -275,39 +275,44 @@ const PPRoom = (() => {
   }
 
   /* ─── THE RADIO ─────────────────────────────────────────────────
-     It has no plug in the wall and no button that does anything, and no
-     line in this game explains it. Two things happen to it anyway:
+     A perfectly normal radio, and not plugged in. Once in a long while it
+     beeps all the same: the dial lights up, six short tones, dark again.
+     story.js decides when. Nobody in the game says a word about it, and
+     whoever goes and looks is told that it is a normal radio.
 
-     The needle starts on 5 and stands one number lower after every
-     approval; once the break has been taken it is on the line without a
-     number. Nobody ever sees it move.
-
-     The green eye answers [ HINWEIS ]: the next time the radio is in view
-     and nothing else is going on, it repeats the six tones. Silently. */
-  const APPROVALS = ['antrag', 'kaffee', 'dienstplan', 'anzeige'];
-  function needle(f) { return f.fertig ? 0 : 5 - APPROVALS.filter(k => f[k]).length; }
-
-  let echoTimer = null;
-  function echo(on) {
-    clearInterval(echoTimer);
-    echoTimer = null;
-    if (on === false) return;
-    let quiet = 0;
-    echoTimer = setInterval(() => {
-      quiet = radioInView() ? quiet + 1 : 0;
-      if (quiet < 4) return;
-      echo(false);
-      const eye = document.getElementById('radioAuge');
-      if (!eye.animate) return;
-      if (reduced()) { eye.animate([{ opacity: 0 }, { opacity: .9 }, { opacity: 0 }], { duration: 3500, easing: 'ease-in-out' }); return; }
-      PPSignal.play({ pace: 1, vol: 0, onPulse: () => eye.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-in' }) });
-    }, 350);
-  }
-  function radioInView() {
-    if (PPCafeteria.getMode() !== 'explore' || PPApp.modalOpen() || PPDialogue.isBusy()
+     It only happens while the radio can be seen and nothing else is going
+     on, so that it is never just a noise from somewhere. The canteen's
+     music steps back for it, the way it does for anybody who talks. */
+  const RADIO_MS = 5200;
+  let radioOff = null, radioHush = () => {};
+  const musicBack = () => { try { if (!PPDialogue.isBusy()) PPMusic.duck(false); } catch (_) {} };
+  function radioFree() {
+    if (radioOff || PPCafeteria.getMode() !== 'explore' || PPApp.modalOpen() || PPDialogue.isBusy()
         || document.body.classList.contains('layer-open')) return false;
     const r = document.getElementById('cafRadio').getBoundingClientRect();
     return r.left > 0 && r.right < window.innerWidth;
+  }
+  function radioBeep() {
+    radioQuiet();
+    const eye = document.getElementById('radioAuge');
+    document.body.classList.add('radio-an');
+    try { PPMusic.duck(true); PPAudio.radioOn(); PPAudio.air(RADIO_MS / 1000 - 0.5); } catch (_) {}
+    PPApp.announce('Das Radio auf dem Wandbrett piept. Zweimal, dreimal, einmal.');
+    radioHush = PPSignal.play({ pace: 1, vol: 0.05, wait: 700, onPulse: () => {
+      if (!reduced() && eye.animate) eye.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'ease-in' });
+    } });
+    radioOff = setTimeout(() => {
+      radioOff = null;
+      document.body.classList.remove('radio-an');
+      try { PPAudio.click(); } catch (_) {}
+      musicBack();
+    }, RADIO_MS);
+  }
+  function radioQuiet() {
+    if (radioOff) musicBack();
+    clearTimeout(radioOff); radioOff = null;
+    radioHush(); radioHush = () => {};
+    document.body.classList.remove('radio-an');
   }
 
   /* ─── THE LAMP BY THE DOOR ──────────────────────────────────────
@@ -351,7 +356,7 @@ const PPRoom = (() => {
     showHud, setGoal, toast,
     inspect, refreshSheet, closeSheet,
     closeup, closeupOpen, closeCloseup,
-    paintRoom, needle, echo, startLamp, GREETING, setMood,
+    paintRoom, radioFree, radioBeep, radioQuiet, startLamp, GREETING, setMood,
     sheetOpen: () => !!sheetCtx,
   };
 })();

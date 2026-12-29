@@ -23,8 +23,8 @@
  * Where the music comes from:
  *   1. assets/music/kantine-loop.mp3, if there is one. Drop a file in
  *      at that path and it is used; nothing here needs to know.
- *   2. Otherwise a small canteen waltz played by a few oscillators, so
- *      that the room is not mute until somebody records one.
+ *   2. Otherwise a small canteen waltz played by a few oscillators: a
+ *      programme of five and a half minutes, pauses included.
  *
  * Browsers will not start audio before a gesture. Playback is
  * attempted immediately and re-attempted on the first interaction, so
@@ -36,10 +36,9 @@
 const PPMusic = (() => {
   'use strict';
 
-  /* Swap the file at this path to change the track — nothing else in
-     the code needs to know. A short loop (30-60s) is ideal: it is
-     filtered, ducked and faded here, so it never has to carry the
-     scene on its own. */
+  /* Put a file at this path to change the track — nothing else in the
+     code needs to know. It is looped, filtered, ducked and faded here.
+     Something of a few minutes wears better than a short loop. */
   const SRC = 'assets/music/kantine-loop.mp3';
 
   // Quiet enough to sit under a conversation held by two small robots.
@@ -51,7 +50,14 @@ const PPMusic = (() => {
   /* ═══ THE CANTEEN WALTZ ═════════════════════════════════════════
      Thirty-two bars of three. [start in beats, MIDI note, length].
      The first half is an older tune of the series, played as if it had
-     always been on. The second half belongs to this canteen. */
+     always been on. The second half belongs to this canteen.
+
+     Nobody wants to hear the same minute twenty times over. So the
+     canteen's loudspeaker goes through a PROGRAMME: the waltz four
+     times and never twice the same way (who has the tune, how much of
+     a band is behind it, which key), and in between it simply says
+     nothing for a while. It takes five and a half minutes to come
+     round. */
   const BPM = 92, BEATS = 96;
   const TUNE_A = [
     [0,69,2],[2,72,1], [3,74,1.5],[4.5,72,.5],[5,69,1], [6,67,2],[8,69,1], [9,65,3],
@@ -72,20 +78,53 @@ const PPMusic = (() => {
     [41,57,60,65],[45,60,65,69],[46,58,62,65],[48,58,64,67], [41,57,60,65],[38,57,62,65],[43,58,62,65],[36,58,60,64],
     [41,57,60,65],[45,57,60,63],[46,58,62,65],[46,58,61,65], [48,57,60,65],[36,58,60,64],[41,57,60,65],[45,57,61,64],
   ];
-  const SCORE = (() => {
-    const out = [];
-    TUNE_A.forEach(([t, m, d]) => out.push([t, 'vibe', m, d, 0.27]));
-    TUNE_B.forEach(([t, m, d]) => out.push([t, 'hum', m, d, 0.10]));
-    HARMONY.forEach(([root, ...tri], bar) => {
-      const t = bar * 3;
-      out.push([t, 'bass', root, 2.6, 0.26]);
+  /* The last bar before a pause: home, instead of round again. */
+  const CLOSE = { tune: [[93, 65, 3]], bar: [41, 57, 60, 65] };
+
+  /* a, b     who plays the first and the second half of the tune: [voice, level]
+     under    somebody humming the second half along, an octave below
+     light    a smaller band: no brush, and the hand only on the second beat
+     key      semitones up
+     close    ends, because a pause follows
+     rest     beats of nothing */
+  const PROGRAMME = [
+    { a: ['vibe', 0.27], b: ['hum', 0.10] },
+    { a: null,           b: ['vibe', 0.22], light: true, close: true },
+    { rest: 48 },
+    { a: ['hum', 0.11],  b: ['vibe', 0.25], key: 2 },
+    { a: ['vibe', 0.25], b: ['vibe', 0.20], under: ['hum', 0.07], key: 2, close: true },
+    { rest: 72 },
+  ];
+
+  /* One time through the waltz, the way `o` wants it. No two hands hit
+     the keys exactly alike: every lap has a touch of its own. */
+  function lap(o, n) {
+    const out = [], k = o.key || 0;
+    let seed = 7 + n * 131;
+    const touch = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return 0.9 + (seed / 0x7fffffff) * 0.2; };
+    const second = o.close ? TUNE_B.filter(x => x[0] < CLOSE.tune[0][0]).concat(CLOSE.tune) : TUNE_B;
+    const tune = (notes, who, up) => { if (who) notes.forEach(([t, m, d]) => out.push([t, who[0], m + k + (up || 0), d, who[1] * touch()])); };
+    tune(TUNE_A, o.a); tune(second, o.b); tune(second, o.under, -12);
+    HARMONY.forEach((bar, i) => {
+      const [root, ...tri] = o.close && i === HARMONY.length - 1 ? CLOSE.bar : bar, t = i * 3;
+      out.push([t, 'bass', root + k, 2.6, 0.26]);
       // A hand on the second and third beat, the third a touch late.
-      tri.forEach(m => { out.push([t + 1, 'keys', m, 0.7, 0.055]); out.push([t + 2.04, 'keys', m, 0.6, 0.045]); });
-      out.push([t + 1, 'brush', 0, 0.16, 0.022], [t + 2.04, 'brush', 0, 0.12, 0.018]);
+      tri.forEach(m => { out.push([t + 1, 'keys', m + k, 0.7, 0.055 * touch()]); if (!o.light) out.push([t + 2.04, 'keys', m + k, 0.6, 0.045 * touch()]); });
+      if (!o.light) out.push([t + 1, 'brush', 0, 0.16, 0.022], [t + 2.04, 'brush', 0, 0.12, 0.018]);
     });
     return out.sort((a, b) => a[0] - b[0]);
-  })();
+  }
   const SPB = 60 / BPM, LOOP = BEATS * SPB;
+  /* The whole programme as one list: [seconds, voice, note, length, level]. */
+  const LAPS = PROGRAMME.map((o, n) => (o.rest ? null : lap(o, n)));
+  const { SCORE, CYCLE } = (() => {
+    const all = []; let at = 0;
+    PROGRAMME.forEach((o, n) => {
+      if (LAPS[n]) LAPS[n].forEach(([beat, ...rest]) => all.push([(at + beat) * SPB, ...rest]));
+      at += o.rest || BEATS;
+    });
+    return { SCORE: all, CYCLE: at * SPB };
+  })();
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
 
   let hiss = null;
@@ -149,12 +188,11 @@ const PPMusic = (() => {
     return hp;
   }
 
-  /* Everything that starts between two moments of the loop. Used live
-     with a short look-ahead, and by the test script to render the whole
-     loop into a file and look at it. */
+  /* Everything that starts between two moments of the programme. Used
+     live with a short look-ahead, and by the test script to render the
+     whole of it into a file and look at it. */
   function schedule(c, out, zero, from, to) {
-    SCORE.forEach(([beat, voice, m, len, vol]) => {
-      const at = beat * SPB;
+    SCORE.forEach(([at, voice, m, len, vol]) => {
       if (at >= from && at < to) note(c, out, voice, m, zero + at, len, vol);
     });
   }
@@ -243,9 +281,9 @@ const PPMusic = (() => {
       if (now > synth.done + 0.05) synth.done = now;
       const until = now + 0.9;
       while (synth.done < until) {
-        const lap = Math.floor(synth.done / LOOP), from = synth.done - lap * LOOP;
-        const to = Math.min(LOOP, from + (until - synth.done));
-        schedule(c, synth.into, synth.zero + lap * LOOP, from, to);
+        const round = Math.floor(synth.done / CYCLE), from = synth.done - round * CYCLE;
+        const to = Math.min(CYCLE, from + (until - synth.done));
+        schedule(c, synth.into, synth.zero + round * CYCLE, from, to);
         synth.done += Math.max(0.001, to - from);
       }
     };
@@ -296,7 +334,7 @@ const PPMusic = (() => {
   }
 
   return { init, start, retry, setMuffled, duck, hush, setEnabled, applyMute, status,
-           loop: { SCORE, BPM, BEATS, LOOP, schedule, smallSpeaker } };
+           loop: { PROGRAMME, LAPS, SCORE, BPM, BEATS, LOOP, CYCLE, TUNES: [TUNE_A, TUNE_B], HARMONY, CLOSE, schedule, smallSpeaker } };
 })();
 
 if (typeof window !== 'undefined') window.PPMusic = PPMusic;

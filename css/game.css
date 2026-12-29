@@ -320,28 +320,6 @@
 }
 #endSkip::before { background: rgba(6,10,14,.72); }
 
-/* ═══ MONTHS LATER ══════════════════════════════════════════════
-   KA-II's stinger, over a room instead of over black. */
-.stinger {
-  position: fixed; inset: 0; z-index: 945;
-  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: var(--sp-lg);
-  padding: var(--sp-lg) var(--sp-md) max(9vh, 48px);
-  background: transparent; transition: background 2.2s ease;
-}
-.stinger.zu { background: #000; }
-.st-rows { display: flex; flex-direction: column; gap: 10px; width: min(430px, 100%); min-height: 136px; }
-.st-row { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-md); font-family: var(--font-mono); font-size: 12px; letter-spacing: .2em; opacity: 0; transition: opacity .9s ease; }
-.st-row.on { opacity: 1; }
-.st-k { color: #8fa6b5; }
-.st-v { color: var(--caf-lamp); text-align: right; }
-.st-final {
-  position: absolute; left: 0; right: 0; top: 46%; text-align: center;
-  font-family: var(--font-display); font-weight: 600; font-size: clamp(18px, 4.4vw, 28px); letter-spacing: .3em; text-indent: .3em;
-  color: var(--text-primary); opacity: 0; transition: opacity 1.4s ease;
-}
-.st-final.on { opacity: 1; }
-.st-exit { position: absolute; bottom: max(8vh, 40px); }
-
 /* ═══ AWARD CARDS ═══════════════════════════════════════════════
    Over the room, the terminal and the close-ups, under the talking.
    They cannot be touched, so they may move. */
@@ -367,6 +345,5 @@ body.at-terminal, body.layer-open { --toast-top: clamp(76px, 13vh, 130px); }
   .final-bait, .final-bait.urgent::before { animation: none; }
   .res-rank-letter.stamped, .res-rank:has(.stamped)::after { animation: none; }
   .end-line, .end-clock { transition: none; }
-  .stinger, .st-row, .st-final { transition: none; }
   .award-toast { transition: none; transform: none; }
 }

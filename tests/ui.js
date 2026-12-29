@@ -17,12 +17,12 @@ const ROOT = path.join(__dirname, '..');
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', woff2: 'font/woff2' };
 
 /* ─── SAVES ─────────────────────────────────────────────────── */
-const SAID = ['terminal', 'tisch', 'fundkiste', 'schrank', 'kaffee_open', 'plan_open', 'anzeige_open', 'maschine_locked', 'anzeige_locked', 'tuer', 'radio', 'radio_zeiger', 'radio_strich', 'gaeste', 'bw', 'pflanze_m'];
+const SAID = ['terminal', 'tisch', 'fundkiste', 'schrank', 'kaffee_open', 'plan_open', 'anzeige_open', 'maschine_locked', 'anzeige_locked', 'tuer', 'radio', 'radio_normal', 'gaeste', 'bw', 'pflanze_m'];
 const ALL = { antrag: true, kaffee: true, dienstplan: true, anzeige: true, cup: true, tee: true };
 const OVER = { ...ALL, fertig: true };
 const record = resets => ({ resets, hints: 2, playMs: 1380000, antragSubmits: 2, planSubmits: 1, kaffeeSteps: 9, teaMadeByPlayer: true, discoveries: { found: 22, total: 29 }, at: 1 });
 const save = (flags, more) => ({
-  v: 2, settings: { muted: true, music: true, nachspann: true },
+  v: 2, settings: { muted: true, music: true },
   progress: { started: true, startedAt: 1, playMs: 1, flags: { ...Object.fromEntries(SAID.map(k => ['said_' + k, true])), ...flags }, seen: {}, notes: [], puzzles: (more || {}).puzzles || {}, hints: {}, counters: {} },
   awards: [], finished: (more || {}).finished || null, completions: (more || {}).finished ? 1 : 0, migrated: true,
 });
@@ -52,7 +52,6 @@ async function open(browser, W, H, state, opts) {
   }));
   p.use = async id => { await p.focus(`.hotspot[data-id="${id}"]`); await p.still(); await p.click(`.hotspot[data-id="${id}"]`); await p.zz(220); };
   p.terminal = async () => { await p.use('terminal'); await p.zz(2150); await p.quiet(); };
-  p.needle = () => p.evaluate(() => new DOMMatrixReadOnly(getComputedStyle(document.getElementById('radioNadel')).transform).e / 4);
   return p;
 }
 const cases = [];
@@ -97,10 +96,9 @@ async function playthrough(b, W, H, opts) {
   is((await p.textContent('.res-rank-letter')) === 'A', 'rank A for ten quiet seconds');
   await p.click('#resContinue'); await p.zz(300); await p.click('#endSkip'); await p.zz(300);
   is(await p.shown('.ec-value'), 'Zieldaten released');
-  await p.click('#endBack'); await p.zz(300);
-  is(await p.evaluate(() => PPStinger.running()), 'the scene after the credits plays once');
-  await p.keyboard.press('Escape'); await p.zz(300);
-  is(await p.evaluate(() => PPCafeteria.getMode() === 'explore' && !document.body.classList.contains('nacht')), 'and leads back into the room');
+  await p.click('#endBack'); await p.zz(400);
+  is(await p.evaluate(() => PPCafeteria.getMode() === 'explore' && document.body.classList.contains('break-on')), 'and back into the room, where they sit');
+  is(!(await p.flag('radio_piep')), 'the radio kept quiet all the way through');
   is(await p.evaluate(() => PPCanon.logged().length === 0), 'nothing out of canon was said');
   return p;
 }
@@ -168,33 +166,32 @@ test('raum: angesehenes verliert seine markierung', async b => {
   await p.use('brett'); is(!(await p.has('.hotspot[data-id="brett"]', 'fresh')), 'not any more');
   return p;
 });
-test('radio: niemand fasst es an, und doch', async b => {
-  const s = save({ said_radio: false, said_radio_zeiger: false, said_radio_strich: false });
-  const p = await open(b, 1280, 720, s), text = () => p.textContent('#inspectBody'), close = async () => { await p.quiet(); await p.click('#inspectClose'); await p.zz(100); };
-  await p.enter(); is(await p.needle() === 5, 'it starts on 5', await p.needle());
-  await p.use('radio'); is(/Stecker hängt neben/.test(await text()) && /auf der 5\./.test(await text()), 'no plug in the wall, needle on 5', await text());
-  is(await p.$$eval('#inspectActions button', x => x.length) === 0, 'and nothing on it to press'); await close();
-  for (const [i, k] of ['antrag', 'kaffee', 'dienstplan', 'anzeige'].entries()) {
-    await p.evaluate(k => { PPState.flag(k, true); PPStory.refresh(); }, k); is(await p.needle() === 4 - i, 'one lower after ' + k, await p.needle());
-  }
-  await p.use('radio'); await p.zz(1700); is(/vorhin nicht auf der Fünf/.test(await p.textContent('#dlgText')), 'somebody noticed', await p.textContent('#dlgText')); await close();
-  await p.evaluate(() => { PPState.flag('fertig', true); PPStory.refresh(); }); is(await p.needle() === 0, 'and in the end it is on the line without a number', await p.needle());
-  await p.use('radio'); is(/auf dem Strich ohne Zahl\./.test(await text()), 'which the text says, too', await text());
-  return p;
-});
-test('radio: das grüne auge antwortet auf [ hinweis ], ohne einen ton', async b => {
-  const p = await open(b, 1280, 720, save({ antrag: true })), blinks = () => p.evaluate(() => window.blinks), tones = () => p.evaluate(() => window.tones);
+test('radio: piept von allein und ist danach ganz normal', async b => {
+  const p = await open(b, 1280, 720, save({ said_radio: false, said_radio_normal: false, radio_next: 1 }));
+  const text = () => p.textContent('#inspectBody');
   await p.enter(); await p.evaluate(() => {
-    window.blinks = 0; window.tones = 0;
-    const eye = document.getElementById('radioAuge'), animate = eye.animate.bind(eye); eye.animate = (...x) => { window.blinks++; return animate(...x); };
-    PPAudio.tone = () => { window.tones++; };
+    window.tones = 0; const tone = PPAudio.tone; PPAudio.tone = o => { if (o && o.freq === PPSignal.TONE) window.tones++; return tone(o); };
     PPCafeteria.look(document.getElementById('cafRadio'), false);
   });
-  await p.zz(2500); is(await blinks() === 0, 'dark as long as nobody asks');
-  await p.click('#hudHint'); await p.zz(2300); is(await blinks() === 0 && await tones() > 0, 'the button is heard; the eye waits until it can be seen');
-  await p.click('#hintClose'); await p.evaluate(() => { window.tones = 0; });
-  await p.zz(6500); is(await blinks() === 6 && await tones() === 0, 'six times, silently', [await blinks(), await tones()]);
-  await p.zz(2500); is(await blinks() === 6, 'and only once per question', await blinks());
+  await p.waitForFunction(() => document.body.classList.contains('radio-an'), null, { timeout: 9000 });
+  await p.zz(500); is(await p.evaluate(() => getComputedStyle(document.querySelector('.radio-dial')).fill) === 'rgb(255, 214, 148)', 'the dial lights up, plug or no plug');
+  await p.waitForFunction(() => !document.body.classList.contains('radio-an'), null, { timeout: 9000 });
+  is(await p.evaluate(() => window.tones) === 6, 'six tones', await p.evaluate(() => window.tones));
+  const f = await p.evaluate(() => { const g = PPState.progress(); return [g.flags.radio_piep, Math.round((g.flags.radio_next - g.playMs) / 60000)]; });
+  is(f[0] === 1 && f[1] === 20, 'once, and the next in twenty minutes', f);
+  await p.use('radio'); is(/ganz normales Radio/.test(await text()) && /GEPRÜFT\. NORMAL\./.test(await text()), 'and it is a completely normal radio', await text());
+  is(await p.$$eval('#inspectActions button', x => x.length) === 0, 'with nothing on it to press');
+  await p.zz(1700); is(/gepiept/.test(await p.textContent('#dlgText')), 'somebody noticed', await p.textContent('#dlgText'));
+  return p;
+});
+test('radio: nur, wenn man es sieht und sonst nichts los ist', async b => {
+  const p = await open(b, 390, 844, save({ ...ALL, radio_next: 1 }), { hasTouch: true, isMobile: true });
+  await p.enter(); await p.evaluate(() => PPCafeteria.panBy(99999)); await p.zz(6500);
+  is(!(await p.flag('radio_piep')), 'not while it is out of sight');
+  await p.use('radio'); is(/läuft nicht/.test(await p.textContent('#inspectBody')), 'until then it is just a radio that is off', await p.textContent('#inspectBody'));
+  await p.zz(6000); is(!(await p.flag('radio_piep')), 'not behind a sheet either'); await p.quiet(); await p.click('#inspectClose');
+  await p.waitForFunction(() => document.body.classList.contains('radio-an'), null, { timeout: 9000 });
+  await p.evaluate(() => PPStory.beginBreak()); is(!(await p.has('body', 'radio-an')), 'and the break shuts it up at once');
   return p;
 });
 test('ruheanzeige: scrollen mit dem finger schaltet nichts ein', async b => {
@@ -250,32 +247,20 @@ test('finale: die nachkalibrierung zählt nur, wenn sie besser ist', async b => 
   const r = await p.evaluate(() => [PPState.finished().resets, PPState.finished().hints, PPState.completions(), PPState.hasAward('selbst')]); is(JSON.stringify(r) === '[0,2,1,true]', 'better attempt filed, nothing else touched', r);
   return p;
 });
-test('nachspann: der raum ist leer, der zähler nicht', async b => {
-  const p = await open(b, 1280, 720, save(OVER, { finished: record(0) }));
-  await p.click('#cafActions .caf-btn:has-text("ABSPANN")'); await p.zz(300); await p.click('#endSkip'); await p.zz(200); await p.click('#endBack'); await p.zz(8000);
-  const s = await p.evaluate(() => ({ crew: [...document.querySelectorAll('.caf-crew')].filter(e => e.getClientRects().length).length, count: document.getElementById('cafAnwesend').textContent, on: document.body.classList.contains('kanal0'), lit: document.querySelectorAll('#stRows .sig i.on').length }));
-  is(s.crew === 0 && s.count === '1' && s.on && s.lit > 0 && await p.needle() === 0, 'dark, empty, one present, the radio on', s);
-  await p.click('#endSkip'); await p.zz(500); is(!(await p.has('#cafMenu', 'leaving')) && !(await p.has('body', 'nacht')), 'and back to the menu it came from');
-  is(!(await p.evaluate(() => PPMusic.status().hushed)), 'where the music is back');
-  return p;
-});
-test('nachspann: wer ihn noch nicht kennt, erfährt davon', async b => {
-  const old = save(OVER, { finished: record(1) }); old.settings.nachspann = false;
-  const p = await open(b, 360, 640, old), label = () => p.$eval('#cafActions .caf-btn:nth-child(3)', e => e.textContent);
-  is(/ERGÄNZT/.test(await label()), 'the button says that there is more', await label());
-  is(await p.$$eval('#cafActions .caf-btn', bs => bs.every(e => e.scrollWidth <= e.clientWidth && e.offsetHeight < 60)), 'and still fits');
-  await p.click('#cafActions .caf-btn:nth-child(3)'); await p.zz(500); await p.click('#endSkip'); await p.zz(300);
-  if (await p.shown('#endBack')) await p.click('#endBack'); await p.zz(400);
-  is(await p.evaluate(() => PPStinger.running()), 'the scene plays'); await p.click('#endSkip'); await p.zz(900);
-  is(!/ERGÄNZT/.test(await label()), 'once seen, it is not news any more', await label());
-  return p;
-});
 test('dialog: eine angetippte zeile bleibt lesbar', async b => {
   const p = await open(b, 1280, 720, save({ antrag: true, kaffee: true }));
   await p.enter(); await p.evaluate(() => PPDialogue.say([{ speaker: 'R-3MI', text: '„' + 'Fünf Einheiten, zwei Stühle. '.repeat(3) + '“' }], { auto: true }));
   await p.zz(200); await p.click('#dlgBox'); await p.zz(3000);
   is(await p.evaluate(() => PPDialogue.isBusy()), 'ninety letters take longer than two seconds'); await p.click('#dlgBox'); await p.zz(100);
   is(!await p.evaluate(() => PPDialogue.isBusy()), 'a second tap moves on at once');
+  return p;
+});
+test('menü: der abspann lässt sich noch einmal ansehen', async b => {
+  const p = await open(b, 360, 640, save(OVER, { finished: record(1) }));
+  is(await p.$$eval('#cafActions .caf-btn', bs => bs.every(e => e.scrollWidth <= e.clientWidth && e.offsetHeight < 60)), 'every button fits');
+  await p.click('#cafActions .caf-btn:has-text("ABSPANN")'); await p.zz(400); await p.click('#endSkip'); await p.zz(300);
+  is(await p.shown('.ec-value'), 'with the Zieldaten at the end'); await p.click('#endBack'); await p.zz(500);
+  is(!(await p.has('#cafMenu', 'leaving')) && !(await p.evaluate(() => PPMusic.status().hushed)), 'and back to the menu it came from');
   return p;
 });
 test('menü: zieldaten führen dahin zurück, wo es draufsteht', async b => {
@@ -285,9 +270,9 @@ test('menü: zieldaten führen dahin zurück, wo es draufsteht', async b => {
   return p;
 });
 test('neu beginnen: auch der raum fängt von vorn an', async b => {
-  const p = await open(b, 1280, 720, save(OVER, { finished: record(1) }));
+  const p = await open(b, 1280, 720, save({ ...OVER, radio_piep: 2 }, { finished: record(1) }));
   await p.click('#cafActions .caf-btn:has-text("NEU BEGINNEN")'); await p.zz(100); await p.click('#confirmYes'); await p.zz(300);
-  is(!(await p.has('body', 'break-on')) && !(await p.$('.ra-mini.lit')) && await p.needle() === 5, 'standing, noise, needle on 5');
+  is(!(await p.has('body', 'break-on')) && !(await p.$('.ra-mini.lit')) && !(await p.flag('radio_piep')), 'standing, noise, and a radio nobody has heard');
   is(await p.shown('#cafActions .caf-btn:has-text("ZIELDATEN")'), 'what was earned stays');
   return p;
 });

@@ -22,7 +22,7 @@ const PPToasts = (() => {
 
   function busy() {
     try { if (PPDialogue.isBusy()) return true; } catch (_) {}
-    return !!document.querySelector('.overlay-panel:not(.hidden), #finale:not(.hidden), #results:not(.hidden), #ending:not(.hidden), #stinger:not(.hidden)');
+    return !!document.querySelector('.overlay-panel:not(.hidden), #finale:not(.hidden), #results:not(.hidden), #ending:not(.hidden)');
   }
 
   function push(a) { queue.push(a); if (!timer) timer = setInterval(step, 300); }
