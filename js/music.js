@@ -16,9 +16,8 @@
  *            making them louder — which would make them nag — the
  *            music gets out of their way while anyone is talking.
  *
- *   hush     The final ten seconds, and the night after the credits.
- *            The brief is explicit that silence is gameplay there, so
- *            the track leaves entirely.
+ *   hush     The final ten seconds. The brief is explicit that
+ *            silence is gameplay there, so the track leaves entirely.
  *
  * Where the music comes from:
  *   1. assets/music/kantine-loop.mp3, if there is one. Drop a file in

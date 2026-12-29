@@ -257,7 +257,7 @@ const PPRoom = (() => {
     const seated = !!(f.fertig || onBreak);
     b.toggle('break-on', seated);
     b.toggle('kaffee-done', !!f.kaffee);
-    b.toggle('tee-done', !!f.tee);
+    b.toggle('tee-done', !!f.tee || seated);          // at the table his mug is on the table, tea or no tea
     b.toggle('cup-set', !!f.cup && !f.kaffee);
     b.toggle('pflanze-gross', !!f.gegossen);
     document.querySelectorAll('.radio-pruef').forEach((g, i) => { g.style.visibility = i < (Number(f.radio_geprueft) || 0) ? 'visible' : 'hidden'; });

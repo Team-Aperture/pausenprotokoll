@@ -206,6 +206,8 @@ const PPAudio = (() => {
     /* The silence before the final calibration is a deliberate one. */
     function silence() { to(0, 2.6); }
     function _applyMute(m) {
+      // Started while the sound was off: there is nothing to turn up yet.
+      if (!m && level > 0) build();
       if (!gain || !ctx) return;
       try {
         const t = ctx.currentTime;

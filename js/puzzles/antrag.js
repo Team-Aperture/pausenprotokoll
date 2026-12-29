@@ -401,6 +401,11 @@ const PPAntrag = (() => {
       + 'Alle übrigen Einträge bleiben stehen.';
     try { PPAudio.stamp(); } catch (_) {}
     api.onRejected(res.wrong.length);
+    /* On a phone the list is longer than the window and the units' strip
+       takes the bottom of it: bring the first field that was objected to
+       into what is left. */
+    const box = host;
+    requestAnimationFrame(() => { try { box.querySelector('.pa-flag').closest('li').scrollIntoView({ block: 'nearest' }); } catch (_) {} });
   }
 
   function paintSolved() {

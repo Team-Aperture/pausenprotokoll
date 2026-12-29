@@ -130,6 +130,7 @@ const PPAnzeige = (() => {
     done = !!api.solved();
     undoStack = [];
     render();
+    check();                       // a finished picture that was never filed as one
   }
   function persist() { api.save({ cells, wrong }); }
 
@@ -359,9 +360,13 @@ const PPAnzeige = (() => {
     persist(); paint();
   }
 
+  /* Leaving with the mouse button still down (Escape closes the panel)
+     ends the stroke the way letting go would have: what was drawn is kept,
+     and if it was the last lamp, the display is repaired. */
   function unmount() {
     window.removeEventListener('pointerup', onUp);
     window.removeEventListener('pointercancel', onUp);
+    if (api) onUp();
     stroke = null;
     host = null; api = null;
   }

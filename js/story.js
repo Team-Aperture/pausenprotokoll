@@ -250,7 +250,8 @@ const PPStory = (() => {
     const f = F();
     if (f.anzeige && !f.fertig) PPState.markSeen('active:terminal');
     PPTerminal.enter();
-    once('terminal', () => later(() => { if (PPTerminal.isOpen()) say([R('„Vordruck 7C/P-1. Natürlich gibt es einen Vordruck.“')]); }, 2600));
+    // Not if the monitor has been switched off in the meantime: nobody reads a form on a dark screen.
+    once('terminal', () => later(() => { if (PPTerminal.isOpen() && !PPPower.isOff()) say([R('„Vordruck 7C/P-1. Natürlich gibt es einen Vordruck.“')]); }, 2600));
   }
 
   function lockedMachine(o) {
@@ -306,12 +307,14 @@ const PPStory = (() => {
     PPRoom.radioBeep();
   }
   function radio(o) {
-    const n = Math.min(F().radio_piep || 0, RADIO_NORMAL.length);
+    const f = F(), n = Math.min(f.radio_piep || 0, RADIO_NORMAL.length);
+    const justNow = PPState.progress().playMs - ((Number(f.radio_next) || 0) - RADIO_EVERY) < 60000;
+    PPRoom.radioQuiet();           // it never does it while anybody is looking closely
     // The sticker it mentions is on the radio by the time the sheet is put down.
     if (n) PPState.flag('radio_geprueft', n);
     sheet(o, n ? { html: RADIO_NORMAL[n - 1], onClose: refresh } : null);
     if (n) once('radio_normal', () => say([
-      R('„Das hat vorhin gepiept! Es ist nicht mal eingesteckt!“'),
+      R(justNow ? '„Das hat eben gepiept! Es ist nicht mal eingesteckt!“' : '„Das hat vorhin gepiept! Es ist nicht mal eingesteckt!“'),
       S('BEI DEM RADIO HANDELT ES SICH UM EIN NORMALES RADIO.'),
       R('„Normale Radios piepen nicht von allein.“'),
       V('Then this one is exceptionally normal.', 'Dann ist dieses eben außergewöhnlich normal.'),
@@ -332,7 +335,7 @@ const PPStory = (() => {
       : C.vtgm;
     PPRoom.inspect({
       title: 'GESCHIRRSCHRANK', kind: 'KANTINE 7C · UNTER DER THEKE',
-      html: `${o.text}<ul class="sheet-list"><li>${cupLine}</li><li>${f.tee ? 'R-3MIs Becher: in Benutzung. Mit Tee.' : C.r3mi}</li><li>${C.gaeste}</li></ul>`,
+      html: `${o.text}<ul class="sheet-list"><li>${cupLine}</li><li>${f.teeAmEnde ? 'R-3MIs Becher: in Benutzung. Inzwischen leer.' : f.tee ? 'R-3MIs Becher: in Benutzung. Mit Tee.' : C.r3mi}</li><li>${C.gaeste}</li></ul>`,
       actions: (!f.cup && !f.kaffee) ? [{ label: '[ V-TGMS TASSE NEHMEN ]', cls: 'primary', onClick: takeCup }] : [],
     });
     once('gaeste', () => say([
@@ -574,9 +577,7 @@ const PPStory = (() => {
     breaking = true;
     callOff();
     PPRoom.radioQuiet();
-    // Both drinks on the table, whatever happened with the kettle.
-    if (!f.tee) { PPState.flag('tee', true); PPState.flag('teeAmEnde', true); }
-    PPRoom.paintRoom(F(), true);          // they are sitting by the time the room is back in view
+    PPRoom.paintRoom(f, true);            // they are sitting by the time the room is back in view
     PPTerminal.leave();
     PPRoom.showHud(false);
     PPCafeteria.leaveRoom();
@@ -600,6 +601,11 @@ const PPStory = (() => {
     }
     stopClock();
     PPState.flag('fertig', true);
+    /* Both had a drink on the table, whatever happened with the kettle. A
+       tea nobody made is filed only now, with the break: somebody who shuts
+       the window during the ten seconds comes back to a canteen in which
+       R-3MI still has no tea, and can still make him one. */
+    if (!F().tee) { PPState.flag('tee', true); PPState.flag('teeAmEnde', true); }
     const p = PPState.progress();
     const record = {
       resets,

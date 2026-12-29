@@ -204,6 +204,20 @@ test('ruheanzeige: scrollen mit dem finger schaltet nichts ein', async b => {
   await p.tap('.ra-cell[data-i="40"]'); is(await p.$$eval('.ra-cell.on', e => e.length) === 1, 'a tap is one lamp');
   return p;
 });
+test('ruheanzeige: weggehen mit gedrückter maus verliert die lampe nicht', async b => {
+  const almost = { antrag: true, cup: true, kaffee: true, dienstplan: true };
+  const p = await open(b, 1280, 720, save(almost));
+  await p.enter();
+  const last = await p.evaluate(() => { const s = PPAnzeige.SOL.flat(), last = s.lastIndexOf(1); PPState.puzzle('anzeige', { cells: s.map((v, i) => i === last ? 0 : v), wrong: false }); return last; });
+  await p.use('anzeige'); await p.quiet();
+  const r = await (await p.$(`.ra-cell[data-i="${last}"]`)).boundingBox();
+  await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await p.mouse.down(); await p.keyboard.press('Escape'); await p.zz(200); await p.mouse.up();
+  is(await p.flag('anzeige'), 'the last lamp counts although the panel closed under it');
+  // and a finished picture that was never filed is filed when somebody looks
+  await p.quiet(); await p.evaluate(() => { PPState.flag('anzeige', false); PPStory.refresh(); }); await p.use('anzeige'); await p.zz(200);
+  is(await p.flag('anzeige'), 'a complete picture repairs the display on sight');
+  return p;
+});
 test('dienstplan: antippen und schieben', async b => {
   const p = await open(b, 1280, 720, save({ antrag: true }));
   await p.enter(); await p.use('dienstplan');
@@ -272,6 +286,15 @@ test('finale: der knopf steht still und verdeckt die beiden nicht', async b => {
   const d = await look(); is(d.foot <= d.crew, 'the same on a phone lying on its side', d);
   return p;
 });
+test('finale: wer mittendrin geht, findet keinen tee vor, den niemand gekocht hat', async b => {
+  const p = await open(b, 1280, 720, save({ antrag: true, kaffee: true, dienstplan: true, anzeige: true, cup: true }));
+  await p.enter(); await p.evaluate(() => PPStory.beginBreak()); await p.zz(600);
+  is(await p.has('body', 'tee-done') && !(await p.flag('tee')), 'his mug is on the table, and nothing is filed yet');
+  await p.reload(); await p.zz(700); await p.enter();
+  is(!(await p.flag('tee')) && !(await p.has('#crewR3mi', 'has-cup')), 'after leaving in the middle R-3MI still has no tea');
+  await p.click('#hudNotes'); await p.zz(150); is(!(await p.has('.nb-steps:last-of-type li', 'done')), 'and the notebook does not claim one was made');
+  return p;
+});
 test('finale: die nachkalibrierung zählt nur, wenn sie besser ist', async b => {
   const p = await open(b, 1280, 720, save(OVER, { finished: record(3) }));
   await p.enter(); await p.terminal(); is(/NACHKALIBRIERUNG/.test(await p.textContent('#hubBegin')), 'offered at the terminal');
@@ -329,6 +352,15 @@ test('ton: eingebaute musik, ein schalter, stille beim verlassen', async b => {
   const s = save({}); s.settings.muted = false; const p = await open(b, 1280, 720, s); const st = () => p.evaluate(() => PPMusic.status());
   await p.enter(); await p.zz(900); const m = await st(); is(m.started && m.target > 0, 'plays', m); await p.click('#hudMenu'); await p.zz(120); await p.click('#pmMusic'); is((await st()).target === 0 && !(await p.evaluate(() => PPState.setting('music'))), 'the menu switches it off');
   await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true }); document.dispatchEvent(new Event('visibilitychange')); }); await p.zz(300); is(await p.evaluate(() => PPAudio.ensureCtx().state) === 'suspended', 'silent out of sight');
+  return p;
+});
+test('ton: das summen der anlage kommt auch, wenn der ton erst später angeht', async b => {
+  const p = await open(b, 1280, 720, save({}));
+  await p.evaluate(() => { window.osc = []; const P = AudioContext.prototype, make = P.createOscillator; P.createOscillator = function () { const o = make.call(this), go = o.start.bind(o), halt = o.stop.bind(o); o.start = t => { window.osc.push(o); return go(t); }; o.stop = t => { o.halted = true; return halt(t); }; return o; }; });
+  await p.enter(); const low = () => p.evaluate(() => window.osc.filter(o => !o.halted && o.frequency.value < 60).length);
+  is(await low() === 0, 'nothing while the sound is off', await low());
+  await p.click('#hudMenu'); await p.zz(120); await p.click('#pauseMenu .js-audio'); await p.zz(400);
+  is(await low() === 2, 'both low voices of the hum once it is on', await low());
   return p;
 });
 

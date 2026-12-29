@@ -74,6 +74,7 @@ const PPNotebook = (() => {
 
     if (tab === 'ziele') {
       const goals = PPContent.objectives(f);
+      const tea = f.tee && !f.teeAmEnde;          // a cup somebody else put in front of him is not a tea made for him
       const steps = [
         ['antrag', 'Pausenantrag genehmigt'],
         ['kaffee', 'Kaffeemaschine kalibriert'],
@@ -88,7 +89,7 @@ const PPNotebook = (() => {
         <ul class="nb-steps">${steps.map(([k, label]) =>
           `<li class="${f[k] ? 'done' : ''}"><span class="nb-mark" aria-hidden="true">${f[k] ? '✓' : '·'}</span>${label}<span class="visually-hidden">${f[k] ? ': erledigt' : ': offen'}</span></li>`).join('')}</ul>
         <h3 class="nb-h">FREIWILLIG</h3>
-        <ul class="nb-steps"><li class="${f.tee ? 'done' : ''}"><span class="nb-mark" aria-hidden="true">${f.tee ? '✓' : '·'}</span>R-3MI einen Tee kochen<span class="visually-hidden">${f.tee ? ': erledigt' : ': offen'}</span></li></ul>`;
+        <ul class="nb-steps"><li class="${tea ? 'done' : ''}"><span class="nb-mark" aria-hidden="true">${tea ? '✓' : '·'}</span>R-3MI einen Tee kochen<span class="visually-hidden">${tea ? ': erledigt' : ': offen'}</span></li></ul>`;
       return;
     }
 

@@ -18,9 +18,8 @@
  *                cross-fades in. Measured, so it is right at any size.
  *   retreat()    the same move backwards, out of the terminal and into
  *                the room, wherever the player had been looking.
- *   scene        the room plays by itself (the break, the night after
- *                the credits): the camera is told where to look and the
- *                player's hands are off it.
+ *   scene        the room plays by itself (the break): the camera is
+ *                told where to look and the player's hands are off it.
  *
  * Every timed step of a flight is on one list, and starting any other
  * move empties it. A flight that was called off can therefore never
@@ -274,24 +273,6 @@ const PPCafeteria = (() => {
     if (mode === 'explore') mode = 'scene';
   }
 
-  /* The room as a stage, from wherever the game is: camera at rest, no
-     monitor in front of it, nothing to press. */
-  function scene(node) {
-    newFlight();
-    stopDrift();
-    mode = 'scene';
-    drag = null;
-    el.menu.classList.add('leaving');
-    el.deck.classList.remove('on');
-    el.stage.classList.remove('gone', 'approaching', 'explore');
-    el.stage.classList.add('intro');
-    el.camera.style.transition = 'none';
-    el.camera.style.transform = 'none';
-    setInert(el.hot, true);
-    measure();
-    look(node, false);
-  }
-
   /* ─── THE PUSH-IN ───────────────────────────────────────────── */
   function approach(onArrived) {
     newFlight();
@@ -427,7 +408,7 @@ const PPCafeteria = (() => {
 
   function getMode() { return mode; }
 
-  return { init, startDrift, stopDrift, playIntro, enterRoom, leaveRoom, scene, look, approach, retreat, reset,
+  return { init, startDrift, stopDrift, playIntro, enterRoom, leaveRoom, look, approach, retreat, reset,
            panBy, reveal, centreOn, justDragged, pressing, getMode };
 })();
 
